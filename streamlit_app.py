@@ -9,7 +9,12 @@ import random
 import json
 import re
 import os
+import html
+import hmac
+import copy
 from pathlib import Path
+from io import BytesIO
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 # Page configuration
 st.set_page_config(page_title="Mech Ranking System", page_icon="🤖", layout="wide")
@@ -23,10 +28,10 @@ st.markdown("""
     }
 
     body, .stApp, .main {
-        background: radial-gradient(circle at top left, rgba(0, 255, 255, 0.18), transparent 22%),
-                    radial-gradient(circle at bottom right, rgba(142, 0, 255, 0.16), transparent 18%),
-                    linear-gradient(180deg, #040a17 0%, #02060f 40%, #020613 100%) !important;
-        color: #e7fbff;
+        background: radial-gradient(circle at top left, rgba(176, 37, 91, 0.16), transparent 22%),
+                    radial-gradient(circle at bottom right, rgba(111, 21, 76, 0.14), transparent 20%),
+                    linear-gradient(180deg, #190a13 0%, #0c050a 44%, #080409 100%) !important;
+        color: #f5eaf0;
     }
 
     .stApp {
@@ -35,67 +40,436 @@ st.markdown("""
     }
 
     .stButton>button, button {
-        background: linear-gradient(135deg, rgba(0, 255, 255, 0.9), rgba(16, 68, 255, 0.95));
-        color: #041826 !important;
-        border: 1px solid rgba(0, 255, 255, 0.35) !important;
+        background: linear-gradient(135deg, rgba(181, 41, 91, 0.94), rgba(91, 15, 49, 0.96));
+        color: #fff0f5 !important;
+        border: 1px solid rgba(250, 112, 157, 0.38) !important;
         border-radius: 14px !important;
-        box-shadow: 0 0 24px rgba(0, 255, 255, 0.18) !important;
+        box-shadow: 0 0 24px rgba(199, 48, 101, 0.16) !important;
         transition: transform .16s ease, box-shadow .16s ease;
     }
 
     .stButton>button:hover, button:hover {
         transform: translateY(-1px);
-        box-shadow: 0 0 30px rgba(0, 255, 255, 0.24) !important;
+        box-shadow: 0 0 30px rgba(222, 65, 119, 0.25) !important;
     }
 
     input, textarea, select {
-        background: rgba(3, 11, 28, 0.9) !important;
-        color: #e9ffff !important;
-        border: 1px solid rgba(0, 255, 255, 0.24) !important;
-        box-shadow: inset 0 0 20px rgba(0, 255, 255, 0.08);
+        background: rgba(27, 8, 19, 0.92) !important;
+        color: #f5eaf0 !important;
+        border: 1px solid rgba(226, 91, 139, 0.26) !important;
+        box-shadow: inset 0 0 20px rgba(164, 34, 79, 0.08);
         border-radius: 12px !important;
     }
 
     .stTextInput>div>label, .stNumberInput>div>label, .stSelectbox>div>label, .stTextArea>div>label {
-        color: #bfeeff !important;
+        color: #e9bfd0 !important;
     }
 
     .css-1d391kg, .css-1v0mbdj, .css-1gk10fy, .css-10trblm, .css-ffhzg2, .css-1v0mbdj, .css-1lcbmhc {
-        background: rgba(3, 7, 18, 0.76) !important;
-        border: 1px solid rgba(0, 255, 255, 0.16) !important;
-        box-shadow: 0 0 45px rgba(0, 255, 255, 0.06) !important;
+        background: rgba(17, 7, 14, 0.78) !important;
+        border: 1px solid rgba(213, 91, 137, 0.14) !important;
+        box-shadow: 0 0 45px rgba(121, 26, 66, 0.08) !important;
         backdrop-filter: blur(22px);
         border-radius: 20px !important;
     }
 
     .stMarkdown, .stDataFrame, .stDataFrameWrapper, .streamlit-expanderContent, .streamlit-expanderHeader {
-        color: #d8faff !important;
+        color: #f0e2e9 !important;
     }
 
     .css-1t0vk4w, .css-1gk10fy, .css-1outpf7, .css-1hm5j4d {
         border-radius: 20px !important;
-        border: 1px solid rgba(32, 251, 255, 0.12) !important;
-        background: rgba(5, 10, 25, 0.74) !important;
+        border: 1px solid rgba(213, 91, 137, 0.12) !important;
+        background: rgba(23, 8, 17, 0.78) !important;
     }
 
     .stTabs [role="tab"] {
-        color: #baf2ff !important;
+        color: #e8c1d1 !important;
     }
 
     .stTabs [role="tab"][aria-selected="true"] {
-        background: rgba(0, 255, 255, 0.18) !important;
-        border: 1px solid rgba(0, 255, 255, 0.32) !important;
+        background: rgba(154, 34, 77, 0.28) !important;
+        border: 1px solid rgba(235, 105, 149, 0.32) !important;
         border-radius: 16px !important;
     }
 
+    div[data-testid="stTabs"] [role="tablist"] {
+        position: sticky;
+        top: 0;
+        z-index: 999;
+        background: rgba(14, 5, 11, 0.96);
+        backdrop-filter: blur(14px);
+        overflow-x: auto;
+        flex-wrap: nowrap;
+    }
+
+    .sutra-tab-divider {
+        display: flex;
+        justify-content: center;
+        width: 100%;
+        margin: -0.65rem 0 1rem;
+        pointer-events: none;
+    }
+
+    .sutra-tab-divider img {
+        display: block;
+        width: min(100%, 480px) !important;
+        max-height: 56px;
+        object-fit: contain;
+    }
+
+    .league-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 18px 0 8px;
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: linear-gradient(90deg, rgba(143, 28, 70, 0.2), rgba(72, 17, 50, 0.2));
+        border: 1px solid rgba(217, 91, 138, 0.18);
+    }
+
+    .league-name {
+        font-size: 1.05rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: #f7eaf0;
+    }
+
+    .league-count {
+        color: #c4a9b5;
+        font-size: 0.82rem;
+    }
+
+    .team-ranking-row {
+        display: grid;
+        grid-template-columns: 52px 62px minmax(140px, 1fr) 110px 90px;
+        align-items: center;
+        gap: 10px;
+        min-height: 82px;
+        margin: 6px 0;
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: rgba(43, 14, 31, 0.84);
+        border: 1px solid rgba(202, 111, 149, 0.14);
+    }
+
+    .team-ranking-row.top-three {
+        background: linear-gradient(90deg, rgba(90, 54, 44, 0.88), rgba(43, 14, 31, 0.84));
+        border-color: rgba(255, 190, 92, 0.18);
+    }
+
+    .team-details {
+        margin: 6px 0;
+    }
+
+    .team-details > summary {
+        list-style: none;
+        cursor: pointer;
+    }
+
+    .team-details > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .team-details > summary:after {
+        content: " +";
+        color: #d5a5bb;
+        font-size: 0.9rem;
+        position: absolute;
+        right: 14px;
+        margin-top: -54px;
+    }
+
+    .team-details[open] > summary:after {
+        content: " −";
+    }
+
+    .team-details-content {
+        margin: 0 8px 10px;
+        padding: 16px;
+        border-radius: 0 0 12px 12px;
+        background: rgba(24, 8, 18, 0.94);
+        border: 1px solid rgba(202, 111, 149, 0.14);
+    }
+
+    .team-medal-gold { border-color: rgba(255, 196, 75, 0.38) !important; }
+    .team-medal-silver { border-color: rgba(210, 224, 236, 0.34) !important; }
+    .team-medal-bronze { border-color: rgba(205, 127, 50, 0.36) !important; }
+    .team-ranking-row.team-medal-gold {
+        background: linear-gradient(100deg, rgba(132, 91, 24, 0.88), rgba(67, 39, 43, 0.86), rgba(43, 14, 31, 0.84));
+    }
+    .team-ranking-row.team-medal-silver {
+        background: linear-gradient(100deg, rgba(100, 116, 132, 0.84), rgba(48, 37, 52, 0.86), rgba(43, 14, 31, 0.84));
+    }
+    .team-medal-gold .team-rank { color: #ffd86b; }
+    .team-medal-silver .team-rank { color: #d8e3ea; }
+    .team-medal-bronze .team-rank { color: #d89a5b; }
+
+    .team-rank {
+        font-size: 1.45rem;
+        font-weight: 800;
+        color: #f4fbff;
+    }
+
+    .team-logo {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid rgba(234, 178, 199, 0.2);
+        background: #1b0912;
+    }
+
+    .team-name {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #f4fbff;
+    }
+
+    .team-points {
+        text-align: right;
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: #f4fbff;
+    }
+
+    .team-change {
+        text-align: right;
+        font-size: 0.78rem;
+        font-weight: 800;
+    }
+
+    .team-change.up { color: #57d98a; }
+    .team-change.down { color: #ff7373; }
+    .team-change.flat { color: #93a4b5; }
+
+    .pilot-mech-title {
+        margin-top: -0.3rem;
+        margin-bottom: 0.55rem;
+        color: #f2dce6;
+        font-size: clamp(1.7rem, 3vw, 2.5rem);
+        font-weight: 750;
+        line-height: 1.12;
+    }
+
+    .pilot-profile-meta {
+        color: #d5b9c6;
+        font-size: 0.92rem;
+        line-height: 1.8;
+    }
+
+    .pilot-hero {
+        display: flex;
+        align-items: center;
+        gap: clamp(22px, 4vw, 48px);
+        margin: 0 0 22px;
+        padding: clamp(22px, 4vw, 44px);
+        border: 1px solid rgba(248, 177, 201, 0.3);
+        border-radius: 22px;
+        background: linear-gradient(118deg, #58112f 0%, #861c4a 58%, #a82d5d 100%);
+        box-shadow: 0 18px 48px rgba(21, 4, 13, 0.42);
+        color: #f7f8ff;
+    }
+
+    .pilot-hero-identity {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .pilot-portrait-stack {
+        position: relative;
+        flex: 0 0 158px;
+        width: 158px;
+        height: 158px;
+    }
+
+    .pilot-portrait-frame {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 142px;
+        height: 142px;
+        padding: 6px;
+        border: 2px solid rgba(245, 248, 255, 0.85);
+        border-radius: 50%;
+        background: rgba(255, 223, 234, 0.16);
+        box-shadow: 0 0 0 5px rgba(255, 223, 234, 0.16);
+        overflow: hidden;
+    }
+
+    .pilot-team-logo-badge {
+        position: absolute;
+        right: -3px;
+        bottom: -3px;
+        z-index: 1;
+        width: 66px;
+        height: 66px;
+        padding: 4px;
+        overflow: hidden;
+        border: 2px solid rgba(245, 248, 255, 0.95);
+        border-radius: 50%;
+        background: #451127;
+        box-shadow: 0 5px 16px rgba(21, 4, 13, 0.5);
+    }
+
+    .pilot-portrait-frame img {
+        display: block;
+        width: 100% !important;
+        height: 100% !important;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+
+    .pilot-team-logo-badge img {
+        display: block;
+        width: 100% !important;
+        height: 100% !important;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+
+    .pilot-hero-intro {
+        margin: 0;
+        color: rgba(255, 237, 244, 0.82);
+        font-size: clamp(1.3rem, 2.7vw, 2rem);
+        font-weight: 400;
+    }
+
+    .pilot-hero-mech {
+        margin: 0 0 16px;
+        color: #fff;
+        font-size: clamp(1.7rem, 3.2vw, 2.7rem);
+        font-weight: 750;
+        line-height: 1.12;
+    }
+
+    .pilot-hero-meta {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: clamp(14px, 2.4vw, 32px);
+        color: rgba(250, 251, 255, 0.94);
+        font-size: 0.86rem;
+    }
+
+    .pilot-hero-meta span {
+        white-space: nowrap;
+    }
+
+    .pilot-hero-meta strong {
+        margin-right: 5px;
+        color: rgba(255, 218, 231, 0.74);
+        font-size: 0.68rem;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+    }
+
+    .brand-card-heading {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 58px;
+    }
+
+    .brand-card-disclosure > summary {
+        cursor: pointer;
+        list-style: none;
+    }
+
+    .brand-card-disclosure > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .brand-card-disclosure[open] > summary {
+        margin-bottom: 12px;
+    }
+
+    .brand-card-details {
+        padding: 12px 0 0 64px;
+        border-top: 1px solid rgba(232, 153, 183, 0.2);
+        color: #ebd7e0;
+    }
+
+    .brand-card-logo {
+        display: grid;
+        flex: 0 0 52px;
+        width: 52px;
+        height: 52px;
+        place-items: center;
+        overflow: hidden;
+        border: 1px solid rgba(232, 153, 183, 0.25);
+        border-radius: 50%;
+        background: linear-gradient(135deg, rgba(168, 42, 91, 0.75), rgba(48, 12, 31, 0.94));
+        color: #fff0f5;
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+    }
+
+    .brand-card-logo img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover;
+    }
+
+    .brand-card-name {
+        color: #faeaf1;
+        font-size: 1rem;
+        font-weight: 750;
+    }
+
+    .brand-card-status {
+        color: #c9aebb;
+        font-size: 0.78rem;
+    }
+
+    .pilot-dials {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 20px;
+    }
+
+    .pilot-dial {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7px;
+        text-align: center;
+        color: #d5b9c6;
+        font-size: 0.75rem;
+    }
+
+    .pilot-dial-ring {
+        display: grid;
+        width: 76px;
+        height: 76px;
+        place-items: center;
+        border-radius: 50%;
+        background: conic-gradient(#e45188 var(--dial-progress), rgba(197, 138, 163, 0.18) 0);
+    }
+
+    .pilot-dial-value {
+        display: grid;
+        width: 62px;
+        height: 62px;
+        place-items: center;
+        border-radius: 50%;
+        background: #190913;
+        color: #f5fbff;
+        font-size: 0.88rem;
+        font-weight: 750;
+    }
+
     .rank-card {
-        background: linear-gradient(135deg, rgba(0, 255, 255, 0.14), rgba(12, 32, 71, 0.7));
+        background: linear-gradient(135deg, rgba(157, 36, 80, 0.2), rgba(42, 12, 31, 0.84));
         padding: 20px;
         border-radius: 18px;
-        color: #e8fdff;
+        color: #f5eaf0;
         margin: 12px 0;
-        border: 1px solid rgba(0, 255, 255, 0.18);
-        box-shadow: 0 0 30px rgba(0, 255, 255, 0.1);
+        border: 1px solid rgba(213, 91, 137, 0.2);
+        box-shadow: 0 0 30px rgba(158, 33, 76, 0.12);
     }
 
     .rank-title { font-size: 24px; font-weight: bold; }
@@ -104,7 +478,7 @@ st.markdown("""
     .match-loss { background-color: #5d1313; }
 
     .css-1v0mbdj, .css-1gk10fy, .css-1outpf7, .css-1t0vk4w {
-        background-image: radial-gradient(circle at top left, rgba(0,255,255,0.18), transparent 25%);
+        background-image: radial-gradient(circle at top left, rgba(178, 44, 94, 0.12), transparent 25%);
     }
 
     img {
@@ -151,9 +525,23 @@ st.markdown("""
     }
 
     @media (max-width: 640px) {
+        .pilot-hero {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .pilot-hero-meta {
+            flex-wrap: wrap;
+            gap: 9px 16px;
+        }
+
         .stTabs [role="tab"] {
             font-size: 0.88rem !important;
             padding: 0.65rem 0.65rem !important;
+        }
+
+        .sutra-tab-divider img {
+            max-height: 44px;
         }
 
         .stMetric, .stMetricBlock {
@@ -170,6 +558,18 @@ st.markdown("""
     }
     </style>
 """, unsafe_allow_html=True)
+
+
+def render_sutra_tab_divider(name):
+    image_path = Path(__file__).parent / "ui_assets" / f"sutra-divider-{name}.png"
+    image_data = base64.b64encode(image_path.read_bytes()).decode("ascii")
+    st.markdown(
+        '<div class="sutra-tab-divider" aria-hidden="true">'
+        f'<img src="data:image/png;base64,{image_data}" alt="">'
+        '</div>',
+        unsafe_allow_html=True
+    )
+
 
 # Sample data
 RANKS = {
@@ -292,9 +692,28 @@ IMAGES_FILE = DATA_DIR / "images.json"
 MATCHES_FILE = DATA_DIR / "matches.json"
 MAPS_FILE = DATA_DIR / "maps.json"
 SECURITY_FILE = DATA_DIR / "security.json"
+SPONSORSHIPS_FILE = DATA_DIR / "sponsorships.json"
+BRANDS_FILE = DATA_DIR / "brands.json"
+ARENA_ASSIGNMENTS_FILE = DATA_DIR / "arena_assignments.json"
+SEASON_STATE_FILE = DATA_DIR / "season_state.json"
 DELETED_TEAMS_FILE = DATA_DIR / "deleted_teams.json"
 SNAPSHOTS_DIR = DATA_DIR / "snapshots"
 MAX_SNAPSHOTS_PER_KIND = 120
+
+DEFAULT_BRANDS = [{
+    "id": "emberline",
+    "name": "Emberline",
+    "logo_url": "",
+    "description": "Sports fashion house supporting the Emberline Rookies."
+}]
+
+SEASON_LEGS = 2
+SPRINTS_PER_LEG = 2
+MATCHES_PER_SPRINT = 4
+MATCHES_PER_LEG = SPRINTS_PER_LEG * MATCHES_PER_SPRINT
+MATCHES_PER_SEASON = SEASON_LEGS * MATCHES_PER_LEG
+MATCH_WIN_POINTS = 10
+MATCH_DRAW_POINTS = 5
 
 
 def write_json_atomic(file_path, payload, *, default_serializer=None):
@@ -495,6 +914,37 @@ def load_images_from_disk():
     return {"teams": {}, "players": {}}
 
 
+MAX_IMAGE_UPLOAD_BYTES = 15 * 1024 * 1024
+MAX_IMAGE_PIXELS = 40_000_000
+
+
+def uploaded_image_to_data_uri(uploaded_file):
+    if uploaded_file is None:
+        return None
+
+    raw_image = uploaded_file.getvalue()
+    if not raw_image:
+        raise ValueError("The uploaded image is empty.")
+    if len(raw_image) > MAX_IMAGE_UPLOAD_BYTES:
+        raise ValueError("Images must be 15 MB or smaller.")
+
+    try:
+        with Image.open(BytesIO(raw_image)) as source_image:
+            if source_image.width * source_image.height > MAX_IMAGE_PIXELS:
+                raise ValueError("Images cannot exceed 40 megapixels.")
+            image = ImageOps.exif_transpose(source_image)
+            image.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+            has_alpha = "A" in image.getbands() or "transparency" in image.info
+            image = image.convert("RGBA" if has_alpha else "RGB")
+            output = BytesIO()
+            image.save(output, format="WEBP", quality=82, method=6)
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as err:
+        raise ValueError(f"Could not process the uploaded image: {err}") from err
+
+    encoded_image = base64.b64encode(output.getvalue()).decode("ascii")
+    return f"data:image/webp;base64,{encoded_image}"
+
+
 def save_images_to_disk(images):
     try:
         write_json_atomic(IMAGES_FILE, images)
@@ -573,6 +1023,198 @@ def save_security_to_disk(entries):
         return True
     except Exception:
         return False
+
+
+def load_json_list(file_path):
+    if not file_path.exists():
+        return []
+    try:
+        with file_path.open("r", encoding="utf-8") as file:
+            data = json.load(file)
+        if isinstance(data, list):
+            return data
+        st.error(f"Could not load data from {file_path}: expected a JSON list.")
+    except (OSError, json.JSONDecodeError) as err:
+        st.error(f"Could not load data from {file_path}: {err}")
+    return []
+
+
+def load_json_dict(file_path):
+    if not file_path.exists():
+        return {}
+    try:
+        with file_path.open("r", encoding="utf-8") as file:
+            data = json.load(file)
+        if isinstance(data, dict):
+            return data
+        st.error(f"Could not load data from {file_path}: expected a JSON object.")
+    except (OSError, json.JSONDecodeError) as err:
+        st.error(f"Could not load data from {file_path}: {err}")
+    return {}
+
+
+def save_management_data(file_path, payload, data_kind):
+    try:
+        write_json_atomic(file_path, payload)
+        return True
+    except OSError as err:
+        st.error(f"Could not save {data_kind} to {file_path}: {err}")
+        return False
+
+
+def load_brands_from_disk():
+    if not BRANDS_FILE.exists():
+        return copy.deepcopy(DEFAULT_BRANDS)
+    return load_json_list(BRANDS_FILE)
+
+
+def save_brands_to_disk(brands):
+    return save_management_data(BRANDS_FILE, brands, "brand catalog")
+
+
+def account_pilot_options(accounts):
+    return [
+        (username, account)
+        for username, account in accounts.items()
+        if account.get("role") == "pilot"
+    ]
+
+
+def new_season_leg(leg_number):
+    return {
+        "number": leg_number,
+        "suvara_matches": [{
+            "id": f"leg{leg_number}_match{match_number}",
+            "number": match_number,
+            "sprint": (match_number - 1) // MATCHES_PER_SPRINT + 1,
+            "opponent": "",
+            "arena_id": "",
+            "outcome": "",
+            "resolved": False,
+            "waived": False
+        } for match_number in range(1, MATCHES_PER_LEG + 1)],
+        "league_rounds": [],
+        "league_pairing_generated": False,
+        "league_matches_finalized": False
+    }
+
+
+def new_season_state(teams, season_number=1):
+    return {
+        "season_number": season_number,
+        "remaining": {
+            str(team["id"]): {
+                "matches": MATCHES_PER_SEASON,
+                "sprints": SEASON_LEGS * SPRINTS_PER_LEG,
+                "legs": SEASON_LEGS
+            }
+            for team in teams
+        },
+        "legs": [new_season_leg(number) for number in range(1, SEASON_LEGS + 1)]
+    }
+
+
+def ensure_season_state(teams):
+    state = st.session_state.get("season_state")
+    if not isinstance(state, dict) or not isinstance(state.get("legs"), list):
+        state = new_season_state(teams)
+
+    state.setdefault("remaining", {})
+    for team in teams:
+        state["remaining"].setdefault(str(team["id"]), {
+            "matches": MATCHES_PER_SEASON,
+            "sprints": SEASON_LEGS * SPRINTS_PER_LEG,
+            "legs": SEASON_LEGS
+        })
+
+    existing_legs = {int(leg.get("number", 0)): leg for leg in state["legs"] if isinstance(leg, dict)}
+    for number in range(1, SEASON_LEGS + 1):
+        leg = existing_legs.get(number)
+        if leg is None:
+            leg = new_season_leg(number)
+            state["legs"].append(leg)
+        leg.setdefault("suvara_matches", new_season_leg(number)["suvara_matches"])
+        leg.setdefault("league_rounds", [])
+        leg.setdefault("league_pairing_generated", bool(leg["league_rounds"]))
+        leg.setdefault("league_matches_finalized", False)
+    state["legs"].sort(key=lambda leg: int(leg["number"]))
+    st.session_state.season_state = state
+    return state
+
+
+def save_season_state(state=None):
+    return save_management_data(
+        SEASON_STATE_FILE,
+        state if state is not None else st.session_state.season_state,
+        "season schedule"
+    )
+
+
+def generate_league_rounds(opponents, suvara_opponents, leg_number):
+    used_pairs = set()
+    rounds = []
+    for round_number, suvara_opponent in enumerate(suvara_opponents, start=1):
+        available = [name for name in opponents if name != suvara_opponent]
+        random.shuffle(available)
+        round_pairs = []
+        byes = []
+        while len(available) >= 2:
+            team_a = available.pop()
+            candidates = [
+                index for index, team_b in enumerate(available)
+                if tuple(sorted((team_a, team_b), key=str.casefold)) not in used_pairs
+            ]
+            if not candidates:
+                byes.append(team_a)
+                continue
+            team_b = available.pop(random.choice(candidates))
+            pair_key = tuple(sorted((team_a, team_b), key=str.casefold))
+            used_pairs.add(pair_key)
+            round_pairs.append({
+                "id": f"leg{leg_number}_round{round_number}_pair{len(round_pairs) + 1}",
+                "team_a": team_a,
+                "team_b": team_b,
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": False
+            })
+        byes.extend(available)
+        rounds.append({
+            "number": round_number,
+            "matches": round_pairs,
+            "byes": byes
+        })
+    return rounds
+
+
+def update_remaining_for_match(season_state, team):
+    remaining = season_state["remaining"].setdefault(str(team["id"]), {
+        "matches": MATCHES_PER_SEASON,
+        "sprints": SEASON_LEGS * SPRINTS_PER_LEG,
+        "legs": SEASON_LEGS
+    })
+    remaining["matches"] = max(0, int(remaining.get("matches", 0)) - 1)
+
+
+def set_sponsorship_status(offer_id, status):
+    offer = next(
+        (item for item in st.session_state.sponsorship_offers if item.get("id") == offer_id),
+        None
+    )
+    if not offer or offer.get("status") != "pending":
+        return False
+    offer["status"] = status
+    offer["responded_at"] = datetime.now().isoformat()
+    saved = save_management_data(
+        SPONSORSHIPS_FILE,
+        st.session_state.sponsorship_offers,
+        "sponsorship offers"
+    )
+    if not saved:
+        offer["status"] = "pending"
+        offer.pop("responded_at", None)
+    return saved
 
 
 def normalize_map_name(name):
@@ -725,6 +1367,11 @@ def parse_obsidian_markdown(text):
                         "name": team.get("name", "Imported Team"),
                         "players": [normalize_player_name(p) for p in team.get("players", []) if p],
                         "player_mechs": {normalize_player_name(p): m for p, m in team.get("player_mechs", {}).items() if p},
+                        "player_mech_names": {
+                            normalize_player_name(p): str(mech_name).strip()
+                            for p, mech_name in team.get("player_mech_names", {}).items()
+                            if p
+                        } if isinstance(team.get("player_mech_names"), dict) else {},
                         "points": int(team.get("points", 0)) if team.get("points") else 0
                     })
         elif isinstance(frontmatter.get("players"), list):
@@ -746,12 +1393,12 @@ def parse_obsidian_markdown(text):
         if heading:
             if current and current["players"]:
                 teams.append(current)
-            current = {"name": heading.group(1).strip(), "players": [], "player_mechs": {}, "points": 0}
+            current = {"name": heading.group(1).strip(), "players": [], "player_mechs": {}, "player_mech_names": {}, "points": 0}
             continue
         if current is None:
             # Use bare title line as the team name when no markdown heading is provided
             if not re.match(r"^\[\[.*\]\]", stripped) and not re.match(r"^\d+\s*[:.)\-]*\s*\[\[.*\]\]", stripped, flags=re.I) and "tier" not in stripped.lower():
-                current = {"name": first_line, "players": [], "player_mechs": {}, "points": 0}
+                current = {"name": first_line, "players": [], "player_mechs": {}, "player_mech_names": {}, "points": 0}
             else:
                 continue
         bullet = re.match(r"^[-*+]\s+(.+)", line)
@@ -798,6 +1445,11 @@ def parse_team_json_data(data):
                         "name": item.get("name", "Imported Team"),
                         "players": [normalize_player_name(p) for p in item.get("players", []) if p],
                         "player_mechs": {normalize_player_name(p): canonicalize_mech_name(m) or m for p, m in item.get("player_mechs", {}).items() if p} if isinstance(item.get("player_mechs"), dict) else {},
+                        "player_mech_names": {
+                            normalize_player_name(p): str(mech_name).strip()
+                            for p, mech_name in item.get("player_mech_names", {}).items()
+                            if p
+                        } if isinstance(item.get("player_mech_names"), dict) else {},
                         "points": int(item.get("points", 0)) if item.get("points") else 0
                     })
         elif "players" in data and isinstance(data["players"], list):
@@ -805,6 +1457,11 @@ def parse_team_json_data(data):
                 "name": data.get("name", "Imported Team"),
                 "players": [normalize_player_name(p) for p in data["players"] if p],
                 "player_mechs": {normalize_player_name(p): canonicalize_mech_name(m) or m for p, m in data.get("player_mechs", {}).items() if p} if isinstance(data.get("player_mechs"), dict) else {},
+                "player_mech_names": {
+                    normalize_player_name(p): str(mech_name).strip()
+                    for p, mech_name in data.get("player_mech_names", {}).items()
+                    if p
+                } if isinstance(data.get("player_mech_names"), dict) else {},
                 "points": int(data.get("points", 0)) if data.get("points") else 0
             })
         elif any(k in data for k in ("name", "pilot", "callsign", "character")):
@@ -815,6 +1472,7 @@ def parse_team_json_data(data):
                 "name": team_name,
                 "players": [name],
                 "player_mechs": {name: canonicalize_mech_name(mech) or mech} if mech else {},
+                "player_mech_names": {name: str(data.get("mech_name", "")).strip()} if data.get("mech_name") else {},
                 "points": int(data.get("points", 0)) if data.get("points") else 0
             })
     elif isinstance(data, list):
@@ -825,14 +1483,17 @@ def parse_team_json_data(data):
                 team_name = item.get("team")
                 mech = item.get("mech") or item.get("frame") or item.get("chassis")
                 if team_name not in grouped:
-                    grouped[team_name] = {"name": team_name, "players": [], "player_mechs": {}, "points": 0}
+                    grouped[team_name] = {"name": team_name, "players": [], "player_mechs": {}, "player_mech_names": {}, "points": 0}
                 grouped[team_name]["players"].append(name)
                 if mech:
                     grouped[team_name]["player_mechs"][name] = canonicalize_mech_name(mech) or mech
+                if item.get("mech_name"):
+                    grouped[team_name]["player_mech_names"][name] = str(item["mech_name"]).strip()
             teams.extend(grouped.values())
         else:
             players = []
             player_mechs = {}
+            player_mech_names = {}
             for item in data:
                 if isinstance(item, dict):
                     name = normalize_player_name(item.get("name") or item.get("pilot") or item.get("callsign") or item.get("character") or "Imported Pilot")
@@ -840,8 +1501,16 @@ def parse_team_json_data(data):
                     players.append(name)
                     if mech:
                         player_mechs[name] = canonicalize_mech_name(mech) or mech
+                    if item.get("mech_name"):
+                        player_mech_names[name] = str(item["mech_name"]).strip()
             if players:
-                teams.append({"name": "Imported Team", "players": players, "player_mechs": player_mechs, "points": 0})
+                teams.append({
+                    "name": "Imported Team",
+                    "players": players,
+                    "player_mechs": player_mechs,
+                    "player_mech_names": player_mech_names,
+                    "points": 0
+                })
     return teams
 
 
@@ -878,6 +1547,9 @@ def normalize_import_team_name(name, existing_names):
 def pad_or_split_team(team):
     players = [p for p in team["players"] if p]
     player_mechs = team.get("player_mechs", {}) or {}
+    player_mech_names = team.get("player_mech_names", {})
+    if not isinstance(player_mech_names, dict):
+        player_mech_names = {}
     if len(players) == 0:
         return []
     if len(players) <= 6:
@@ -885,7 +1557,13 @@ def pad_or_split_team(team):
             placeholder = f"Vacant {len(players) + 1}"
             players.append(placeholder)
             player_mechs[placeholder] = MECHS[0]
-        return [{"name": team["name"], "players": players, "player_mechs": player_mechs, "points": team.get("points", 0) or 0}]
+        return [{
+            "name": team["name"],
+            "players": players,
+            "player_mechs": player_mechs,
+            "player_mech_names": player_mech_names,
+            "points": team.get("points", 0) or 0
+        }]
     split_teams = []
     chunk = 1
     for i in range(0, len(players), 6):
@@ -894,10 +1572,16 @@ def pad_or_split_team(team):
             placeholder = f"Vacant {len(chunk_players) + 1}"
             chunk_players.append(placeholder)
             player_mechs[placeholder] = MECHS[0]
+        chunk_mech_names = {
+            player: player_mech_names[player]
+            for player in chunk_players
+            if player in player_mech_names
+        }
         split_teams.append({
             "name": f"{team['name']} {chunk}",
             "players": chunk_players,
             "player_mechs": player_mechs,
+            "player_mech_names": chunk_mech_names,
             "points": int(team.get("points", 0) or 0)
         })
         chunk += 1
@@ -918,6 +1602,7 @@ def generate_team_id(teams):
     return f"team_{max_id + 1}"
 
 RANK_ORDER = sorted(RANKS.keys(), key=lambda rank: RANKS[rank]["min_rating"])
+DISPLAY_RANK_ORDER = list(reversed(RANK_ORDER))
 
 
 def get_rank(rating):
@@ -973,13 +1658,34 @@ def apply_end_of_season_results(pairings, winners):
 
 
 def reset_season():
+    existing_seasons = []
     for team in st.session_state.teams:
+        existing_seasons.extend(
+            int(entry["season"])
+            for entry in team.get("season_history", [])
+            if str(entry.get("season", "")).isdigit()
+        )
+    season_number = max(existing_seasons, default=0) + 1
+    for team in st.session_state.teams:
+        history = team.setdefault("season_history", [])
+        history.append({
+            "season": season_number,
+            "league": team.get("tier", ""),
+            "points": int(team.get("points", 0)),
+            "wins": int(team.get("wins", 0)),
+            "losses": int(team.get("losses", 0)),
+            "draws": int(team.get("draws", 0))
+        })
         team["points"] = 0
         team["wins"] = 0
         team["losses"] = 0
+        team["draws"] = 0
+        team["points_change"] = 0
     save_teams_to_disk(st.session_state.teams)
     st.session_state.matches = []
     save_matches_to_disk(st.session_state.matches)
+    st.session_state.season_state = new_season_state(st.session_state.teams, season_number)
+    save_season_state()
     return True
 
 
@@ -1145,6 +1851,15 @@ def format_security_work_message(entry):
         details.append("Team Point Changes:\n" + "\n".join(team_lines))
     if pilot_lines:
         details.append("Pilot Point Changes:\n" + "\n".join(pilot_lines))
+    season_adjustment = entry.get("season_adjustment")
+    if season_adjustment:
+        details.append(
+            "Season Capacity:\n"
+            f"- Removed {season_adjustment['matches_removed']} matches, "
+            f"{season_adjustment['sprints_removed']} sprints, and "
+            f"{season_adjustment['legs_removed']} legs; "
+            f"awarded {season_adjustment['points_awarded']} league pts."
+        )
 
     detail_text = "\n\n".join(details) if details else "No league points awarded."
     return (
@@ -1336,25 +2051,42 @@ def send_hype_or_salt_messages(webhook_url, match, avatar_url=None):
             return random.choice(pilots)
         return team_name
 
-    winner_reference = choose_team_or_pilot(winner)
-    loser_reference = choose_team_or_pilot(random.choice(losing_teams))
-    personalized_messages = [
-        random.choice([
-            f"Raise the banners for {winner_reference}—the victor brought the heat!",
-            f"{winner_reference} takes the glory this round. Somebody's tactics were on point!",
-            f"Give it up for {winner_reference}! The scoreboard has spoken!",
-            f"Oh, of course {winner_reference} had to show off again. We get it, you won!",
-            f"Someone check {winner_reference} for a horseshoe—how are they this lucky?"
-        ]),
-        random.choice([
-            f"Feel for {loser_reference}—a rough round, but the comeback starts now.",
-            f"{loser_reference}, don't let the salt win. There's always a rematch!",
-            f"Sympathy for {loser_reference}; tough rounds happen to everyone.",
-            f"{loser_reference}, that strategy needs a post-match debrief!",
-            f"Somebody tell {loser_reference} the arena is the other way!"
-        ])
-    ]
-    total_count = random.randint(5, 8)
+    if winner == "Draw":
+        team_a, team_b = match["participants"][:2]
+        reference_a = choose_team_or_pilot(team_a)
+        reference_b = choose_team_or_pilot(team_b)
+        personalized_messages = [
+            random.choice([
+                f"{reference_a} and {reference_b} fought to a draw—nobody is leaving the arena quietly!",
+                f"{reference_a} held the line against {reference_b}; call it even and queue the rematch!",
+                f"No victor this time: {reference_a} and {reference_b} split the points."
+            ]),
+            random.choice([
+                f"{reference_a} and {reference_b} both have something to prove next round.",
+                f"The crowd wants a rematch for {reference_a} versus {reference_b}!",
+                f"Neither side blinked: {reference_a} and {reference_b} leave with five points apiece."
+            ])
+        ]
+    else:
+        winner_reference = choose_team_or_pilot(winner)
+        loser_reference = choose_team_or_pilot(random.choice(losing_teams))
+        personalized_messages = [
+            random.choice([
+                f"Raise the banners for {winner_reference}—the victor brought the heat!",
+                f"{winner_reference} takes the glory this round. Somebody's tactics were on point!",
+                f"Give it up for {winner_reference}! The scoreboard has spoken!",
+                f"Oh, of course {winner_reference} had to show off again. We get it, you won!",
+                f"Someone check {winner_reference} for a horseshoe—how are they this lucky?"
+            ]),
+            random.choice([
+                f"Feel for {loser_reference}—a rough round, but the comeback starts now.",
+                f"{loser_reference}, don't let the salt win. There's always a rematch!",
+                f"Sympathy for {loser_reference}; tough rounds happen to everyone.",
+                f"{loser_reference}, that strategy needs a post-match debrief!",
+                f"Somebody tell {loser_reference} the arena is the other way!"
+            ])
+        ]
+    total_count = random.randint(5, 10)
     chosen = personalized_messages + random.sample(HYPE_SALT_MESSAGES, total_count - len(personalized_messages))
     random.shuffle(chosen)
 
@@ -1515,7 +2247,33 @@ def get_team_by_name(name):
     return next((t for t in st.session_state.teams if t["name"] == name), None)
 
 
-def add_team(name, tier, players, player_mechs, points, player_callsigns=None, npc_mechs=None):
+def authenticate_account(accounts, username, password):
+    normalized_username = username.strip().casefold()
+    for account_key, account in accounts.items():
+        if str(account_key).strip().casefold() != normalized_username:
+            continue
+        expected_password = str(account.get("password", ""))
+        if expected_password and hmac.compare_digest(expected_password, password):
+            return {
+                "username": str(account_key),
+                "role": account.get("role", "pilot"),
+                "pilot": account.get("pilot", ""),
+                "roster_name": account.get("roster_name", account.get("pilot", "")),
+                "team": account.get("team", "")
+            }
+    return None
+
+
+def add_team(
+    name,
+    tier,
+    players,
+    player_mechs,
+    points,
+    player_callsigns=None,
+    npc_mechs=None,
+    player_mech_names=None
+):
     if not name or not name.strip():
         return False
     name = name.strip()
@@ -1529,6 +2287,12 @@ def add_team(name, tier, players, player_mechs, points, player_callsigns=None, n
 
     players = [p.strip() for p in players if p and p.strip()]
     team_mechs = {player: mech for player, mech in zip(players, player_mechs) if player}
+    player_mech_names = player_mech_names or []
+    team_mech_names = {
+        player: mech_name.strip()
+        for player, mech_name in zip(players, player_mech_names)
+        if player
+    }
     team_callsigns = {}
     if player_callsigns:
         for i, player in enumerate(players):
@@ -1542,9 +2306,13 @@ def add_team(name, tier, players, player_mechs, points, player_callsigns=None, n
         "points": int(points),
         "wins": 0,
         "losses": 0,
+        "draws": 0,
+        "points_change": 0,
+        "season_history": [],
         "created": datetime.now().isoformat(),
         "players": players,
         "player_mechs": team_mechs,
+        "player_mech_names": team_mech_names,
         "player_callsigns": team_callsigns,
         "npc_mechs": npc_mechs or [],
         "avatar_url": ""
@@ -1559,11 +2327,22 @@ def update_team_points(team_id, delta):
     if not team:
         return False
     team["points"] = int(team.get("points", 0)) + int(delta)
+    team["points_change"] = int(team.get("points_change", 0)) + int(delta)
     save_teams_to_disk(st.session_state.teams)
     return True
 
 
-def update_team(team_id, name=None, tier=None, points=None, players=None, player_mechs=None, player_callsigns=None, npc_mechs=None):
+def update_team(
+    team_id,
+    name=None,
+    tier=None,
+    points=None,
+    players=None,
+    player_mechs=None,
+    player_callsigns=None,
+    npc_mechs=None,
+    player_mech_names=None
+):
     team = next((t for t in st.session_state.teams if t.get("id") == team_id), None)
     if not team:
         return False
@@ -1572,9 +2351,14 @@ def update_team(team_id, name=None, tier=None, points=None, players=None, player
     if tier is not None:
         team["tier"] = tier
     if points is not None:
-        team["points"] = int(points)
+        new_points = int(points)
+        team["points_change"] = int(team.get("points_change", 0)) + (new_points - int(team.get("points", 0)))
+        team["points"] = new_points
     if players is not None:
         current_mechs = team.get("player_mechs", {})
+        current_mech_names = team.get("player_mech_names", {})
+        if not isinstance(current_mech_names, dict):
+            current_mech_names = {}
         current_callsigns = team.get("player_callsigns", {})
         team["players"] = players
         if player_mechs is None:
@@ -1584,6 +2368,13 @@ def update_team(team_id, name=None, tier=None, points=None, players=None, player
                 p: canonicalize_mech_name(player_mechs.get(p, current_mechs.get(p, MECHS[0]))) or MECHS[0]
                 for p in players
             }
+        team["player_mech_names"] = {
+            p: str(
+                player_mech_names.get(p, current_mech_names.get(p, ""))
+                if player_mech_names is not None else current_mech_names.get(p, "")
+            ).strip()
+            for p in players
+        }
         if player_callsigns is None:
             team["player_callsigns"] = {p: current_callsigns.get(p, "") for p in players}
         else:
@@ -1598,6 +2389,14 @@ def update_team(team_id, name=None, tier=None, points=None, players=None, player
         if player_callsigns is not None:
             current_callsigns = team.get("player_callsigns", {})
             team["player_callsigns"] = {p: player_callsigns.get(p, current_callsigns.get(p, "")) for p in team.get("players", [])}
+        if player_mech_names is not None:
+            current_mech_names = team.get("player_mech_names", {})
+            if not isinstance(current_mech_names, dict):
+                current_mech_names = {}
+            team["player_mech_names"] = {
+                p: str(player_mech_names.get(p, current_mech_names.get(p, ""))).strip()
+                for p in team.get("players", [])
+            }
     # update npc mechs if provided
     if npc_mechs is not None:
         team["npc_mechs"] = npc_mechs
@@ -1638,6 +2437,10 @@ def move_pilot(pilot_name, source_team_name, target_team_name):
         mech = source_team["player_mechs"].pop(pilot_name, None)
         if mech:
             target_team.setdefault("player_mechs", {})[pilot_name] = mech
+    if "player_mech_names" in source_team:
+        mech_name = source_team["player_mech_names"].pop(pilot_name, None)
+        if mech_name is not None:
+            target_team.setdefault("player_mech_names", {})[pilot_name] = mech_name
     if "player_callsigns" in source_team:
         callsign = source_team["player_callsigns"].pop(pilot_name, None)
         if callsign is not None:
@@ -1667,10 +2470,12 @@ def apply_match_result(participant_names, winner_name, win_points=20, loss_point
         if team_name == winner_name:
             team["points"] = int(team.get("points", 0)) + int(win_points)
             team["wins"] = int(team.get("wins", 0)) + 1
+            team["points_change"] = int(team.get("points_change", 0)) + int(win_points)
             result = "Win"
         else:
             team["points"] = int(team.get("points", 0)) + int(loss_points)
             team["losses"] = int(team.get("losses", 0)) + 1
+            team["points_change"] = int(team.get("points_change", 0)) + int(loss_points)
             result = "Loss"
 
         updated_teams.append({
@@ -1710,6 +2515,13 @@ def get_player_mech(team, name):
     return canonicalize_mech_name(team.get("player_mechs", {}).get(name)) or ""
 
 
+def get_player_mech_name(team, name):
+    mech_names = team.get("player_mech_names", {})
+    if not isinstance(mech_names, dict):
+        return ""
+    return str(mech_names.get(name, "")).strip()
+
+
 def get_player_call_sign(team, name):
     return team.get("player_callsigns", {}).get(name, "")
 
@@ -1717,6 +2529,417 @@ def get_player_call_sign(team, name):
 def get_team_matches(team_name):
     matches = [m for m in st.session_state.matches if team_name in m.get("participants", [])]
     return sorted(matches, key=lambda x: x.get("date", ""), reverse=True)
+
+
+def get_season_leg(season_state, leg_number):
+    return next(
+        (leg for leg in season_state.get("legs", []) if int(leg.get("number", 0)) == int(leg_number)),
+        None
+    )
+
+
+def get_arena_name(arena_id):
+    arena = next(
+        (item for item in st.session_state.maps if item.get("id") == arena_id),
+        None
+    )
+    return arena.get("name", "Unknown arena") if arena else "Unknown arena"
+
+
+def create_scheduled_match_record(teams, participants, winner, arena_id, schedule_details, season_state):
+    now = datetime.now().isoformat()
+    is_draw = winner == "Draw"
+    winner_name = "Draw" if is_draw else winner
+    point_awards = {}
+    team_results = {}
+    updated_teams = []
+    participant_pilots = []
+
+    for participant in participants:
+        team = next((item for item in teams if item.get("name") == participant), None)
+        if not team:
+            raise ValueError(f"Team '{participant}' no longer exists.")
+        if is_draw:
+            points = MATCH_DRAW_POINTS
+            result = "Draw"
+            team["draws"] = int(team.get("draws", 0)) + 1
+        elif participant == winner:
+            points = MATCH_WIN_POINTS
+            result = "Win"
+            team["wins"] = int(team.get("wins", 0)) + 1
+        else:
+            points = 0
+            result = "Loss"
+            team["losses"] = int(team.get("losses", 0)) + 1
+
+        team["points"] = int(team.get("points", 0)) + points
+        team["points_change"] = int(team.get("points_change", 0)) + points
+        point_awards[participant] = points
+        team_results[participant] = result
+        updated_teams.append({
+            "name": participant,
+            "points": team["points"],
+            "tier": team.get("tier", ""),
+            "result": result,
+            "points_awarded": points
+        })
+        participant_pilots.append({
+            "team": participant,
+            "pilots": [
+                {"name": pilot, "callsign": get_player_call_sign(team, pilot), "mech": get_player_mech(team, pilot)}
+                for pilot in team.get("players", [])
+            ]
+        })
+
+    arena_name = get_arena_name(arena_id)
+    record = {
+        "id": f"season_{season_state['season_number']}_{schedule_details['schedule_id']}",
+        "date": now,
+        "participants": participants,
+        "winner": winner_name,
+        "outcome": "Draw" if is_draw else "Win",
+        "map": arena_name,
+        "arena_id": arena_id,
+        "mission": "",
+        "win_points": MATCH_WIN_POINTS,
+        "loss_points": 0,
+        "draw_points": MATCH_DRAW_POINTS,
+        "points_awarded": point_awards,
+        "team_results": team_results,
+        "notes": "",
+        "updated_teams": updated_teams,
+        "participant_pilots": participant_pilots,
+        "season_number": season_state["season_number"],
+        "leg": schedule_details["leg"],
+        "sprint": schedule_details["sprint"],
+        "match_number": schedule_details["match_number"],
+        "suvara_match": schedule_details["suvara_match"]
+    }
+    return record
+
+
+def commit_scheduled_match(leg_number, slot, participants, winner, round_number, suvara_match):
+    season_state = copy.deepcopy(st.session_state.season_state)
+    teams = copy.deepcopy(st.session_state.teams)
+    matches = copy.deepcopy(st.session_state.matches)
+    leg = get_season_leg(season_state, leg_number)
+    if not leg:
+        return False, "The selected leg does not exist.", None
+    if suvara_match:
+        slot = next((item for item in leg["suvara_matches"] if item.get("id") == slot.get("id")), None)
+    else:
+        round_data = next(
+            (item for item in leg["league_rounds"] if int(item.get("number", 0)) == int(round_number)),
+            None
+        )
+        slot = next(
+            (item for item in round_data.get("matches", []) if item.get("id") == slot.get("id")),
+            None
+        ) if round_data else None
+    if not slot:
+        return False, "The scheduled match is no longer available.", None
+    if slot.get("resolved") or slot.get("waived"):
+        return False, "This scheduled match has already been resolved or removed.", None
+
+    try:
+        details = {
+            "schedule_id": slot["id"],
+            "leg": int(leg_number),
+            "sprint": int(slot["sprint"]) if suvara_match else (int(round_number) - 1) // MATCHES_PER_SPRINT + 1,
+            "match_number": int(slot.get("number", 0)) if suvara_match else int(round_number),
+            "suvara_match": bool(suvara_match)
+        }
+        record = create_scheduled_match_record(
+            teams,
+            participants,
+            winner,
+            slot.get("arena_id", ""),
+            details,
+            season_state
+        )
+    except (KeyError, ValueError) as err:
+        return False, str(err), None
+
+    matches.append(record)
+    slot["resolved"] = True
+    slot["winner"] = record["winner"]
+    slot["resolved_at"] = record["date"]
+    for team in teams:
+        if team["name"] in participants:
+            update_remaining_for_match(season_state, team)
+
+    if suvara_match:
+        sprint = int(slot["sprint"])
+        sprint_slots = [item for item in leg["suvara_matches"] if int(item["sprint"]) == sprint]
+        completed_sprints = leg.setdefault("completed_sprints", [])
+        if all(item.get("resolved") or item.get("waived") for item in sprint_slots) and sprint not in completed_sprints:
+            completed_sprints.append(sprint)
+            suvara = next((team for team in teams if team["name"].casefold() == "suvara six".casefold()), None)
+            remaining = season_state["remaining"][str(suvara["id"])] if suvara else None
+            if remaining:
+                remaining["sprints"] = max(0, int(remaining.get("sprints", 0)) - 1)
+        completed_legs = season_state.setdefault("completed_legs", [])
+        if all(item.get("resolved") or item.get("waived") for item in leg["suvara_matches"]) and int(leg_number) not in completed_legs:
+            completed_legs.append(int(leg_number))
+            suvara = next((team for team in teams if team["name"].casefold() == "suvara six".casefold()), None)
+            if suvara:
+                remaining = season_state["remaining"][str(suvara["id"])]
+                remaining["legs"] = max(0, int(remaining.get("legs", 0)) - 1)
+
+    if not save_teams_to_disk(teams):
+        return False, "Match results could not be saved to the team roster.", None
+    if not save_matches_to_disk(matches):
+        return False, "Match history could not be saved.", None
+    if not save_season_state(season_state):
+        return False, "Season progress could not be saved.", None
+    st.session_state.teams = teams
+    st.session_state.matches = matches
+    st.session_state.season_state = season_state
+    return True, "Scheduled match resolved and points awarded.", record
+
+
+def finalize_league_matches(leg_number):
+    season_state = copy.deepcopy(st.session_state.season_state)
+    teams = copy.deepcopy(st.session_state.teams)
+    matches = copy.deepcopy(st.session_state.matches)
+    leg = get_season_leg(season_state, leg_number)
+    if not leg or not leg.get("league_pairing_generated"):
+        return False, "Pair the league teams for this leg before finalizing.", []
+    if leg.get("league_matches_finalized"):
+        return False, "League matches for this leg have already been finalized.", []
+
+    if len(leg.get("league_rounds", [])) != MATCHES_PER_LEG:
+        return False, f"Leg {leg_number} must have {MATCHES_PER_LEG} match rounds.", []
+
+    previous_pairs = set()
+    for round_data in leg["league_rounds"]:
+        round_number = int(round_data.get("number", 0))
+        if not 1 <= round_number <= MATCHES_PER_LEG:
+            return False, "A league match round has an invalid number.", []
+        suvara_opponent = leg["suvara_matches"][round_number - 1].get("opponent", "")
+        round_teams = set()
+        for slot in round_data.get("matches", []):
+            team_a = slot.get("team_a", "")
+            team_b = slot.get("team_b", "")
+            if not team_a or not team_b or team_a == team_b or not slot.get("arena_id"):
+                return False, "Every league match needs two distinct teams and an arena.", []
+            pair = tuple(sorted((team_a, team_b), key=str.casefold))
+            if team_a == suvara_opponent or team_b == suvara_opponent:
+                return False, "Suvara Six's opponent cannot also play in that round's league matches.", []
+            if team_a in round_teams or team_b in round_teams:
+                return False, "A team can only appear in one non-Suvara match per round.", []
+            if pair in previous_pairs:
+                return False, "A team matchup cannot be repeated during the same leg.", []
+            round_teams.update((team_a, team_b))
+            previous_pairs.add(pair)
+
+    pending_matches = [
+        (round_data, slot)
+        for round_data in leg["league_rounds"]
+        for slot in round_data.get("matches", [])
+        if not slot.get("resolved")
+    ]
+    if not pending_matches:
+        return False, "There are no league matches to finalize.", []
+
+    records = []
+    try:
+        for round_data, slot in pending_matches:
+            participants = [slot.get("team_a", ""), slot.get("team_b", "")]
+            if not all(participants) or participants[0] == participants[1] or not slot.get("arena_id"):
+                return False, "Every league match needs two distinct teams and an arena.", []
+            winner = slot.get("winner", "")
+            winner_randomized = not winner
+            if winner_randomized:
+                winner = random.choice(participants)
+            if winner != "Draw" and winner not in participants:
+                return False, "A league match winner must be one of its participating teams or a draw.", []
+
+            match_number = int(round_data["number"])
+            record = create_scheduled_match_record(
+                teams,
+                participants,
+                winner,
+                slot["arena_id"],
+                {
+                    "schedule_id": slot["id"],
+                    "leg": int(leg_number),
+                    "sprint": (match_number - 1) // MATCHES_PER_SPRINT + 1,
+                    "match_number": match_number,
+                    "suvara_match": False
+                },
+                season_state
+            )
+            record["winner_randomized"] = winner_randomized
+            slot["winner"] = winner
+            slot["resolved"] = True
+            slot["resolved_at"] = record["date"]
+            for team in teams:
+                if team["name"] in participants:
+                    update_remaining_for_match(season_state, team)
+            matches.append(record)
+            records.append(record)
+    except (KeyError, ValueError) as err:
+        return False, str(err), []
+
+    leg["league_matches_finalized"] = True
+    if not save_teams_to_disk(teams):
+        return False, "League results could not be saved to the team roster.", []
+    if not save_matches_to_disk(matches):
+        return False, "League match history could not be saved.", []
+    if not save_season_state(season_state):
+        return False, "League schedule results could not be saved.", []
+    st.session_state.teams = teams
+    st.session_state.matches = matches
+    st.session_state.season_state = season_state
+    return True, f"Finalized {len(records)} league match(es).", records
+
+
+def consume_season_capacity(season_state, team, matches, sprints, legs):
+    remaining = season_state["remaining"].setdefault(str(team["id"]), {
+        "matches": MATCHES_PER_SEASON,
+        "sprints": SEASON_LEGS * SPRINTS_PER_LEG,
+        "legs": SEASON_LEGS
+    })
+    matches = int(matches)
+    sprints = int(sprints)
+    legs = int(legs)
+    requested_legs = legs
+    equivalent_matches = matches + sprints * MATCHES_PER_SPRINT + legs * MATCHES_PER_LEG
+    equivalent_sprints = sprints + legs * SPRINTS_PER_LEG
+    if matches < 0 or sprints < 0 or legs < 0:
+        return False, "Season adjustments cannot be negative."
+    if equivalent_matches > int(remaining.get("matches", 0)):
+        return False, f"{team['name']} has only {remaining.get('matches', 0)} matches remaining."
+    if equivalent_sprints > int(remaining.get("sprints", 0)):
+        return False, f"{team['name']} has only {remaining.get('sprints', 0)} sprints remaining."
+    if legs > int(remaining.get("legs", 0)):
+        return False, f"{team['name']} has only {remaining.get('legs', 0)} legs remaining."
+
+    if team["name"].casefold() == "suvara six":
+        pending_slots = [
+            (leg, slot)
+            for leg in season_state["legs"]
+            for slot in leg["suvara_matches"]
+            if not slot.get("resolved") and not slot.get("waived")
+        ]
+        if len(pending_slots) < equivalent_matches:
+            return False, "There are not enough unresolved Suvara Six match slots to remove that much season capacity."
+
+        used_slots = set()
+        for leg_data in reversed(season_state["legs"]):
+            if legs <= 0:
+                break
+            if all(not item.get("resolved") and not item.get("waived") for item in leg_data["suvara_matches"]):
+                for slot in leg_data["suvara_matches"]:
+                    slot["waived"] = True
+                    used_slots.add(slot["id"])
+                leg_data.setdefault("completed_sprints", []).extend(
+                    sprint for sprint in (1, 2) if sprint not in leg_data.get("completed_sprints", [])
+                )
+                season_state.setdefault("completed_legs", []).append(int(leg_data["number"]))
+                legs -= 1
+        if legs:
+            return False, "A whole leg can only be removed when all of its matches are still unresolved."
+
+        for leg_data in reversed(season_state["legs"]):
+            for sprint in (2, 1):
+                if sprints <= 0:
+                    break
+                sprint_slots = [item for item in leg_data["suvara_matches"] if int(item["sprint"]) == sprint]
+                if sprint in leg_data.get("completed_sprints", []):
+                    continue
+                if all(not item.get("resolved") and not item.get("waived") for item in sprint_slots):
+                    for slot in sprint_slots:
+                        slot["waived"] = True
+                        used_slots.add(slot["id"])
+                    leg_data.setdefault("completed_sprints", []).append(sprint)
+                    sprints -= 1
+            if sprints <= 0:
+                break
+        if sprints:
+            return False, "A sprint can only be removed when all four of its matches are unresolved."
+
+        remaining_to_waive = equivalent_matches - len(used_slots)
+        for _, slot in reversed(pending_slots):
+            if remaining_to_waive <= 0:
+                break
+            if slot["id"] not in used_slots:
+                slot["waived"] = True
+                used_slots.add(slot["id"])
+                remaining_to_waive -= 1
+        if remaining_to_waive:
+            return False, "There are not enough unplayed Suvara Six matches to apply that adjustment."
+
+        for leg_data in season_state["legs"]:
+            if (
+                not leg_data.get("league_matches_finalized")
+                and any(slot.get("id") in used_slots for slot in leg_data["suvara_matches"])
+            ):
+                leg_data["league_rounds"] = []
+                leg_data["league_pairing_generated"] = False
+
+    completed_sprint_count = 0
+    completed_leg_count = 0
+    if team["name"].casefold() == "suvara six":
+        for leg_data in season_state["legs"]:
+            completed_sprints = leg_data.setdefault("completed_sprints", [])
+            for sprint in (1, 2):
+                sprint_slots = [item for item in leg_data["suvara_matches"] if int(item["sprint"]) == sprint]
+                if all(item.get("resolved") or item.get("waived") for item in sprint_slots) and sprint not in completed_sprints:
+                    completed_sprints.append(sprint)
+                    completed_sprint_count += 1
+            completed_legs = season_state.setdefault("completed_legs", [])
+            leg_number = int(leg_data["number"])
+            if all(item.get("resolved") or item.get("waived") for item in leg_data["suvara_matches"]) and leg_number not in completed_legs:
+                completed_legs.append(leg_number)
+                completed_leg_count += 1
+
+    remaining["matches"] -= equivalent_matches
+    remaining["sprints"] -= max(equivalent_sprints, completed_sprint_count)
+    remaining["legs"] -= max(requested_legs, completed_leg_count)
+    return True, {
+        "matches_removed": equivalent_matches,
+        "sprints_removed": equivalent_sprints,
+        "legs_removed": requested_legs,
+        "points_awarded": equivalent_matches * MATCH_WIN_POINTS
+    }
+
+
+def build_scheduled_match_message(match):
+    details = (
+        f"Season {match['season_number']} · Leg {match['leg']} · "
+        f"Sprint {match['sprint']} · Match {match['match_number']}"
+    )
+    outcome = "Draw" if match.get("winner") == "Draw" else f"{match['winner']} wins"
+    awards = ", ".join(
+        f"{team}: +{points} pts"
+        for team, points in match.get("points_awarded", {}).items()
+    )
+    return (
+        f"**Miyo Match Result**\n{details}\n"
+        f"{' vs '.join(match['participants'])}\n"
+        f"Arena: {match.get('map', 'Unknown arena')}\n"
+        f"Result: {outcome}\n{awards}"
+    )
+
+
+def post_scheduled_match(match, webhook_url):
+    if not webhook_url:
+        return False, "Configure the match-results Discord webhook to post this result."
+    success, message = post_to_discord(
+        webhook_url,
+        build_scheduled_match_message(match),
+        username="Miyo",
+        avatar_url=st.session_state.get("match_results_avatar")
+    )
+    if not success:
+        return False, message
+    return send_hype_or_salt_messages(
+        webhook_url,
+        match,
+        avatar_url=st.session_state.get("match_results_avatar")
+    )
 
 
 def build_match_history_df(matches):
@@ -1835,14 +3058,17 @@ def _sanitize_team_for_restore(team, index):
     losses = _to_int(team.get("losses", 0), 0)
     players = [normalize_player_name(str(p)) for p in team.get("players", []) if str(p).strip()]
     player_mechs_raw = team.get("player_mechs", {}) if isinstance(team.get("player_mechs", {}), dict) else {}
+    player_mech_names_raw = team.get("player_mech_names", {}) if isinstance(team.get("player_mech_names", {}), dict) else {}
     player_callsigns_raw = team.get("player_callsigns", {}) if isinstance(team.get("player_callsigns", {}), dict) else {}
     fallback_mech = MECHS[0] if MECHS else ""
 
     player_mechs = {}
+    player_mech_names = {}
     player_callsigns = {}
     for player in players:
         mech_value = player_mechs_raw.get(player, fallback_mech)
         player_mechs[player] = canonicalize_mech_name(mech_value) or fallback_mech
+        player_mech_names[player] = str(player_mech_names_raw.get(player, "")).strip()
         player_callsigns[player] = str(player_callsigns_raw.get(player, ""))
 
     tier = team.get("tier")
@@ -1863,6 +3089,7 @@ def _sanitize_team_for_restore(team, index):
         "created": team.get("created") or datetime.now().isoformat(),
         "players": players,
         "player_mechs": player_mechs,
+        "player_mech_names": player_mech_names,
         "player_callsigns": player_callsigns,
         "npc_mechs": npc_mechs,
         "avatar_url": avatar_url,
@@ -2006,50 +3233,1215 @@ if "maps" not in st.session_state:
     st.session_state.maps = load_maps_from_disk()
 if "security_work" not in st.session_state:
     st.session_state.security_work = load_security_from_disk()
+if "sponsorship_offers" not in st.session_state:
+    st.session_state.sponsorship_offers = load_json_list(SPONSORSHIPS_FILE)
+if "brands" not in st.session_state:
+    st.session_state.brands = load_brands_from_disk()
+if "arena_assignments" not in st.session_state:
+    st.session_state.arena_assignments = load_json_dict(ARENA_ASSIGNMENTS_FILE)
+if "season_state" not in st.session_state:
+    st.session_state.season_state = load_json_dict(SEASON_STATE_FILE)
+ensure_season_state(st.session_state.teams)
 
-# Main app
-tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9 = st.tabs(["Leaderboard", "My Profile", "Stats", "Match History", "Match Results", "Rank Info", "Teams", "Maps", "Security Work"])
+def team_leaderboard_details(team, position):
+    points = int(team.get("points", 0))
+    change = int(team.get("points_change", 0))
+    change_class = "up" if change > 0 else "down" if change < 0 else "flat"
+    change_text = f"+{change}" if change > 0 else str(change) if change < 0 else "0"
+    logo_url = html.escape(get_avatar_url_for_team(team), quote=True)
+    team_name = html.escape(str(team["name"]))
+    medal_class = " team-medal-gold" if position == 1 else " team-medal-silver" if position == 2 else " team-medal-bronze" if position == 3 else ""
+    top_three = " top-three" if position <= 3 else ""
 
-with tab1:
-    st.header("Leaderboard")
-    
-    col1, col2 = st.columns([3, 1])
-    with col1:
-        rank_filter = st.selectbox("Filter by Rank:", ["All"] + list(RANKS.keys()), key="rank_filter")
-    with col2:
-        view_mode = st.selectbox("View:", ["Pilot View", "Team View"], key="leaderboard_view")
-    
-    if view_mode == "Team View":
-        teams = st.session_state.teams if "teams" in st.session_state else DEFAULT_TEAMS
-        teams_df = pd.DataFrame([{
-            "Team": t["name"],
-            "Tier": t["tier"],
-            "Points": t["points"],
-            "Players": ", ".join(t["players"])
-        } for t in teams])
-        teams_df = teams_df.sort_values(by="Points", ascending=False)
-        st.dataframe(teams_df, use_container_width=True, hide_index=True)
-    else:
-        players = get_league_players()
-        
-        if rank_filter != "All":
-            players = [p for p in players if p["Rank"] == rank_filter]
-        
-        df = pd.DataFrame(players)
-        df_display = df.copy()
-        df_display["Rank"] = df_display["Rank"].apply(lambda x: f"{RANKS[x]['icon']} {x}")
-        if "Team" not in df_display.columns:
-            df_display["Team"] = "Solo"
-        
-        df_display["Call Sign"] = df_display.get("Call Sign", "")
-        st.dataframe(
-            df_display[["Rank", "Username", "Call Sign", "Team", "Rating", "Wins", "Losses", "Winrate", "Main Mech"]],
-            use_container_width=True,
-            hide_index=True
+    members = []
+    for player in team.get("players", []):
+        player_name = html.escape(str(player))
+        mech = html.escape(get_player_mech(team, player) or "No mech assigned")
+        mech_name = html.escape(get_player_mech_name(team, player))
+        call_sign = html.escape(get_player_call_sign(team, player))
+        call_sign_text = f'<span style="color:#91aebe"> — {call_sign}</span>' if call_sign else ""
+        mech_detail = f"<strong>{mech_name}</strong> · {mech}" if mech_name else mech
+        members.append(
+            f'<div style="margin:8px 0"><strong>{player_name}</strong>{call_sign_text}'
+            f'<div style="color:#a8c5d2;font-size:.82rem">{mech_detail}</div></div>'
         )
 
-with tab2:
-    st.header(" योध Fighter View")
+    team_notes = []
+    if team.get("brand"):
+        team_notes.append(f'<div><strong>Brand:</strong> {html.escape(str(team["brand"]))}</div>')
+    if team.get("prototype_suit"):
+        team_notes.append(
+            f'<div><strong>Prototype suit:</strong> {html.escape(str(team["prototype_suit"]))}</div>'
+        )
+    if team.get("other_pilot_count"):
+        team_notes.append(f'<div>{int(team["other_pilot_count"])} other pilots</div>')
+    if team.get("description"):
+        team_notes.append(
+            f'<p style="margin:8px 0;color:#a8c5d2">{html.escape(str(team["description"]))}</p>'
+        )
+    team_notes_html = "".join(team_notes)
+
+    wins = int(team.get("wins", 0))
+    losses = int(team.get("losses", 0))
+    total = wins + losses
+    win_rate = f"{round((wins / total) * 100)}%" if total else "0%"
+
+    history = sorted(team.get("season_history", []), key=lambda entry: int(entry.get("season", 0)), reverse=True)
+    if history:
+        history_rows = "".join(
+            '<tr>'
+            f'<td style="padding:6px 10px">Season {html.escape(str(entry.get("season", "?")))}</td>'
+            f'<td style="padding:6px 10px">{html.escape(str(entry.get("league", "")))}</td>'
+            f'<td style="padding:6px 10px">{int(entry.get("points", 0))}</td>'
+            f'<td style="padding:6px 10px">{int(entry.get("wins", 0))}-{int(entry.get("losses", 0))}</td>'
+            '</tr>'
+            for entry in history
+        )
+        history_html = (
+            '<table style="width:100%;border-collapse:collapse">'
+            '<thead><tr><th style="text-align:left;padding:6px 10px">Season</th>'
+            '<th style="text-align:left;padding:6px 10px">League</th>'
+            '<th style="text-align:left;padding:6px 10px">Points</th>'
+            '<th style="text-align:left;padding:6px 10px">W-L</th></tr></thead>'
+            f'<tbody>{history_rows}</tbody></table>'
+        )
+    else:
+        history_html = '<span style="color:#91aebe">No previous season records yet.</span>'
+
+    return (
+        '<details class="team-details">'
+        '<summary>'
+        f'<div class="team-ranking-row{top_three}{medal_class}">'
+        f'<div class="team-rank">#{position}</div>'
+        f'<img class="team-logo" src="{logo_url}" alt="{team_name} logo">'
+        f'<div class="team-name">{team_name}</div>'
+        f'<div class="team-points">{points:,} pts</div>'
+        f'<div class="team-change {change_class}">{change_text} pts</div>'
+        '</div>'
+        '</summary>'
+        '<div class="team-details-content">'
+        '<div style="display:grid;grid-template-columns:2fr 1fr;gap:18px">'
+        f'<div><strong style="display:block;margin-bottom:6px">Team Roster</strong><div style="columns:3">{''.join(members)}</div>{team_notes_html}</div>'
+        f'<div><strong>Current Record</strong><div style="margin-top:8px">{wins} wins · {losses} losses · {win_rate} win rate</div></div>'
+        '</div>'
+        '<div style="margin-top:16px"><strong>Previous Seasons</strong><div style="margin-top:8px">' + history_html + '</div></div>'
+        '</div>'
+        '</details>'
+    )
+
+
+def get_brand_for_offer(offer):
+    brand_id = str(offer.get("brand_id", ""))
+    company = str(offer.get("company", "")).casefold()
+    return next(
+        (
+            brand for brand in st.session_state.brands
+            if (brand_id and str(brand.get("id", "")) == brand_id)
+            or str(brand.get("name", "")).casefold() == company
+        ),
+        None
+    )
+
+
+def render_sponsorship_card(offer, *, pending=False):
+    company = str(offer.get("company", "Unknown company"))
+    brand = get_brand_for_offer(offer) or {}
+    logo_url = html.escape(str(brand.get("logo_url", "")), quote=True)
+    initials = "".join(word[0] for word in company.split()[:2]).upper() or "BR"
+    if logo_url:
+        logo = f'<img src="{logo_url}" alt="{html.escape(company, quote=True)} logo">'
+    else:
+        logo = html.escape(initials)
+    status_text = "Pending decision" if pending else "Active sponsorship"
+    benefit = html.escape(str(offer.get("benefit", "No benefit details provided."))).replace("\n", "<br>")
+    length = html.escape(str(offer.get("length", "Unspecified")))
+    st.markdown(
+        '<details class="brand-card-disclosure"><summary class="brand-card-heading">'
+        f'<div class="brand-card-logo">{logo}</div>'
+        '<div>'
+        f'<div class="brand-card-name">{html.escape(company)}</div>'
+        f'<div class="brand-card-status">{status_text}</div>'
+        '</div></summary>'
+        f'<div class="brand-card-details">{benefit}<br><strong>Length:</strong> {length}</div>'
+        '</details>',
+        unsafe_allow_html=True
+    )
+
+    if pending:
+        accept_col, reject_col = st.columns(2)
+        if accept_col.button("Accept", key=f"accept_sponsorship_{offer['id']}"):
+            if set_sponsorship_status(offer["id"], "accepted"):
+                st.rerun()
+        if reject_col.button("Reject", key=f"reject_sponsorship_{offer['id']}"):
+            if set_sponsorship_status(offer["id"], "rejected"):
+                st.rerun()
+
+
+def render_brand_management():
+    st.header("Brand Management")
+    brands = st.session_state.brands
+
+    st.subheader("Add a Brand")
+    with st.form("add_brand_form"):
+        new_brand_name = st.text_input("Brand name", key="new_brand_name")
+        new_brand_logo_upload = st.file_uploader(
+            "Upload brand logo (optional)",
+            type=["png", "jpg", "jpeg", "webp"],
+            max_upload_size=15,
+            key="new_brand_logo"
+        )
+        new_brand_description = st.text_area("Description", key="new_brand_description")
+        add_brand = st.form_submit_button("Add Brand")
+
+    if add_brand:
+        if not new_brand_name.strip():
+            st.error("Enter a brand name.")
+        elif any(
+            str(brand.get("name", "")).casefold() == new_brand_name.strip().casefold()
+            for brand in brands
+        ):
+            st.error("A brand with that name already exists.")
+        else:
+            brand_id_base = re.sub(r"[^a-z0-9]+", "-", new_brand_name.strip().casefold()).strip("-") or "brand"
+            brand_id = brand_id_base
+            suffix = 2
+            existing_ids = {str(brand.get("id", "")) for brand in brands}
+            while brand_id in existing_ids:
+                brand_id = f"{brand_id_base}-{suffix}"
+                suffix += 1
+            try:
+                new_brand_logo = uploaded_image_to_data_uri(new_brand_logo_upload)
+            except ValueError as err:
+                st.error(str(err))
+            else:
+                updated_brands = [
+                    *brands,
+                    {
+                        "id": brand_id,
+                        "name": new_brand_name.strip(),
+                        "logo_url": new_brand_logo or "",
+                        "description": new_brand_description.strip()
+                    }
+                ]
+                if save_brands_to_disk(updated_brands):
+                    st.session_state.brands = updated_brands
+                    st.success(f"Added {new_brand_name.strip()}.")
+
+    st.markdown("---")
+    st.subheader("Edit Brand")
+    if not brands:
+        st.info("No brands are configured yet.")
+        return
+
+    brand_by_id = {str(brand.get("id", "")): brand for brand in brands}
+    selected_brand_id = st.selectbox(
+        "Brand",
+        list(brand_by_id),
+        format_func=lambda brand_id: brand_by_id[brand_id].get("name", brand_id),
+        key="brand_manager_selection"
+    )
+    selected_brand = brand_by_id[selected_brand_id]
+    if selected_brand.get("logo_url"):
+        st.image(selected_brand["logo_url"], width=120)
+    with st.form(f"edit_brand_{selected_brand_id}"):
+        edited_brand_name = st.text_input(
+            "Brand name",
+            value=selected_brand.get("name", ""),
+            key=f"edit_brand_name_{selected_brand_id}"
+        )
+        edited_brand_logo_upload = st.file_uploader(
+            "Upload a replacement logo (optional)",
+            type=["png", "jpg", "jpeg", "webp"],
+            max_upload_size=15,
+            key=f"edit_brand_logo_{selected_brand_id}"
+        )
+        edited_brand_description = st.text_area(
+            "Description",
+            value=selected_brand.get("description", ""),
+            key=f"edit_brand_description_{selected_brand_id}"
+        )
+        save_brand = st.form_submit_button("Save Brand")
+
+    if save_brand:
+        if not edited_brand_name.strip():
+            st.error("Brand name cannot be blank.")
+        elif any(
+            str(brand.get("id", "")) != selected_brand_id
+            and str(brand.get("name", "")).casefold() == edited_brand_name.strip().casefold()
+            for brand in brands
+        ):
+            st.error("A different brand already uses that name.")
+        else:
+            updated_brands = copy.deepcopy(brands)
+            edited_brand = next(
+                brand for brand in updated_brands
+                if str(brand.get("id", "")) == selected_brand_id
+            )
+            try:
+                edited_logo_url = uploaded_image_to_data_uri(edited_brand_logo_upload)
+            except ValueError as err:
+                st.error(str(err))
+            else:
+                edited_brand["name"] = edited_brand_name.strip()
+                if edited_logo_url:
+                    edited_brand["logo_url"] = edited_logo_url
+                edited_brand["description"] = edited_brand_description.strip()
+                if save_brands_to_disk(updated_brands):
+                    st.session_state.brands = updated_brands
+                    st.success(f"Saved {edited_brand_name.strip()}.")
+                    st.rerun()
+
+    st.markdown("---")
+    st.subheader("Brand Catalog")
+    for brand in st.session_state.brands:
+        with st.container(border=True):
+            st.markdown(
+                f"**{html.escape(str(brand.get('name', 'Unnamed brand')))}**"
+                + (
+                    f"<br>{html.escape(str(brand.get('description', '')))}"
+                    if brand.get("description") else ""
+                ),
+                unsafe_allow_html=True
+            )
+            if brand.get("logo_url"):
+                st.image(brand["logo_url"], width=120)
+
+
+def render_arena_details(arena):
+    if arena.get("image_url"):
+        st.image(arena["image_url"], caption="Arena map", use_container_width=True)
+    if arena.get("description"):
+        st.write(arena["description"])
+    if arena.get("environment"):
+        st.markdown(f"**Environment:** {arena['environment']}")
+    if arena.get("objectives"):
+        st.markdown("**Mission objectives**")
+        for objective in arena["objectives"]:
+            st.write(f"• {objective}")
+    if arena.get("special_reaction"):
+        st.markdown(f"**Special reaction:** {arena['special_reaction']}")
+    if arena.get("deployment_image_url"):
+        st.image(arena["deployment_image_url"], caption="Deployment plan", use_container_width=True)
+
+
+def render_pilot_profile(current_account, show_divider=False):
+    pilot_name = current_account.get("pilot", "")
+    roster_name = current_account.get("roster_name", pilot_name)
+    team_name = current_account.get("team", "")
+    pilot_team = next(
+        (team for team in st.session_state.teams if team.get("name", "").casefold() == team_name.casefold()),
+        None
+    )
+    team_roster_name = next(
+        (name for name in pilot_team.get("players", []) if name.casefold() == roster_name.casefold()),
+        None
+    ) if pilot_team else None
+
+    st.header("Pilot Dossier")
+    if show_divider:
+        render_sutra_tab_divider("my-stats")
+    if not pilot_team:
+        st.error(f"Could not find team '{team_name}' in the team roster.")
+        return
+    if not team_roster_name:
+        st.error(f"Could not find pilot '{roster_name}' on {pilot_team['name']}'s roster.")
+        return
+
+    mech = get_player_mech(pilot_team, team_roster_name) or "Unassigned"
+    mech_name = get_player_mech_name(pilot_team, team_roster_name) or mech
+    call_sign = get_player_call_sign(pilot_team, team_roster_name) or "No call sign"
+    portrait_url = html.escape(get_avatar_url_for_player(team_roster_name), quote=True)
+    team_logo_url = html.escape(get_avatar_url_for_team(pilot_team), quote=True)
+    st.markdown(
+        '<section class="pilot-hero">'
+        '<div class="pilot-portrait-stack">'
+        f'<div class="pilot-portrait-frame"><img src="{portrait_url}" alt="{html.escape(pilot_name, quote=True)} portrait"></div>'
+        f'<div class="pilot-team-logo-badge" title="{html.escape(pilot_team["name"], quote=True)}">'
+        f'<img src="{team_logo_url}" alt="{html.escape(pilot_team["name"], quote=True)} team logo">'
+        '</div></div>'
+        '<div class="pilot-hero-identity">'
+        f'<p class="pilot-hero-intro">{html.escape(pilot_name)}</p>'
+        f'<h1 class="pilot-hero-mech">{html.escape(mech_name)}</h1>'
+        '<div class="pilot-hero-meta">'
+        f'<span><strong>Callsign</strong>{html.escape(call_sign)}</span>'
+        f'<span><strong>Team</strong>{html.escape(pilot_team["name"])}</span>'
+        f'<span><strong>Mech</strong>{html.escape(mech)}</span>'
+        '</div></div></section>',
+        unsafe_allow_html=True
+    )
+
+    season_state = ensure_season_state(st.session_state.teams)
+    remaining = season_state["remaining"].get(str(pilot_team["id"]), {})
+    left_col, dashboard_col = st.columns([1, 3])
+
+    with left_col:
+        st.subheader("Season Standing")
+        st.metric("Points", f"{int(pilot_team.get('points', 0)):,}")
+        st.metric("Wins", int(pilot_team.get("wins", 0)))
+        st.metric("Losses", int(pilot_team.get("losses", 0)))
+        total_matches = int(remaining.get("matches", MATCHES_PER_SEASON))
+        total_sprints = int(remaining.get("sprints", SEASON_LEGS * SPRINTS_PER_LEG))
+        total_legs = int(remaining.get("legs", SEASON_LEGS))
+        dials = [
+            ("Matches left", total_matches, MATCHES_PER_SEASON),
+            ("Sprints left", total_sprints, SEASON_LEGS * SPRINTS_PER_LEG),
+            ("Legs left", total_legs, SEASON_LEGS)
+        ]
+        dial_markup = []
+        for label, count, maximum in dials:
+            percentage = round(max(0, min(count, maximum)) / maximum * 100) if maximum else 0
+            dial_markup.append(
+                f'<div class="pilot-dial"><div class="pilot-dial-ring" style="--dial-progress:{percentage * 3.6}deg">'
+                f'<div class="pilot-dial-value">{percentage}%</div></div>{html.escape(label)}'
+                f'<strong>{count}/{maximum}</strong></div>'
+            )
+        st.markdown(f'<div class="pilot-dials">{"".join(dial_markup)}</div>', unsafe_allow_html=True)
+
+    with dashboard_col:
+        top_row = st.columns(2)
+        account_key = current_account["username"].casefold()
+        pilot_offers = [
+            offer for offer in st.session_state.sponsorship_offers
+            if str(offer.get("recipient", "")).casefold() == account_key
+        ]
+        with top_row[0]:
+            with st.container(border=True):
+                st.subheader("Sponsorships")
+                accepted_offers = [offer for offer in pilot_offers if offer.get("status") == "accepted"]
+                if accepted_offers:
+                    for offer in accepted_offers:
+                        render_sponsorship_card(offer)
+                else:
+                    st.caption("No active sponsorships.")
+        with top_row[1]:
+            with st.container(border=True):
+                st.subheader("Offers & Deals")
+                pending_offers = [offer for offer in pilot_offers if offer.get("status") == "pending"]
+                if pending_offers:
+                    for offer in pending_offers:
+                        render_sponsorship_card(offer, pending=True)
+                else:
+                    st.caption("No pending offers.")
+                rejected_offers = [offer for offer in pilot_offers if offer.get("status") == "rejected"]
+                if rejected_offers:
+                    with st.expander("Declined offers"):
+                        for offer in rejected_offers:
+                            st.write(f"{offer.get('company', 'Unknown company')} · {offer.get('length', 'Unspecified')}")
+
+        middle_row = st.columns(2)
+        with middle_row[0]:
+            with st.container(border=True):
+                st.subheader("Maps")
+                assigned_ids = set(st.session_state.arena_assignments.get(account_key, []))
+                assigned_arenas = [
+                    arena for arena in st.session_state.maps if arena.get("id") in assigned_ids
+                ]
+                if assigned_arenas:
+                    for arena in assigned_arenas:
+                        with st.expander(f"{arena.get('name', 'Unnamed arena')} · View arena details"):
+                            render_arena_details(arena)
+                else:
+                    st.caption("No arenas assigned.")
+        with middle_row[1]:
+            with st.container(border=True):
+                st.subheader("Reserve Rewards")
+                st.caption("No reserve rewards have been recorded.")
+
+        bottom_row = st.columns(2)
+        with bottom_row[0]:
+            with st.container(border=True):
+                st.subheader("Season Record")
+                wins = int(pilot_team.get("wins", 0))
+                draws = int(pilot_team.get("draws", 0))
+                losses = int(pilot_team.get("losses", 0))
+                st.write(f"**{wins} W · {draws} D · {losses} L**")
+                team_matches = get_team_matches(pilot_team["name"])
+                if team_matches:
+                    st.dataframe(build_match_history_df(team_matches), use_container_width=True, hide_index=True)
+                else:
+                    st.caption("No resolved matches this season.")
+
+                st.markdown("**Upcoming Matches**")
+                for leg in season_state.get("legs", []):
+                    leg_number = int(leg.get("number", 0))
+                    active_matches = [
+                        item for item in leg.get("suvara_matches", [])
+                        if not item.get("waived")
+                    ]
+                    opponents = [item.get("opponent") for item in active_matches if item.get("opponent")]
+                    with st.expander(f"Leg {leg_number} · Opponents"):
+                        if opponents:
+                            for opponent in opponents:
+                                st.write(opponent)
+                        else:
+                            st.caption("This leg has not been planned yet.")
+
+                    for sprint in (1, 2):
+                        sprint_slots = [
+                            item for item in active_matches if int(item.get("sprint", 0)) == sprint
+                        ]
+                        if not sprint_slots:
+                            continue
+                        with st.expander(f"Leg {leg_number} · Sprint {sprint} schedule"):
+                            sprint_table = pd.DataFrame([{
+                                "Match": item["number"],
+                                "Opponent": item.get("opponent") or "Not planned",
+                                "Arena": get_arena_name(item.get("arena_id")) if item.get("arena_id") else "Not assigned",
+                                "Status": "Resolved" if item.get("resolved") else "Upcoming"
+                            } for item in sprint_slots])
+                            st.dataframe(sprint_table, use_container_width=True, hide_index=True)
+                            for item in sprint_slots:
+                                if not item.get("opponent"):
+                                    continue
+                                title = f"Match {item['number']} vs {item['opponent']}"
+                                with st.expander(title):
+                                    match_arena = next(
+                                        (arena for arena in st.session_state.maps if arena.get("id") == item.get("arena_id")),
+                                        None
+                                    )
+                                    st.write(f"**Arena:** {match_arena.get('name') if match_arena else 'Not assigned'}")
+                                    if match_arena:
+                                        render_arena_details(match_arena)
+                                    enemy = get_team_by_name(item["opponent"])
+                                    if enemy:
+                                        st.markdown("**Enemy Fighters**")
+                                        for enemy_pilot in enemy.get("players", []):
+                                            enemy_callsign = get_player_call_sign(enemy, enemy_pilot)
+                                            enemy_mech = get_player_mech(enemy, enemy_pilot) or "Mech unassigned"
+                                            enemy_mech_name = get_player_mech_name(enemy, enemy_pilot)
+                                            suffix = f" · {enemy_callsign}" if enemy_callsign else ""
+                                            mech_detail = f"{enemy_mech_name} ({enemy_mech})" if enemy_mech_name else enemy_mech
+                                            st.write(f"{enemy_pilot}{suffix} — {mech_detail}")
+
+        with bottom_row[1]:
+            with st.container(border=True):
+                st.subheader("Security Work History")
+                dashboard_security = [
+                    entry for entry in st.session_state.security_work
+                    if pilot_team["name"] in entry.get("teams", [])
+                    or team_roster_name in entry.get("pilots", [])
+                    or pilot_name in entry.get("pilots", [])
+                ]
+                dashboard_security.sort(key=lambda entry: entry.get("date", ""), reverse=True)
+                if dashboard_security:
+                    for entry in dashboard_security:
+                        mission = entry.get("mission", "Untitled operation")
+                        date = entry.get("date", "")
+                        with st.expander(f"{mission} · {date[:10] if date else 'Undated'}"):
+                            if entry.get("description"):
+                                st.write(entry["description"])
+                            if entry.get("work"):
+                                st.write(entry["work"])
+                            st.caption(
+                                f"Team points: {entry.get('team_points', 0)} · "
+                                f"Pilot points: {entry.get('pilot_points', 0)}"
+                            )
+                            adjustment = entry.get("season_adjustment")
+                            if adjustment:
+                                st.caption(
+                                    f"Season capacity removed: {adjustment['matches_removed']} matches, "
+                                    f"{adjustment['sprints_removed']} sprints, "
+                                    f"{adjustment['legs_removed']} legs · "
+                                    f"+{adjustment['points_awarded']} points"
+                                )
+                else:
+                    st.caption("No security work recorded.")
+
+
+def render_league_highlights(leg_number, season_state):
+    highlight_records = [
+        match for match in st.session_state.matches
+        if match.get("season_number") == season_state.get("season_number")
+        and int(match.get("leg", 0)) == int(leg_number)
+        and not match.get("suvara_match")
+        and not match.get("highlight_posted")
+    ]
+    if not highlight_records:
+        st.caption("All league match highlights have been posted.")
+        return
+
+    labels = {
+        match["id"]: (
+            f"Round {match['match_number']}: {' vs '.join(match['participants'])} "
+            f"· {match['winner']}"
+        )
+        for match in highlight_records
+    }
+    selected_highlights = st.multiselect(
+        "Choose league matches to post as highlights",
+        list(labels),
+        format_func=lambda match_id: labels[match_id],
+        key=f"league_highlights_{leg_number}"
+    )
+    post_col, random_col = st.columns(2)
+    post_selected = post_col.button(
+        "Post selected highlights",
+        key=f"post_selected_highlights_{leg_number}",
+        disabled=not selected_highlights
+    )
+    post_random = random_col.button(
+        "Randomize highlights",
+        key=f"post_random_highlights_{leg_number}",
+        disabled=not highlight_records
+    )
+    if post_selected:
+        records_to_post = [match for match in highlight_records if match["id"] in selected_highlights]
+    elif post_random:
+        records_to_post = random.sample(
+            highlight_records,
+            random.randint(1, min(3, len(highlight_records)))
+        )
+    else:
+        return
+
+    webhook = st.session_state.get("match_results_webhook") or DEFAULT_MATCH_RESULTS_WEBHOOK
+    for record in records_to_post:
+        posted, message = post_scheduled_match(record, webhook)
+        record["highlight_posted"] = posted
+        record["highlight_status"] = message
+        if not posted:
+            st.error(f"Could not post highlight: {message}")
+            break
+        st.success(f"Posted highlight: {' vs '.join(record['participants'])}")
+    if save_matches_to_disk(st.session_state.matches):
+        st.rerun()
+
+
+def render_season_management():
+    st.header("Season Management")
+    season_state = ensure_season_state(st.session_state.teams)
+    suvara = next(
+        (team for team in st.session_state.teams if team.get("name", "").casefold() == "suvara six"),
+        None
+    )
+    if not suvara:
+        st.error("Suvara Six is missing from teams.json.")
+        return
+
+    opponents = [
+        team["name"] for team in st.session_state.teams
+        if team.get("tier") == suvara.get("tier") and team["name"] != suvara["name"]
+    ]
+    opponents.sort(key=str.casefold)
+    if len(opponents) < MATCHES_PER_LEG:
+        st.warning(
+            f"Suvara Six needs {MATCHES_PER_LEG} distinct opponents from "
+            f"{suvara.get('tier')} to plan a leg. Only {len(opponents)} are currently available."
+        )
+    arena_names = [arena.get("name", "") for arena in st.session_state.maps if arena.get("name")]
+    arena_ids_by_name = {
+        arena.get("name"): arena.get("id")
+        for arena in st.session_state.maps
+        if arena.get("name") and arena.get("id")
+    }
+
+    season_col, rules_col = st.columns([1, 3])
+    with season_col:
+        st.metric("Current Season", season_state.get("season_number", 1))
+    with rules_col:
+        st.caption(
+            f"{SEASON_LEGS} legs · {SPRINTS_PER_LEG} sprints per leg · "
+            f"{MATCHES_PER_SPRINT} fights per sprint · {MATCHES_PER_SEASON} matches per season"
+        )
+
+    leg_number = st.selectbox(
+        "Leg to plan",
+        list(range(1, SEASON_LEGS + 1)),
+        key="season_management_leg"
+    )
+    leg = get_season_leg(season_state, leg_number)
+    if not leg:
+        st.error("The selected leg could not be loaded.")
+        return
+
+    plan_locked = leg.get("league_matches_finalized") or any(
+        slot.get("resolved") for slot in leg["suvara_matches"]
+    )
+    if plan_locked:
+        st.info("This leg's schedule is locked because results have already been recorded.")
+
+    st.subheader(f"Plan Suvara Six · Leg {leg_number}")
+    st.caption("Choose a unique current-league opponent and arena for each remaining Suvara Six match.")
+    used_opponents = set()
+    arena_display_names = ["Choose arena"] + arena_names
+    for sprint in (1, 2):
+        with st.expander(f"Sprint {sprint} · {MATCHES_PER_SPRINT} matches", expanded=True):
+            sprint_slots = [
+                slot for slot in leg["suvara_matches"] if int(slot["sprint"]) == sprint
+            ]
+            for slot in sprint_slots:
+                match_number = int(slot["number"])
+                if slot.get("waived"):
+                    st.caption(f"Match {match_number} · Removed through security work.")
+                    continue
+                match_key = f"suvara_opponent_leg{leg_number}_match{match_number}"
+                arena_key = f"suvara_arena_leg{leg_number}_match{match_number}"
+                stored_arena = get_arena_name(slot.get("arena_id")) if slot.get("arena_id") else ""
+                if match_key not in st.session_state:
+                    st.session_state[match_key] = slot.get("opponent") or "Choose opponent"
+                if arena_key not in st.session_state:
+                    st.session_state[arena_key] = stored_arena if stored_arena in arena_names else "Choose arena"
+
+                current_opponent = st.session_state[match_key]
+                if current_opponent in used_opponents or current_opponent not in opponents:
+                    current_opponent = "Choose opponent"
+                    st.session_state[match_key] = current_opponent
+                opponent_options = ["Choose opponent"] + [
+                    name for name in opponents
+                    if name not in used_opponents or name == current_opponent
+                ]
+                cols = st.columns([1, 3, 2])
+                with cols[0]:
+                    st.caption(f"Match {match_number}")
+                with cols[1]:
+                    selected_opponent = st.selectbox(
+                        f"Opponent · Match {match_number}",
+                        opponent_options,
+                        key=match_key,
+                        label_visibility="collapsed",
+                        disabled=plan_locked
+                    )
+                with cols[2]:
+                    if st.session_state[arena_key] not in arena_display_names:
+                        st.session_state[arena_key] = "Choose arena"
+                    st.selectbox(
+                        f"Arena · Match {match_number}",
+                        arena_display_names,
+                        key=arena_key,
+                        label_visibility="collapsed",
+                        disabled=plan_locked
+                    )
+                if selected_opponent != "Choose opponent":
+                    used_opponents.add(selected_opponent)
+
+    if st.button(
+        "Save Suvara Six Leg Plan",
+        key=f"save_suvara_leg_{leg_number}",
+        disabled=plan_locked
+    ):
+        active_slots = [slot for slot in leg["suvara_matches"] if not slot.get("waived")]
+        selected_opponents = [
+            st.session_state.get(f"suvara_opponent_leg{leg_number}_match{slot['number']}", "Choose opponent")
+            for slot in active_slots
+        ]
+        selected_arenas = [
+            st.session_state.get(f"suvara_arena_leg{leg_number}_match{slot['number']}", "Choose arena")
+            for slot in active_slots
+        ]
+        if len(opponents) < len(active_slots):
+            st.error("Add more teams to Suvara Six's current league before saving this leg.")
+        elif any(name == "Choose opponent" for name in selected_opponents):
+            st.error("Choose an opponent for every remaining match.")
+        elif len(set(selected_opponents)) != len(active_slots):
+            st.error("An opponent can only appear once in a Suvara Six leg.")
+        elif any(name == "Choose arena" for name in selected_arenas):
+            st.error("Assign an arena to every remaining Suvara Six match.")
+        else:
+            previous_opponents = [slot.get("opponent") for slot in active_slots]
+            for slot, selected_opponent, selected_arena in zip(active_slots, selected_opponents, selected_arenas):
+                slot["opponent"] = selected_opponent
+                slot["arena_id"] = arena_ids_by_name[selected_arena]
+            leg["suvara_plan_saved"] = True
+            if previous_opponents != selected_opponents:
+                leg["league_rounds"] = []
+                leg["league_pairing_generated"] = False
+                leg["league_matches_finalized"] = False
+            if save_season_state():
+                st.success(f"Saved Suvara Six's Leg {leg_number} schedule.")
+                st.rerun()
+
+    suvara_plan_ready = bool(leg.get("suvara_plan_saved")) and all(
+        slot.get("waived") or (slot.get("opponent") in opponents and slot.get("arena_id"))
+        for slot in leg["suvara_matches"]
+    )
+    if st.button(
+        f"Pair everyone else in the league for Leg {leg_number}",
+        key=f"pair_league_leg_{leg_number}",
+        disabled=not suvara_plan_ready or leg.get("league_matches_finalized")
+    ):
+        leg["league_rounds"] = generate_league_rounds(
+            opponents,
+            [slot["opponent"] if not slot.get("waived") else "" for slot in leg["suvara_matches"]],
+            leg_number
+        )
+        leg["league_pairing_generated"] = True
+        leg["league_matches_finalized"] = False
+        if save_season_state():
+            st.success("Generated non-repeating league pairings for all eight match rounds.")
+            st.rerun()
+
+    st.markdown("---")
+    st.subheader(f"Resolve Suvara Six Matches · Leg {leg_number}")
+    for sprint in (1, 2):
+        with st.expander(f"Sprint {sprint}", expanded=False):
+            for slot in leg["suvara_matches"]:
+                if int(slot["sprint"]) != sprint:
+                    continue
+                match_number = int(slot["number"])
+                label = f"Match {match_number} · vs {slot.get('opponent') or 'Not planned'}"
+                if slot.get("waived"):
+                    st.caption(f"{label} · Removed through security work.")
+                    continue
+                if slot.get("resolved"):
+                    st.success(f"{label} · {slot.get('winner', 'Resolved')}")
+                    record_id = f"season_{season_state['season_number']}_{slot['id']}"
+                    record = next((item for item in st.session_state.matches if item.get("id") == record_id), None)
+                    if record and not record.get("discord_posted"):
+                        if st.button("Retry Miyo and chat posts", key=f"retry_suvara_discord_{slot['id']}"):
+                            webhook = st.session_state.get("match_results_webhook") or DEFAULT_MATCH_RESULTS_WEBHOOK
+                            posted, message = post_scheduled_match(record, webhook)
+                            record["discord_posted"] = posted
+                            record["discord_status"] = message
+                            save_matches_to_disk(st.session_state.matches)
+                            if posted:
+                                st.success(message)
+                            else:
+                                st.error(message)
+                    continue
+
+                if not suvara_plan_ready:
+                    st.caption(f"{label} · Save a complete schedule before resolving matches.")
+                    continue
+                outcome_key = f"suvara_outcome_leg{leg_number}_match{match_number}"
+                outcome_options = ["Choose outcome", "Suvara Six win", "Draw", "Suvara Six loss"]
+                if outcome_key not in st.session_state:
+                    st.session_state[outcome_key] = slot.get("outcome") or "Choose outcome"
+                if st.session_state[outcome_key] not in outcome_options:
+                    st.session_state[outcome_key] = "Choose outcome"
+                cols = st.columns([3, 2])
+                with cols[0]:
+                    outcome = st.selectbox(
+                        label,
+                        outcome_options,
+                        key=outcome_key,
+                        label_visibility="collapsed"
+                    )
+                with cols[1]:
+                    resolve_match = st.button(
+                        "Resolve match",
+                        key=f"resolve_suvara_{slot['id']}",
+                        disabled=outcome == "Choose outcome"
+                    )
+                if outcome != slot.get("outcome"):
+                    slot["outcome"] = outcome
+                    save_season_state()
+                if resolve_match:
+                    winner = (
+                        "Draw" if outcome == "Draw"
+                        else suvara["name"] if outcome == "Suvara Six win"
+                        else slot["opponent"]
+                    )
+                    success, message, record = commit_scheduled_match(
+                        leg_number,
+                        slot,
+                        [suvara["name"], slot["opponent"]],
+                        winner,
+                        match_number,
+                        True
+                    )
+                    if not success:
+                        st.error(message)
+                    else:
+                        webhook = st.session_state.get("match_results_webhook") or DEFAULT_MATCH_RESULTS_WEBHOOK
+                        posted, post_message = post_scheduled_match(record, webhook)
+                        record["discord_posted"] = posted
+                        record["discord_status"] = post_message
+                        if not save_matches_to_disk(st.session_state.matches):
+                            st.error("Result saved, but its Discord delivery status could not be saved.")
+                        if posted:
+                            st.success(f"{message} {post_message}")
+                        else:
+                            st.error(f"{message} Discord delivery failed: {post_message}")
+                        st.rerun()
+
+    st.markdown("---")
+    st.subheader(f"Pair Other League Matches · Leg {leg_number}")
+    if not leg.get("league_pairing_generated"):
+        st.info("Save Suvara Six's leg plan, then generate the rest of the league's pairings.")
+    elif leg.get("league_matches_finalized"):
+        st.success("All non-Suvara league matches for this leg have been finalized.")
+    else:
+        round_numbers = [int(item["number"]) for item in leg["league_rounds"]]
+        round_number = st.selectbox(
+            "Match round",
+            round_numbers,
+            key=f"league_round_editor_{leg_number}"
+        )
+        round_data = next(item for item in leg["league_rounds"] if int(item["number"]) == round_number)
+        suvara_opponent = leg["suvara_matches"][round_number - 1].get("opponent", "")
+        round_key = f"league_round_{leg_number}_{round_number}"
+        st.caption(
+            f"Suvara Six faces {suvara_opponent}; that team is excluded from this round's other matches."
+        )
+        prior_pairs = {
+            tuple(sorted((slot.get("team_a", ""), slot.get("team_b", "")), key=str.casefold))
+            for other_round in leg["league_rounds"]
+            if int(other_round["number"]) != round_number
+            for slot in other_round.get("matches", [])
+            if slot.get("team_a") and slot.get("team_b")
+        }
+        previous_pairs = set(prior_pairs)
+        used_teams = set()
+        round_edits = []
+        can_edit_round = not plan_locked and not any(
+            item.get("resolved") for item in round_data.get("matches", [])
+        )
+        for index, slot in enumerate(round_data.get("matches", []), start=1):
+            team_a_key = f"{round_key}_team_a_{index}"
+            team_b_key = f"{round_key}_team_b_{index}"
+            arena_key = f"{round_key}_arena_{index}"
+            winner_key = f"{round_key}_winner_{index}"
+            available_teams = [name for name in opponents if name != suvara_opponent and name not in used_teams]
+            for key, stored in ((team_a_key, slot.get("team_a", "")), (team_b_key, slot.get("team_b", ""))):
+                if key not in st.session_state:
+                    st.session_state[key] = stored if stored else "Choose team"
+                if st.session_state[key] not in available_teams and st.session_state[key] != "Choose team":
+                    st.session_state[key] = "Choose team"
+
+            match_cols = st.columns([1, 2, 2, 2, 2])
+            with match_cols[0]:
+                st.caption(f"League match {index}")
+            with match_cols[1]:
+                team_a = st.selectbox(
+                    "Team A",
+                    ["Choose team"] + available_teams,
+                    key=team_a_key,
+                    label_visibility="collapsed",
+                    disabled=not can_edit_round
+                )
+            if team_a != "Choose team":
+                used_teams.add(team_a)
+            available_team_b = [
+                name for name in opponents
+                if name != suvara_opponent and name not in used_teams
+                and tuple(sorted((team_a, name), key=str.casefold)) not in previous_pairs
+            ] if team_a != "Choose team" else []
+            if st.session_state[team_b_key] not in available_team_b and st.session_state[team_b_key] != "Choose team":
+                st.session_state[team_b_key] = "Choose team"
+            with match_cols[2]:
+                team_b = st.selectbox(
+                    "Team B",
+                    ["Choose team"] + available_team_b,
+                    key=team_b_key,
+                    label_visibility="collapsed",
+                    disabled=not can_edit_round or team_a == "Choose team"
+                )
+            if team_b != "Choose team":
+                used_teams.add(team_b)
+                previous_pairs.add(tuple(sorted((team_a, team_b), key=str.casefold)))
+
+            stored_arena = get_arena_name(slot.get("arena_id")) if slot.get("arena_id") else "Choose arena"
+            if arena_key not in st.session_state:
+                st.session_state[arena_key] = stored_arena if stored_arena in arena_names else "Choose arena"
+            if st.session_state[arena_key] not in arena_display_names:
+                st.session_state[arena_key] = "Choose arena"
+            with match_cols[3]:
+                selected_arena = st.selectbox(
+                    "Arena",
+                    arena_display_names,
+                    key=arena_key,
+                    label_visibility="collapsed",
+                    disabled=not can_edit_round
+                )
+            winner_options = ["Random at finalization", "Draw"]
+            if team_a != "Choose team" and team_b != "Choose team":
+                winner_options.extend([team_a, team_b])
+            current_winner = slot.get("winner") or "Random at finalization"
+            if winner_key not in st.session_state:
+                st.session_state[winner_key] = current_winner
+            if st.session_state[winner_key] not in winner_options:
+                st.session_state[winner_key] = "Random at finalization"
+            with match_cols[4]:
+                selected_winner = st.selectbox(
+                    "Winner",
+                    winner_options,
+                    key=winner_key,
+                    label_visibility="collapsed",
+                    disabled=not can_edit_round
+                )
+            round_edits.append((slot, team_a, team_b, selected_arena, selected_winner))
+
+        if st.button("Save league match round", key=f"save_{round_key}", disabled=not can_edit_round):
+            picks = [
+                (team_a, team_b, arena)
+                for _, team_a, team_b, arena, _ in round_edits
+            ]
+            pairs = [
+                tuple(sorted((team_a, team_b), key=str.casefold))
+                for team_a, team_b, _ in picks
+                if team_a != "Choose team" and team_b != "Choose team"
+            ]
+            if any(
+                team_a == "Choose team" or team_b == "Choose team" or team_a == team_b or arena == "Choose arena"
+                for team_a, team_b, arena in picks
+            ):
+                st.error("Every league match needs two distinct teams and an arena.")
+            elif len(set(team for pair in pairs for team in pair)) != len(pairs) * 2:
+                st.error("A team can only appear in one non-Suvara match per round.")
+            elif len(set(pairs)) != len(pairs) or any(pair in prior_pairs for pair in pairs):
+                st.error("A team matchup cannot be repeated during the same leg.")
+            else:
+                for slot, team_a, team_b, arena, selected_winner in round_edits:
+                    slot["team_a"] = team_a
+                    slot["team_b"] = team_b
+                    slot["arena_id"] = arena_ids_by_name[arena]
+                    slot["winner"] = "" if selected_winner == "Random at finalization" else selected_winner
+                if save_season_state():
+                    st.success(f"Saved Leg {leg_number}, match round {round_number}.")
+                    st.rerun()
+
+        league_schedule_ready = (
+            len(leg["league_rounds"]) == MATCHES_PER_LEG
+            and all(
+                slot.get("team_a") and slot.get("team_b") and slot.get("arena_id")
+                for round_data in leg["league_rounds"]
+                for slot in round_data.get("matches", [])
+            )
+        )
+        if st.button(
+            "Finalize non-Suvara league matches for this leg",
+            key=f"finalize_league_leg_{leg_number}",
+            disabled=not league_schedule_ready
+        ):
+            success, message, _ = finalize_league_matches(leg_number)
+            if success:
+                st.success(message)
+                st.rerun()
+            else:
+                st.error(message)
+
+    if leg.get("league_matches_finalized"):
+        st.markdown("---")
+        st.subheader(f"League Highlights · Leg {leg_number}")
+        render_league_highlights(leg_number, season_state)
+
+# Main app
+accounts = st.secrets.get("accounts", {})
+current_account = st.session_state.get("current_account")
+is_admin = bool(current_account and current_account.get("role") == "admin")
+is_pilot = bool(current_account and current_account.get("role") == "pilot")
+
+spacer_col, auth_col = st.columns([8, 2])
+with auth_col:
+    if current_account:
+        st.caption(f"Signed in: **{current_account['pilot'] or current_account['username']}**")
+        if st.button("Sign out", key="sign_out"):
+            st.session_state.pop("current_account", None)
+            st.session_state.pop("login_error", None)
+            st.rerun()
+    else:
+        with st.popover("Sign in", use_container_width=True):
+            if not accounts:
+                st.info("Account sign-in is not configured for this deployment.")
+            else:
+                with st.form("sign_in_form"):
+                    login_username = st.text_input("User")
+                    login_password = st.text_input("Password", type="password")
+                    submit_login = st.form_submit_button("Sign in", use_container_width=True)
+                if submit_login:
+                    authenticated_account = authenticate_account(accounts, login_username, login_password)
+                    if authenticated_account:
+                        st.session_state["current_account"] = authenticated_account
+                        st.session_state.pop("login_error", None)
+                        st.rerun()
+                    else:
+                        st.session_state["login_error"] = "Access denied. Check your user and password."
+                if st.session_state.get("login_error"):
+                    st.error(st.session_state["login_error"])
+
+tab_labels = ["Leaderboard"]
+if is_pilot:
+    tab_labels.append("My Stats")
+tab_labels.extend(["Match History", "Rank Info"])
+if is_admin:
+    tab_labels.extend([
+        "Match Results", "Teams", "Pilot Stats", "Maps", "Security Work",
+        "Management", "Brand Management", "Season Management"
+    ])
+
+tab_map = dict(zip(tab_labels, st.tabs(tab_labels, on_change="rerun")))
+tab1 = tab_map["Leaderboard"]
+tab2 = tab_map["Match History"]
+tab4 = tab_map["Rank Info"]
+tab3 = tab_map.get("Match Results")
+tab5 = tab_map.get("Teams")
+tab_pilot_stats = tab_map.get("Pilot Stats")
+tab6 = tab_map.get("Maps")
+tab7 = tab_map.get("Security Work")
+tab8 = tab_map.get("Management")
+tab10 = tab_map.get("Brand Management")
+tab9 = tab_map.get("Season Management")
+tab_my_stats = tab_map.get("My Stats")
+
+if tab1.open:
+    with tab1:
+        st.header("League Leaderboard")
+        render_sutra_tab_divider("leaderboard")
+        st.caption("Team ranks change only through end-of-season promotion matches.")
+
+        teams = st.session_state.teams if "teams" in st.session_state else DEFAULT_TEAMS
+
+        for league in DISPLAY_RANK_ORDER:
+            league_teams = [team for team in teams if team.get("tier") == league]
+            league_teams.sort(key=lambda team: (-int(team.get("points", 0)), team["name"].lower()))
+
+            rank_info = RANKS[league]
+            st.markdown(
+                f'<div class="league-header"><span class="league-name">{rank_info["icon"]} {league}</span>'
+                f'<span class="league-count">{len(league_teams)} team{"s" if len(league_teams) != 1 else ""}</span></div>',
+                unsafe_allow_html=True
+            )
+
+            if not league_teams:
+                st.caption("No teams currently in this league.")
+                continue
+
+            for position, team in enumerate(league_teams[:3], start=1):
+                st.markdown(team_leaderboard_details(team, position), unsafe_allow_html=True)
+
+            ranks_4_to_8 = league_teams[3:8]
+            if ranks_4_to_8:
+                with st.expander(f"Ranks 4–8  ·  {len(ranks_4_to_8)} teams", expanded=False):
+                    for position, team in enumerate(ranks_4_to_8, start=4):
+                        st.markdown(team_leaderboard_details(team, position), unsafe_allow_html=True)
+
+            ranks_9_plus = league_teams[8:]
+            if ranks_9_plus:
+                with st.expander(f"Ranks 9+  ·  {len(ranks_9_plus)} teams", expanded=False):
+                    for position, team in enumerate(ranks_9_plus, start=9):
+                        st.markdown(team_leaderboard_details(team, position), unsafe_allow_html=True)
+
+if tab_my_stats is not None and tab_my_stats.open:
+    with tab_my_stats:
+        render_pilot_profile(current_account, show_divider=True)
+
+if False:
+    if is_pilot and tab_my_stats is not None:
+        with tab_my_stats:
+            pilot_name = current_account.get("pilot", "")
+            roster_name = current_account.get("roster_name", pilot_name)
+            team_name = current_account.get("team", "")
+            pilot_team = next(
+                (team for team in st.session_state.teams
+                 if team.get("name", "").casefold() == team_name.casefold()),
+                None
+            )
+            team_roster_name = next(
+                (name for name in pilot_team.get("players", [])
+                 if name.casefold() == roster_name.casefold()),
+                None
+            ) if pilot_team else None
+
+            st.header("Pilot Dossier")
+            if not pilot_team:
+                st.error(f"Could not find team '{team_name}' in the team roster.")
+            elif not team_roster_name:
+                st.error(f"Could not find pilot '{roster_name}' on {pilot_team['name']}'s roster.")
+            else:
+                portrait_col, overview_col = st.columns([1, 3])
+                with portrait_col:
+                    st.image(get_avatar_url_for_player(team_roster_name), width=210)
+                    st.caption(get_player_call_sign(pilot_team, team_roster_name) or pilot_name)
+                with overview_col:
+                    st.subheader(pilot_name)
+                    st.write(f"**Team:** {pilot_team['name']}  ·  **League:** {pilot_team.get('tier', 'Unranked')}")
+                    stats_cols = st.columns(4)
+                    stats_cols[0].metric("Team Points", f"{int(pilot_team.get('points', 0)):,}")
+                    stats_cols[1].metric("Season Wins", int(pilot_team.get("wins", 0)))
+                    stats_cols[2].metric("Season Losses", int(pilot_team.get("losses", 0)))
+                    mech = get_player_mech(pilot_team, team_roster_name) or "Unassigned"
+                    stats_cols[3].metric("Assigned Mech", mech)
+
+                team_matches = get_team_matches(pilot_team["name"])
+                dashboard_security = [
+                    entry for entry in st.session_state.security_work
+                    if pilot_team["name"] in entry.get("teams", [])
+                    or team_roster_name in entry.get("pilots", [])
+                    or pilot_name in entry.get("pilots", [])
+                ]
+                dashboard_security.sort(key=lambda entry: entry.get("date", ""), reverse=True)
+                account_key = current_account["username"].casefold()
+                pilot_offers = [
+                    offer for offer in st.session_state.sponsorship_offers
+                    if str(offer.get("recipient", "")).casefold() == account_key
+                ]
+                assigned_arena_ids = set(st.session_state.arena_assignments.get(account_key, []))
+
+                arena_col, sponsor_col, deals_col = st.columns(3)
+                with arena_col:
+                    st.subheader("Arena Access")
+                    accessible_maps = [
+                        arena for arena in st.session_state.maps
+                        if arena.get("id") in assigned_arena_ids
+                    ]
+                    if accessible_maps:
+                        for arena in accessible_maps:
+                            st.markdown(f"**{arena.get('name', 'Unnamed arena')}**")
+                            if arena.get("environment"):
+                                st.caption(arena["environment"])
+                    else:
+                        st.caption("No arenas have been assigned to you yet.")
+                with sponsor_col:
+                    st.subheader("Sponsorships")
+                    accepted_offers = [offer for offer in pilot_offers if offer.get("status") == "accepted"]
+                    if accepted_offers:
+                        for offer in accepted_offers:
+                            st.markdown(f"**{offer.get('company', 'Unknown company')}**")
+                            st.write(offer.get("benefit", ""))
+                            st.caption(f"Length: {offer.get('length', 'Unspecified')}")
+                    else:
+                        st.caption("No active sponsorships.")
+                with deals_col:
+                    st.subheader("Offers & Deals")
+                    pending_offers = [offer for offer in pilot_offers if offer.get("status") == "pending"]
+                    if pending_offers:
+                        for offer in pending_offers:
+                            st.markdown(f"**{offer.get('company', 'Unknown company')}** · Pending")
+                            st.write(offer.get("benefit", ""))
+                            st.caption(f"Length: {offer.get('length', 'Unspecified')}")
+                            accept_col, reject_col = st.columns(2)
+                            if accept_col.button("Accept", key=f"accept_sponsorship_{offer['id']}"):
+                                if set_sponsorship_status(offer["id"], "accepted"):
+                                    st.rerun()
+                            if reject_col.button("Reject", key=f"reject_sponsorship_{offer['id']}"):
+                                if set_sponsorship_status(offer["id"], "rejected"):
+                                    st.rerun()
+                    else:
+                        st.caption("No pending offers.")
+                    rejected_offers = [offer for offer in pilot_offers if offer.get("status") == "rejected"]
+                    if rejected_offers:
+                        with st.expander("Declined offers"):
+                            for offer in rejected_offers:
+                                st.write(f"{offer.get('company', 'Unknown company')} · {offer.get('length', 'Unspecified')}")
+
+                st.subheader("Upcoming Matches")
+
+                st.subheader("Team Security Work")
+                if dashboard_security:
+                    for entry in dashboard_security:
+                        mission = entry.get("mission", "Untitled operation")
+                        date = entry.get("date", "")
+                        with st.expander(f"{mission}  ·  {date[:10] if date else 'Undated'}"):
+                            if entry.get("description"):
+                                st.write(entry["description"])
+                            if entry.get("work"):
+                                st.write(entry["work"])
+                            st.caption(
+                                f"Team points: {entry.get('team_points', 0)}  ·  "
+                                f"Pilot points: {entry.get('pilot_points', 0)}"
+                            )
+                else:
+                    st.caption("No security work has been recorded for this team yet.")
+
+                st.subheader("Current Season Record")
+                if team_matches:
+                    st.dataframe(build_match_history_df(team_matches), use_container_width=True, hide_index=True)
+                else:
+                    st.caption("No matches have been recorded this season.")
+
+if False:
+    with tab2:
+        st.header(" योध Fighter View")
 
     teams = st.session_state.teams if "teams" in st.session_state else DEFAULT_TEAMS
     pilot_entries = get_all_pilots()
@@ -2159,8 +4551,9 @@ with tab2:
         else:
             st.info("No recorded matches exist for this team yet.")
 
-with tab3:
-    st.header("Statistics & Analytics")
+if False:
+    with tab3:
+        st.header("Statistics & Analytics")
     
     col1, col2 = st.columns(2)
     
@@ -2234,928 +4627,1430 @@ with tab3:
         })
         st.bar_chart(wl_data.set_index("Result"))
 
-with tab4:
-    st.header("Match History")
+if tab2.open:
+    with tab2:
+        st.header("Match History")
+        render_sutra_tab_divider("match-history")
     
-    teams = st.session_state.teams if "teams" in st.session_state else DEFAULT_TEAMS
-    team_names = [team["name"] for team in teams]
+        teams = st.session_state.teams if "teams" in st.session_state else DEFAULT_TEAMS
+        team_names = [team["name"] for team in teams]
 
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        result_filter = st.selectbox("Result:", ["All", "Win", "Loss"], key="result_filter")
-    with col2:
-        team_filter = st.selectbox("Team:", ["All"] + team_names, key="match_history_team_filter")
-    with col3:
-        limit = st.selectbox("Show:", [5, 10, 20, 50], key="match_limit")
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            result_filter = st.selectbox("Result:", ["All", "Win", "Loss"], key="result_filter")
+        with col2:
+            team_filter = st.selectbox("Team:", ["All"] + team_names, key="match_history_team_filter")
+        with col3:
+            limit = st.selectbox("Show:", [5, 10, 20, 50], key="match_limit")
 
-    matches = sorted(st.session_state.matches, key=lambda x: x.get("date", ""), reverse=True)
-    if team_filter != "All":
-        matches = [m for m in matches if team_filter in m.get("participants", [])]
-        if result_filter == "Win":
-            matches = [m for m in matches if m.get("winner") == team_filter]
-        elif result_filter == "Loss":
-            matches = [m for m in matches if team_filter in m.get("participants", []) and m.get("winner") != team_filter]
-    elif result_filter != "All":
-        st.warning("Select a specific team to filter by Win/Loss results.")
-    matches = matches[:limit]
+        matches = sorted(st.session_state.matches, key=lambda x: x.get("date", ""), reverse=True)
+        if team_filter != "All":
+            matches = [m for m in matches if team_filter in m.get("participants", [])]
+            if result_filter == "Win":
+                matches = [m for m in matches if m.get("winner") == team_filter]
+            elif result_filter == "Loss":
+                matches = [m for m in matches if team_filter in m.get("participants", []) and m.get("winner") != team_filter]
+        elif result_filter != "All":
+            st.warning("Select a specific team to filter by Win/Loss results.")
+        matches = matches[:limit]
 
-    st.markdown("---")
-    if matches:
-        match_df = build_match_history_df(matches)
-        st.dataframe(match_df, use_container_width=True, hide_index=True)
-    else:
-        st.info("No recorded matches to display with the current filters.")
+        st.markdown("---")
+        if matches:
+            match_df = build_match_history_df(matches)
+            st.dataframe(match_df, use_container_width=True, hide_index=True)
+        else:
+            st.info("No recorded matches to display with the current filters.")
 
-with tab5:
-    st.header("Match Results Entry")
-    teams = st.session_state.teams if "teams" in st.session_state else DEFAULT_TEAMS
-    team_names = [team["name"] for team in teams]
+if is_admin and tab3.open:
+    if is_admin:
+        with tab3:
+            st.header("Match Results Entry")
+            teams = st.session_state.teams if "teams" in st.session_state else DEFAULT_TEAMS
+            team_names = [team["name"] for team in teams]
 
-    with st.expander("Miyo Discord Match Results Settings", expanded=True):
-        match_results_webhook = st.text_input(
-            "Match Results Channel Webhook URL",
-            value=st.session_state.get("match_results_webhook", DEFAULT_MATCH_RESULTS_WEBHOOK),
-            placeholder="https://discord.com/api/webhooks/1551619307723821139/UqKxxQvuPOtuYY9saT5PLatqoFg4jNCsZM98gIoIzKZ5H6CX0gOGOWClurNmLKJeIaKB",
-            key="match_results_webhook"
-        )
-        match_results_avatar = st.text_input(
-            "Miyo Avatar URL (optional)",
-            value=st.session_state.get("match_results_avatar", ""),
-            key="match_results_avatar"
-        )
-        st.write("Set MATCH_RESULTS_WEBHOOK in Streamlit secrets or enter a webhook here to post automatically.")
-
-    st.markdown("---")
-    st.subheader("Season Controls")
-    with st.expander("New season and end-of-season flow", expanded=True):
-        cs1, cs2 = st.columns(2)
-        with cs1:
-            if st.button("Start New Season", key="start_new_season"):
-                reset_season()
-                st.success("New season started: wins/losses reset, ranks preserved.")
-                new_season_message = (
-                    "Hey there fighters, Watchers, Fan, Investors and support teams. "
-                    "The new Mara season is live, support your favorate teams and lets all cheer them to victory.\n\n"
-                    + random.choice(HYPE_SALT_MESSAGES)
+            with st.expander("Miyo Discord Match Results Settings", expanded=True):
+                match_results_webhook = st.text_input(
+                    "Match Results Channel Webhook URL",
+                    value=st.session_state.get("match_results_webhook", DEFAULT_MATCH_RESULTS_WEBHOOK),
+                    placeholder="https://discord.com/api/webhooks/1551619307723821139/UqKxxQvuPOtuYY9saT5PLatqoFg4jNCsZM98gIoIzKZ5H6CX0gOGOWClurNmLKJeIaKB",
+                    key="match_results_webhook"
                 )
-                webhook_to_use = st.session_state.get("match_results_webhook") or DEFAULT_MATCH_RESULTS_WEBHOOK
-                if webhook_to_use:
-                    post_to_discord(
-                        webhook_to_use,
-                        new_season_message,
-                        username="Miyo",
-                        avatar_url=st.session_state.get("match_results_avatar")
-                    )
-                st.rerun()
-        with cs2:
-            if st.button("Prepare End of Season Pairings", key="prepare_end_of_season"):
-                st.session_state.promotion_pairings = get_promotion_pairings(st.session_state.teams)
-                if st.session_state.promotion_pairings:
-                    st.success("End-of-season promotion pairings prepared.")
+                match_results_avatar = st.text_input(
+                    "Miyo Avatar URL (optional)",
+                    value=st.session_state.get("match_results_avatar", ""),
+                    key="match_results_avatar"
+                )
+                st.write("Set MATCH_RESULTS_WEBHOOK in Streamlit secrets or enter a webhook here to post automatically.")
+
+            st.markdown("---")
+            st.subheader("Season Controls")
+            with st.expander("New season and end-of-season flow", expanded=True):
+                cs1, cs2 = st.columns(2)
+                with cs1:
+                    if st.button("Start New Season", key="start_new_season"):
+                        reset_season()
+                        st.success("New season started: wins/losses reset, ranks preserved.")
+                        new_season_message = (
+                            "Hey there fighters, Watchers, Fan, Investors and support teams. "
+                            "The new Mara season is live, support your favorate teams and lets all cheer them to victory.\n\n"
+                            + random.choice(HYPE_SALT_MESSAGES)
+                        )
+                        webhook_to_use = st.session_state.get("match_results_webhook") or DEFAULT_MATCH_RESULTS_WEBHOOK
+                        if webhook_to_use:
+                            post_to_discord(
+                                webhook_to_use,
+                                new_season_message,
+                                username="Miyo",
+                                avatar_url=st.session_state.get("match_results_avatar")
+                            )
+                        st.rerun()
+                with cs2:
+                    if st.button("Prepare End of Season Pairings", key="prepare_end_of_season"):
+                        st.session_state.promotion_pairings = get_promotion_pairings(st.session_state.teams)
+                        if st.session_state.promotion_pairings:
+                            st.success("End-of-season promotion pairings prepared.")
+                            webhook_to_use = st.session_state.get("match_results_webhook") or DEFAULT_MATCH_RESULTS_WEBHOOK
+                            if webhook_to_use:
+                                pairing_message = format_end_of_season_pairings_message(st.session_state.promotion_pairings)
+                                post_to_discord(
+                                    webhook_to_use,
+                                    pairing_message,
+                                    username="Miyo",
+                                    avatar_url=st.session_state.get("match_results_avatar")
+                                )
+                        else:
+                            st.warning("Not enough teams in adjacent ranks to prepare promotion pairings.")
+                        st.rerun()
+
+            if len(team_names) < 2:
+                st.warning("Create at least two teams before recording match results.")
+            else:
+                participants = st.multiselect("Participating Teams", team_names, key="match_participants")
+                if len(participants) >= 2:
+                    winner = st.selectbox("Winning Team", participants, key="match_winner")
+                    col1, col2 = st.columns(2)
+                    with col1:
+                        win_points = st.number_input("Winner Points Gain", value=20, step=1, key="match_win_points")
+                    with col2:
+                        loss_points = st.number_input("Loser Points Loss", value=-10, step=1, key="match_loss_points")
+                    notes = st.text_area("Match Notes", key="match_notes")
+                    # Map selection for the match
+                    available_maps = [m.get("name") for m in st.session_state.maps] if st.session_state.get("maps") else []
+                    map_choice = st.selectbox("Map", ["None"] + available_maps, key="match_map_select")
+                    # Mission selection based on chosen map
+                    if map_choice and map_choice != "None":
+                        map_obj = get_map_by_name(map_choice)
+                        objectives = map_obj.get("objectives", []) if map_obj else []
+                        mission_choice = st.selectbox("Mission Type", ["None"] + objectives, key="match_mission_select")
+                    else:
+                        mission_choice = st.selectbox("Mission Type", ["None"], key="match_mission_select")
+
+                    if st.button("Record Match Result", key="record_match_result"):
+                        selected_map = "" if map_choice == "None" else map_choice
+                        selected_mission = "" if not mission_choice or mission_choice == "None" else mission_choice
+                        success, message = apply_match_result(participants, winner, win_points, loss_points, notes, map_name=selected_map, mission_name=selected_mission)
+                        if success:
+                            st.success(message)
+                            webhook_to_use = match_results_webhook or DEFAULT_MATCH_RESULTS_WEBHOOK
+                            if webhook_to_use:
+                                match_record = st.session_state.matches[-1]
+                                content = format_match_result_message(match_record)
+                                discord_success, discord_msg = post_to_discord(
+                                    webhook_to_use,
+                                    content,
+                                    username="Miyo",
+                                    avatar_url=match_results_avatar
+                                )
+                                if discord_success:
+                                    st.success("Miyo posted the match to the Discord #match-results channel.")
+                                else:
+                                    st.error(f"Miyo failed to post to Discord: {discord_msg}")
+
+                                hype_success, hype_msg = send_hype_or_salt_messages(
+                                    webhook_to_use,
+                                    match_record,
+                                    avatar_url=match_results_avatar
+                                )
+                                if hype_success:
+                                    st.success(hype_msg)
+                                else:
+                                    st.warning(hype_msg)
+                            else:
+                                st.info("Match recorded. Add your #match-results channel webhook above to post automatically.")
+                        else:
+                            st.error(message)
+                else:
+                    st.info("Select two or more participating teams to record a match.")
+
+            if st.session_state.get("promotion_pairings"):
+                st.markdown("---")
+                st.subheader("End of Season Promotion Matches")
+                promotion_form = st.form("promotion_results_form")
+                winner_choices = {}
+                for pair in st.session_state.promotion_pairings:
+                    promotion_form.write(f"**{pair['lower_team']}** ({pair['lower_rank']}) vs **{pair['higher_team']}** ({pair['higher_rank']})")
+                    winner_choices[pair["pair_id"]] = promotion_form.radio(
+                        "Winner", [pair["lower_team"], pair["higher_team"]], key=f"winner_{pair['pair_id']}")
+                    promotion_form.markdown("---")
+                apply_results = promotion_form.form_submit_button("Apply End of Season Results")
+                if apply_results:
+                    season_pairings = list(st.session_state.promotion_pairings)
+                    summary = apply_end_of_season_results(season_pairings, winner_choices)
+                    if summary:
+                        for item in summary:
+                            st.success(item)
+                    else:
+                        st.warning("No promotion results were applied.")
                     webhook_to_use = st.session_state.get("match_results_webhook") or DEFAULT_MATCH_RESULTS_WEBHOOK
                     if webhook_to_use:
-                        pairing_message = format_end_of_season_pairings_message(st.session_state.promotion_pairings)
+                        results_message = format_season_final_results_message(summary)
                         post_to_discord(
                             webhook_to_use,
-                            pairing_message,
+                            results_message,
                             username="Miyo",
                             avatar_url=st.session_state.get("match_results_avatar")
                         )
-                else:
-                    st.warning("Not enough teams in adjacent ranks to prepare promotion pairings.")
-                st.rerun()
-
-    if len(team_names) < 2:
-        st.warning("Create at least two teams before recording match results.")
-    else:
-        participants = st.multiselect("Participating Teams", team_names, key="match_participants")
-        if len(participants) >= 2:
-            winner = st.selectbox("Winning Team", participants, key="match_winner")
-            col1, col2 = st.columns(2)
-            with col1:
-                win_points = st.number_input("Winner Points Gain", value=20, step=1, key="match_win_points")
-            with col2:
-                loss_points = st.number_input("Loser Points Loss", value=-10, step=1, key="match_loss_points")
-            notes = st.text_area("Match Notes", key="match_notes")
-            # Map selection for the match
-            available_maps = [m.get("name") for m in st.session_state.maps] if st.session_state.get("maps") else []
-            map_choice = st.selectbox("Map", ["None"] + available_maps, key="match_map_select")
-            # Mission selection based on chosen map
-            if map_choice and map_choice != "None":
-                map_obj = get_map_by_name(map_choice)
-                objectives = map_obj.get("objectives", []) if map_obj else []
-                mission_choice = st.selectbox("Mission Type", ["None"] + objectives, key="match_mission_select")
-            else:
-                mission_choice = st.selectbox("Mission Type", ["None"], key="match_mission_select")
-
-            if st.button("Record Match Result", key="record_match_result"):
-                selected_map = "" if map_choice == "None" else map_choice
-                selected_mission = "" if not mission_choice or mission_choice == "None" else mission_choice
-                success, message = apply_match_result(participants, winner, win_points, loss_points, notes, map_name=selected_map, mission_name=selected_mission)
-                if success:
-                    st.success(message)
-                    webhook_to_use = match_results_webhook or DEFAULT_MATCH_RESULTS_WEBHOOK
-                    if webhook_to_use:
-                        match_record = st.session_state.matches[-1]
-                        content = format_match_result_message(match_record)
-                        discord_success, discord_msg = post_to_discord(
-                            webhook_to_use,
-                            content,
-                            username="Miyo",
-                            avatar_url=match_results_avatar
-                        )
-                        if discord_success:
-                            st.success("Miyo posted the match to the Discord #match-results channel.")
-                        else:
-                            st.error(f"Miyo failed to post to Discord: {discord_msg}")
-
-                        hype_success, hype_msg = send_hype_or_salt_messages(
-                            webhook_to_use,
-                            match_record,
-                            avatar_url=match_results_avatar
-                        )
-                        if hype_success:
-                            st.success(hype_msg)
-                        else:
-                            st.warning(hype_msg)
-                    else:
-                        st.info("Match recorded. Add your #match-results channel webhook above to post automatically.")
-                else:
-                    st.error(message)
-        else:
-            st.info("Select two or more participating teams to record a match.")
-
-    if st.session_state.get("promotion_pairings"):
-        st.markdown("---")
-        st.subheader("End of Season Promotion Matches")
-        promotion_form = st.form("promotion_results_form")
-        winner_choices = {}
-        for pair in st.session_state.promotion_pairings:
-            promotion_form.write(f"**{pair['lower_team']}** ({pair['lower_rank']}) vs **{pair['higher_team']}** ({pair['higher_rank']})")
-            winner_choices[pair["pair_id"]] = promotion_form.radio(
-                "Winner", [pair["lower_team"], pair["higher_team"]], key=f"winner_{pair['pair_id']}")
-            promotion_form.markdown("---")
-        apply_results = promotion_form.form_submit_button("Apply End of Season Results")
-        if apply_results:
-            season_pairings = list(st.session_state.promotion_pairings)
-            summary = apply_end_of_season_results(season_pairings, winner_choices)
-            if summary:
-                for item in summary:
-                    st.success(item)
-            else:
-                st.warning("No promotion results were applied.")
-            webhook_to_use = st.session_state.get("match_results_webhook") or DEFAULT_MATCH_RESULTS_WEBHOOK
-            if webhook_to_use:
-                results_message = format_season_final_results_message(summary)
-                post_to_discord(
-                    webhook_to_use,
-                    results_message,
-                    username="Miyo",
-                    avatar_url=st.session_state.get("match_results_avatar")
-                )
-                if summary:
-                    hype_success, hype_msg = send_season_hype_or_salt_messages(
-                        webhook_to_use,
-                        season_pairings,
-                        winner_choices,
-                        st.session_state.teams
-                    )
-                    if hype_success:
-                        st.success(hype_msg)
-                    else:
-                        st.warning(hype_msg)
-            st.session_state.promotion_pairings = []
-            st.rerun()
-
-    st.markdown("---")
-    st.subheader("Promotion Candidates")
-    promotion_candidates = get_promotion_candidates(teams)
-    promo_df = pd.DataFrame([{
-        "Team": t["name"],
-        "Tier": t["tier"],
-        "Points": t["points"],
-        "Wins": t.get("wins", 0),
-        "Losses": t.get("losses", 0)
-    } for t in promotion_candidates])
-    st.dataframe(promo_df, use_container_width=True, hide_index=True)
-    st.write(f"The top {SEASON_PROMOTION_SPOTS} teams are in line for season promotion or top-tier placement.")
-
-    st.markdown("---")
-    st.subheader("Season Match Results")
-    if st.session_state.matches:
-        matches_df = pd.DataFrame([{
-            "Date": m["date"],
-            "Winner": m["winner"],
-            "Participants": ", ".join(m["participants"]),
-            "Win Points": m["win_points"],
-            "Loss Points": m["loss_points"],
-            "Notes": m.get("notes", "")
-        } for m in reversed(st.session_state.matches)])
-        st.dataframe(matches_df, use_container_width=True, hide_index=True)
-    else:
-        st.info("No season match results recorded yet.")
-
-with tab6:
-    st.header(" Rank Information")
-    
-    for rank_name, rank_info in RANKS.items():
-        col1, col2, col3 = st.columns([1, 2, 2])
-        
-        with col1:
-            st.markdown(f"<div style='font-size: 40px; text-align: center;'>{rank_info['icon']}</div>", unsafe_allow_html=True)
-        
-        with col2:
-            st.markdown(f"<div style='font-size: 20px; font-weight: bold; color: {rank_info['color']};'>{rank_name}</div>", unsafe_allow_html=True)
-            st.write(f"Rating: **{rank_info['min_rating']}+**")
-        
-        with col3:
-            rank_rewards = {
-                "Bronze": ["1 Mech Blueprint", "100 Credits"],
-                "Silver": ["2 Mech Blueprints", "250 Credits"],
-                "Gold": ["3 Mech Blueprints", "500 Credits", "1 Weapon Skin"],
-                "Platinum": ["4 Mech Blueprints", "1000 Credits", "2 Weapon Skins"],
-                "Diamond": ["5 Mech Blueprints", "2000 Credits", "3 Weapon Skins", "1 Exclusive Skin"],
-                "Legendary": ["Exclusive Mech", "5000 Credits", "All Skins", "Title: Legendary"]
-            }
-            st.write("**Season Rewards:**")
-            for reward in rank_rewards.get(rank_name, []):
-                st.write(f"• {reward}")
-        
-        st.divider()
-
-with tab7:
-    st.header("Teams")
-
-    # Initialize session teams storage (load from disk if present)
-    if "teams" not in st.session_state:
-        disk_teams = load_teams_from_disk()
-        if disk_teams:
-            st.session_state.teams = disk_teams
-        else:
-            st.session_state.teams = [dict(t) for t in DEFAULT_TEAMS]
-    if "player_images" not in st.session_state:
-        st.session_state.player_images = load_images_from_disk().get("players", {})
-
-    st.subheader("Create New")
-    with st.expander("Create a new team"):
-        with st.form("create_team_form"):
-            team_name = st.text_input("Team Name")
-            st.caption("Tier is auto-assigned based on starting points; you cannot choose it here.")
-            cols = st.columns([2, 1, 1])
-            players_inputs = []
-            player_callsigns = []
-            mech_inputs = []
-            for i in range(6):
-                with cols[0]:
-                    players_inputs.append(st.text_input(f"Player {i+1}", key=f"player_input_{i}"))
-                with cols[1]:
-                    player_callsigns.append(st.text_input(f"Call Sign {i+1}", key=f"player_call_sign_{i}"))
-                with cols[2]:
-                    mech_inputs.append(st.selectbox(f"Mech {i+1}", MECHS, index=0, key=f"player_mech_{i}"))
-            npc_mechs_text = st.text_area("NPC Mechs (one per line: Name:Type)", key="new_team_npc_mechs", height=80)
-            init_points = st.number_input("Starting Points", value=0, step=1)
-            submitted = st.form_submit_button("Create Team")
-            if submitted:
-                tier_choice = get_rank(int(init_points))
-                # parse npc mechs
-                npc_mechs = []
-                for line in (npc_mechs_text or "").splitlines():
-                    if not line.strip():
-                        continue
-                    parts = line.split(":", 1)
-                    name = parts[0].strip()
-                    mech_type = parts[1].strip() if len(parts) > 1 else ""
-                    npc_mechs.append({"name": name, "mech": mech_type})
-                ok = add_team(team_name, tier_choice, players_inputs, mech_inputs, init_points, player_callsigns, npc_mechs=npc_mechs)
-                if ok:
-                    st.success(f"Team '{team_name}' created and placed in tier: {tier_choice}.")
+                        if summary:
+                            hype_success, hype_msg = send_season_hype_or_salt_messages(
+                                webhook_to_use,
+                                season_pairings,
+                                winner_choices,
+                                st.session_state.teams
+                            )
+                            if hype_success:
+                                st.success(hype_msg)
+                            else:
+                                st.warning(hype_msg)
+                    st.session_state.promotion_pairings = []
                     st.rerun()
 
-    st.subheader("Leaderboard")
-    if len(st.session_state.teams) == 0:
-        st.info("No teams yet — create one using the form above.")
-    else:
-        teams_df = pd.DataFrame([{
-            "Team": t["name"],
-            "Tier": t["tier"],
-            "Points": t["points"],
-            "Players": ", ".join(t["players"])
-        } for t in st.session_state.teams])
-        teams_df = teams_df.sort_values(by="Points", ascending=False)
-        st.dataframe(teams_df, use_container_width=True, hide_index=True)
+            st.markdown("---")
+            st.subheader("Promotion Candidates")
+            promotion_candidates = get_promotion_candidates(teams)
+            promo_df = pd.DataFrame([{
+                "Team": t["name"],
+                "Tier": t["tier"],
+                "Points": t["points"],
+                "Wins": t.get("wins", 0),
+                "Losses": t.get("losses", 0)
+            } for t in promotion_candidates])
+            st.dataframe(promo_df, use_container_width=True, hide_index=True)
+            st.write(f"The top {SEASON_PROMOTION_SPOTS} teams are in line for season promotion or top-tier placement.")
 
-    st.markdown("---")
-    if st.session_state.teams:
-        st.subheader("Manage Teams")
-        cols = st.columns([2, 1, 1])
-        with cols[0]:
-            team_select = st.selectbox("Select Team:", [t["name"] for t in st.session_state.teams], key="manage_team_select")
-        with cols[1]:
-            pts_delta = st.number_input("Add / Remove Points", value=0, step=1, key="points_delta")
-        with cols[2]:
-            apply_pts = st.button("Apply Points", key="apply_points")
+            st.markdown("---")
+            st.subheader("Season Match Results")
+            if st.session_state.matches:
+                matches_df = pd.DataFrame([{
+                    "Date": m["date"],
+                    "Winner": m["winner"],
+                    "Participants": ", ".join(m["participants"]),
+                    "Win Points": m["win_points"],
+                    "Loss Points": m["loss_points"],
+                    "Notes": m.get("notes", "")
+                } for m in reversed(st.session_state.matches)])
+                st.dataframe(matches_df, use_container_width=True, hide_index=True)
+            else:
+                st.info("No season match results recorded yet.")
 
-        if team_select:
-            selected = get_team_by_name(team_select)
-            if selected:
-                st.markdown(f"**{selected['name']}** — Tier: {selected['tier']} — Points: {selected['points']}")
-                roster_display = ", ".join([f"{name} ({get_player_mech(selected, name)})" for name in selected["players"]])
-                st.write(f"Players ({len(selected['players'])}/6): {roster_display}")
-                st.write(f"Wins: {selected['wins']}  Losses: {selected['losses']}")
+if tab4.open:
+    with tab4:
+        st.header("Rank Information")
+        render_sutra_tab_divider("rank-info")
+        for rank_index, rank_name in enumerate(DISPLAY_RANK_ORDER):
+            rank_info = RANKS[rank_name]
+            ranked_teams = sorted(
+                (team for team in st.session_state.teams if team.get("tier") == rank_name),
+                key=lambda team: (-int(team.get("points", 0)), team.get("name", "").casefold())
+            )
+            promotion_teams = ranked_teams[:SEASON_PROMOTION_SPOTS] if rank_index > 0 else []
+            demotion_teams = ranked_teams[-SEASON_PROMOTION_SPOTS:] if rank_index < len(DISPLAY_RANK_ORDER) - 1 else []
+            demotion_teams.sort(key=lambda team: (int(team.get("points", 0)), team.get("name", "").casefold()))
 
-                st.markdown("---")
-                st.subheader("Edit Team")
-                available_tiers = list(RANKS.keys())
-                current_tier = selected.get("tier", available_tiers[0])
-                tier_key = f"edit_team_tier_{selected['id']}"
-                tier_pending_key = f"edit_team_tier_pending_{selected['id']}"
-                if tier_pending_key not in st.session_state or st.session_state[tier_pending_key] not in available_tiers:
-                    st.session_state[tier_pending_key] = current_tier
-                tier_cols = st.columns([5, 1, 1])
-                with tier_cols[0]:
-                    edit_tier = st.selectbox(
-                        "Team Rank (Manual Override)",
-                        available_tiers,
-                        index=available_tiers.index(st.session_state[tier_pending_key]) if st.session_state[tier_pending_key] in available_tiers else 0,
-                        key=tier_key
+            with st.container(border=True):
+                header_col, promotion_col, demotion_col = st.columns([1, 2, 2])
+                with header_col:
+                    st.markdown(
+                        f"<div style='font-size: 34px'>{rank_info['icon']}</div>"
+                        f"<strong style='color:{rank_info['color']}'>{rank_name}</strong>",
+                        unsafe_allow_html=True
                     )
-                    st.session_state[tier_pending_key] = edit_tier
-                with tier_cols[1]:
-                    st.write("")
-                    if st.button("Promote", key=f"promote_team_{selected['id']}"):
-                        active_tier = st.session_state.get(tier_pending_key, current_tier)
-                        active_index = available_tiers.index(active_tier) if active_tier in available_tiers else 0
-                        if active_index < len(available_tiers) - 1:
-                            st.session_state[tier_pending_key] = available_tiers[active_index + 1]
-                        st.rerun()
-                with tier_cols[2]:
-                    st.write("")
-                    if st.button("Demote", key=f"demote_team_{selected['id']}"):
-                        active_tier = st.session_state.get(tier_pending_key, current_tier)
-                        active_index = available_tiers.index(active_tier) if active_tier in available_tiers else 0
-                        if active_index > 0:
-                            st.session_state[tier_pending_key] = available_tiers[active_index - 1]
-                        st.rerun()
+                with promotion_col:
+                    st.markdown("**Currently up for promotion**")
+                    if promotion_teams:
+                        for team in promotion_teams:
+                            st.write(f"{team['name']} · {int(team.get('points', 0)):,} pts")
+                    else:
+                        st.caption("No promotion from the top league.")
+                with demotion_col:
+                    st.markdown("**Currently up for demotion**")
+                    if demotion_teams:
+                        for team in demotion_teams:
+                            st.write(f"{team['name']} · {int(team.get('points', 0)):,} pts")
+                    else:
+                        st.caption("No demotion from the bottom league.")
 
-                with st.form(f"edit_team_form_{selected['id']}"):
-                    st.caption("Press Enter while editing to save team changes.")
-                    edit_name = st.text_input("Team Name", selected["name"], key=f"edit_team_name_{selected['id']}")
-                    edit_points = st.number_input("Team Points", value=selected["points"], step=1, key=f"edit_team_points_{selected['id']}")
-                    player_cols = st.columns([2, 1, 1])
-                    edited_players = []
-                    edited_mechs = {}
-                    edited_callsigns = {}
+        st.caption("Promotion and demotion candidates are based on current league points; final rank changes happen only through end-of-season matches.")
+
+if is_admin and tab5.open:
+    if is_admin:
+        with tab5:
+            st.header("Teams")
+
+            # Initialize session teams storage (load from disk if present)
+            if "teams" not in st.session_state:
+                disk_teams = load_teams_from_disk()
+                if disk_teams:
+                    st.session_state.teams = disk_teams
+                else:
+                    st.session_state.teams = [dict(t) for t in DEFAULT_TEAMS]
+            if "player_images" not in st.session_state:
+                st.session_state.player_images = load_images_from_disk().get("players", {})
+
+            st.subheader("Create New")
+            with st.expander("Create a new team"):
+                with st.form("create_team_form"):
+                    team_name = st.text_input("Team Name")
+                    starting_league = st.selectbox("Starting League", list(RANKS.keys()), index=0)
+                    cols = st.columns([2, 1, 1, 1])
+                    players_inputs = []
+                    player_callsigns = []
+                    mech_inputs = []
+                    mech_name_inputs = []
                     for i in range(6):
-                        current_player = selected["players"][i] if i < len(selected["players"]) else ""
-                        current_mech = get_player_mech(selected, current_player) or MECHS[0]
-                        current_callsign = selected.get("player_callsigns", {}).get(current_player, "") if current_player else ""
-                        with player_cols[0]:
-                            player_name = st.text_input(f"Player {i+1}", value=current_player, key=f"edit_player_name_{selected['id']}_{i}")
-                        with player_cols[1]:
-                            player_callsign = st.text_input(f"Call Sign {i+1}", value=current_callsign, key=f"edit_player_call_sign_{selected['id']}_{i}")
-                        with player_cols[2]:
-                            player_mech = st.selectbox(f"Mech {i+1}", MECHS, index=MECHS.index(current_mech) if current_mech in MECHS else 0, key=f"edit_player_mech_{selected['id']}_{i}")
-                        if player_name.strip():
-                            edited_players.append(player_name.strip())
-                            edited_mechs[player_name.strip()] = player_mech
-                            edited_callsigns[player_name.strip()] = player_callsign.strip()
-
-                    existing_npc_lines = []
-                    for npc in selected.get("npc_mechs", []):
-                        if isinstance(npc, dict):
-                            existing_npc_lines.append(f"{npc.get('name','')}: {npc.get('mech','')}")
-                        else:
-                            existing_npc_lines.append(str(npc))
-                    npc_mechs_text = st.text_area("NPC Mechs (one per line: Name:Type)", value="\n".join(existing_npc_lines), key=f"edit_npc_mechs_{selected['id']}")
-
-                    save_team_changes = st.form_submit_button("Save Team Changes")
-
-                if save_team_changes:
-                    if not edit_name.strip():
-                        st.error("Team name cannot be empty.")
-                    elif any(t["name"].lower() == edit_name.strip().lower() and t["id"] != selected["id"] for t in st.session_state.teams):
-                        st.error("Another team already uses that name.")
-                    else:
-                        npc_mechs_list = []
-                        for line in (npc_mechs_text or "").splitlines():
-                            if not line.strip():
-                                continue
-                            parts = line.split(":", 1)
-                            n = parts[0].strip()
-                            m = parts[1].strip() if len(parts) > 1 else ""
-                            npc_mechs_list.append({"name": n, "mech": m})
-                        update_team(
-                            selected["id"],
-                            name=edit_name.strip(),
-                            tier=st.session_state.get(tier_pending_key, current_tier),
-                            points=edit_points,
-                            players=edited_players,
-                            player_mechs=edited_mechs,
-                            player_callsigns=edited_callsigns,
-                            npc_mechs=npc_mechs_list
-                        )
-                        st.success("Team updated successfully.")
-                        st.rerun()
-
-                st.markdown("---")
-                st.subheader("Team Picture")
-                selected_team_avatar = get_avatar_url_for_team(selected)
-                st.image(selected_team_avatar, width=120)
-                new_team_avatar = st.text_input("Team image URL", value=selected.get("avatar_url", ""), key=f"team_avatar_{selected['id']}")
-                if st.button("Save Team Picture", key=f"save_team_avatar_{selected['id']}"):
-                    selected["avatar_url"] = new_team_avatar.strip()
-                    save_teams_to_disk(st.session_state.teams)
-                    st.success("Team picture updated.")
-                    st.rerun()
-
-                st.markdown("---")
-                st.subheader("Player Avatars")
-                for player in selected["players"]:
-                    mech_choice = get_player_mech(selected, player) or MECHS[0]
-                    player_avatar = get_avatar_url_for_player(player)
-                    st.write(f"**{player}** — {mech_choice}")
-                    st.image(player_avatar, width=90)
-                    new_player_avatar = st.text_input("Image URL", value=st.session_state.player_images.get(player, ""), key=f"player_avatar_{player}_{selected['id']}")
-                    new_player_mech = st.selectbox("Select Mech", MECHS, index=MECHS.index(mech_choice) if mech_choice in MECHS else 0, key=f"player_mech_select_{player}_{selected['id']}")
-                    if st.button(f"Save {player} Settings", key=f"save_player_settings_{player}_{selected['id']}"):
-                        st.session_state.player_images[player] = new_player_avatar.strip()
-                        selected.setdefault("player_mechs", {})[player] = new_player_mech
-                        save_player_images_to_disk(st.session_state.player_images)
-                        save_teams_to_disk(st.session_state.teams)
-                        st.success(f"{player} picture and mech updated.")
-                        st.rerun()
-
-                col1, col2, col3 = st.columns(3)
-                with col1:
-                    add_pts = st.button("+ Points", key=f"add_{selected['id']}")
-                with col2:
-                    sub_pts = st.button("- Points", key=f"sub_{selected['id']}")
-                with col3:
-                    remove_team = st.button("Delete Team", key=f"del_{selected['id']}")
-
-                if apply_pts and pts_delta != 0:
-                    update_team_points(selected["id"], pts_delta)
-                    st.rerun()
-
-                if add_pts:
-                    delta = st.number_input("Points to add", value=1, min_value=1, step=1, key=f"add_val_{selected['id']}")
-                    update_team_points(selected["id"], delta)
-                    st.rerun()
-
-                if sub_pts:
-                    delta = st.number_input("Points to remove", value=1, min_value=1, step=1, key=f"sub_val_{selected['id']}")
-                    update_team_points(selected["id"], -delta)
-                    st.rerun()
-
-                if remove_team:
-                    delete_team(selected["id"])
-                    st.success(f"Team {selected['name']} deleted.")
-                    st.rerun()
-
-        st.markdown("---")
-        st.subheader("Transfer Pilots")
-        team_names = [t["name"] for t in st.session_state.teams]
-        source_team_name = st.selectbox("Source Team", team_names, key="source_team")
-        source_team = get_team_by_name(source_team_name)
-        transfer_success = False
-
-        if source_team:
-            target_names = [name for name in team_names if name != source_team_name]
-            if target_names:
-                pilot_to_move = st.selectbox("Pilot to move", source_team["players"], key="pilot_to_move")
-                target_team_name = st.selectbox("Destination Team", target_names, key="target_team")
-                if st.button("Move Pilot", key="move_pilot"):
-                    if move_pilot(pilot_to_move, source_team_name, target_team_name):
-                        st.success(f"Moved {pilot_to_move} from {source_team_name} to {target_team_name}.")
-                        st.rerun()
-                    else:
-                        st.error("Unable to move pilot. Ensure the destination team has fewer than 6 pilots.")
-            else:
-                st.info("Add a second team to enable pilot transfers.")
-
-        st.markdown("---")
-        st.subheader("Team Cleanup")
-        st.caption("Bulk remove teams permanently without editing JSON files.")
-        team_cleanup_ids = []
-        team_cleanup_labels = [f"{t['name']} ({t.get('id', '')})" for t in st.session_state.teams]
-        selected_cleanup_labels = st.multiselect(
-            "Select teams to permanently delete",
-            team_cleanup_labels,
-            key="team_cleanup_selection",
-        )
-        for label in selected_cleanup_labels:
-            if "(" in label and label.endswith(")"):
-                team_cleanup_ids.append(label.rsplit("(", 1)[-1].rstrip(")").strip())
-        if st.button("Delete Selected Teams Permanently", key="team_cleanup_delete_btn"):
-            if not team_cleanup_ids:
-                st.warning("Select at least one team to delete.")
-            else:
-                deleted = load_deleted_teams_from_disk()
-                id_set = set(team_cleanup_ids)
-                removed = 0
-                remaining = []
-                for team in st.session_state.teams:
-                    team_id = str(team.get("id", "")).strip()
-                    if team_id in id_set:
-                        removed += 1
-                        team_name = str(team.get("name", "")).strip().lower()
-                        if team_name and team_name not in deleted.get("names", []):
-                            deleted.setdefault("names", []).append(team_name)
-                        if team_id and team_id not in deleted.get("ids", []):
-                            deleted.setdefault("ids", []).append(team_id)
-                    else:
-                        remaining.append(team)
-
-                if removed > 0:
-                    save_deleted_teams_to_disk(deleted)
-                    st.session_state.teams = remaining
-                    save_teams_to_disk(st.session_state.teams)
-                    st.success(f"Deleted {removed} team(s) permanently.")
-                    st.rerun()
-                else:
-                    st.info("No teams were deleted.")
-
-        st.markdown("---")
-        st.subheader("Download / Upload JSONs")
-        backup_col1, backup_col2 = st.columns(2)
-        with backup_col1:
-            st.caption("Export and restore player roster data (teams and player images).")
-            players_backup_payload = {
-                "exported_at": datetime.now().isoformat(),
-                "teams": st.session_state.teams,
-                "player_images": st.session_state.player_images,
-            }
-            st.download_button(
-                "Download Players Backup (JSON)",
-                data=json.dumps(players_backup_payload, ensure_ascii=False, indent=2),
-                file_name=f"players_backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json",
-                mime="application/json",
-                key="download_players_backup",
-            )
-            players_backup_upload = st.file_uploader(
-                "Upload Players Backup JSON",
-                type=["json"],
-                key="upload_players_backup",
-            )
-            if st.button("Restore Players Backup", key="restore_players_backup"):
-                if not players_backup_upload:
-                    st.error("Choose a players backup JSON file first.")
-                else:
-                    payload, parse_error = parse_uploaded_json_file(players_backup_upload)
-                    if parse_error:
-                        st.error(f"Could not read that players backup file as valid JSON. {parse_error}")
-                    else:
-                        restored, restore_msg = restore_players_backup(payload)
-                        if restored:
-                            st.success(restore_msg)
-                            st.rerun()
-                        else:
-                            st.error(restore_msg)
-
-        with backup_col2:
-            st.caption("Export and restore match history data.")
-            matches_backup_payload = {
-                "exported_at": datetime.now().isoformat(),
-                "matches": st.session_state.matches,
-            }
-            st.download_button(
-                "Download Matches Backup (JSON)",
-                data=json.dumps(matches_backup_payload, ensure_ascii=False, indent=2),
-                file_name=f"matches_backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json",
-                mime="application/json",
-                key="download_matches_backup",
-            )
-            matches_backup_upload = st.file_uploader(
-                "Upload Matches Backup JSON",
-                type=["json"],
-                key="upload_matches_backup",
-            )
-            if st.button("Restore Matches Backup", key="restore_matches_backup"):
-                if not matches_backup_upload:
-                    st.error("Choose a matches backup JSON file first.")
-                else:
-                    payload, parse_error = parse_uploaded_json_file(matches_backup_upload)
-                    if parse_error:
-                        st.error(f"Could not read that matches backup file as valid JSON. {parse_error}")
-                    else:
-                        restored, restore_msg = restore_matches_backup(payload)
-                        if restored:
-                            st.success(restore_msg)
-                            st.rerun()
-                        else:
-                            st.error(restore_msg)
-
-        st.markdown("---")
-        st.subheader("Import Lancer / Obsidian")
-        uploaded_files = st.file_uploader(
-            "Upload team/pilot JSON or Obsidian markdown files",
-            type=["json", "md", "markdown", "txt"],
-            accept_multiple_files=True,
-            key="import_files",
-        )
-        if uploaded_files:
-            st.caption("Files are staged. Click import once to add them.")
-            if st.button("Import Uploaded Team Files", key="import_uploaded_team_files"):
-                imported_teams = import_teams_from_files(uploaded_files)
-                if imported_teams:
-                    existing_names = [t["name"] for t in st.session_state.teams]
-                    deleted_name_set = get_deleted_team_name_set()
-                    added = 0
-                    skipped_deleted = 0
-                    for imported_team in imported_teams:
-                        imported_name = str(imported_team.get("name", "")).strip().lower()
-                        if imported_name and imported_name in deleted_name_set:
-                            skipped_deleted += 1
-                            continue
-                        padded_groups = pad_or_split_team(imported_team)
-                        for group in padded_groups:
-                            group_name_base = str(group.get("name", "")).strip().lower()
-                            if group_name_base and group_name_base in deleted_name_set:
-                                skipped_deleted += 1
-                                continue
-                            group_name = normalize_import_team_name(group["name"], existing_names)
-                            existing_names.append(group_name)
-                            team = {
-                                "id": generate_team_id(st.session_state.teams),
-                                "name": group_name,
-                                "tier": get_rank(group.get("points", 0) or 0),
-                                "points": int(group.get("points", 0) or 0),
-                                "wins": 0,
-                                "losses": 0,
-                                "created": datetime.now().isoformat(),
-                                "players": group["players"],
-                                "player_mechs": group.get("player_mechs", {}),
-                                "avatar_url": "",
-                            }
-                            st.session_state.teams.append(team)
-                            added += 1
-                    save_teams_to_disk(st.session_state.teams)
-                    if skipped_deleted:
-                        st.warning(f"Skipped {skipped_deleted} deleted team(s) from import.")
-                    st.success(f"Imported {added} team(s) from uploaded files.")
-                else:
-                    st.warning("No valid teams found in the uploaded files.")
-
-        st.markdown("---")
-        st.subheader("Pilot Stats")
-        all_pilots = sorted([player for t in st.session_state.teams for player in t["players"]])
-        if all_pilots:
-            selected_pilot = st.selectbox("Select Pilot", all_pilots, key="selected_pilot")
-            pilot_team = next((t for t in st.session_state.teams if selected_pilot in t["players"]), None)
-            profile = generate_player_profile(
-                selected_pilot,
-                team=pilot_team["name"] if pilot_team else None,
-                points=pilot_team["points"] if pilot_team else 0,
-                mech=get_player_mech(pilot_team, selected_pilot) if pilot_team else None
-            )
-            if profile:
-                pilot_avatar = get_avatar_url_for_player(selected_pilot)
-                with st.expander("Pilot Picture", expanded=True):
-                    st.image(pilot_avatar, width=140)
-                    new_avatar = st.text_input("Player image URL", value=st.session_state.player_images.get(selected_pilot, ""), key=f"profile_player_avatar_{selected_pilot}")
-                    if st.button("Save Pilot Picture", key=f"save_profile_player_avatar_{selected_pilot}"):
-                        st.session_state.player_images[selected_pilot] = new_avatar.strip()
-                        save_player_images_to_disk(st.session_state.player_images)
-                        st.success(f"{selected_pilot} picture updated.")
-                        st.rerun()
-
-                pcol1, pcol2, pcol3, pcol4 = st.columns(4)
-                with pcol1:
-                    st.metric("Rating", profile["Rating"])
-                with pcol2:
-                    st.metric("Rank", f"{RANKS[profile['Rank']]['icon']} {profile['Rank']}")
-                with pcol3:
-                    st.metric("Wins", profile["Wins"])
-                with pcol4:
-                    st.metric("Losses", profile["Losses"])
-
-                st.write(f"**Team:** {profile['Team']}")
-                st.write(f"**Main Mech:** {profile['Main Mech']}")
-                st.write(f"**Win Rate:** {profile['Winrate']}")
-                st.write(f"**Last Played:** {profile['Last Played']}")
-
-                st.markdown("---")
-                st.subheader("Recent Team Matches")
-                history = get_team_matches(pilot_team["name"]) if pilot_team else []
-                history_df = build_match_history_df(history)
-                if not history_df.empty:
-                    st.dataframe(history_df, use_container_width=True, hide_index=True)
-                else:
-                    st.info("No recorded matches exist for this pilot's team yet.")
-        else:
-            st.info("No pilots have been assigned to teams yet.")
-    else:
-        st.info("No teams to manage yet. Create one using the form above.")
-
-with tab8:
-    st.header("Map Creator & Library")
-    maps = st.session_state.maps if "maps" in st.session_state else []
-    map_names = [m["name"] for m in maps]
-    col1, col2 = st.columns([1, 2])
-    with col1:
-        st.subheader("Create / Import Maps")
-        with st.form("create_map_form"):
-            map_name = st.text_input("Map Name", key="new_map_name")
-            map_description = st.text_area("Description", key="new_map_description", height=120)
-            objective_1 = st.text_input("Mission Objective 1", key="new_map_obj_1")
-            objective_2 = st.text_input("Mission Objective 2", key="new_map_obj_2")
-            objective_3 = st.text_input("Mission Objective 3", key="new_map_obj_3")
-            map_image_url = st.text_input("Map Image URL", key="new_map_image_url")
-            deployment_image_url = st.text_input("Deployment Plan Image URL", key="new_map_deployment_image_url")
-            special_reaction = st.text_input("Special Reaction", key="new_map_special_reaction")
-            environment = st.text_input("Environment", key="new_map_environment")
-            create_map = st.form_submit_button("Create Map")
-            if create_map:
-                objectives = [objective_1, objective_2, objective_3]
-                success = add_map(map_name, map_description, objectives, map_image_url, deployment_image_url, special_reaction, environment)
-                if success:
-                    st.success(f"Map '{map_name}' saved.")
-                    st.experimental_rerun()
-                else:
-                    st.error("Map name is required and must be unique.")
-
-        st.markdown("---")
-        st.subheader("Import Map JSON")
-        uploaded_map_files = st.file_uploader(
-            "Upload Comp Com or map JSON files",
-            type=["json"],
-            accept_multiple_files=True,
-            key="import_map_files"
-        )
-        if uploaded_map_files:
-            imported_maps = import_maps_from_files(uploaded_map_files)
-            imported_count = 0
-            for imported_map in imported_maps:
-                if imported_map["name"] and not any(m["name"].lower() == imported_map["name"].lower() for m in st.session_state.maps):
-                    st.session_state.maps.append({
-                        "id": f"map_{len(st.session_state.maps) + 1}",
-                        **imported_map
-                    })
-                    imported_count += 1
-            if imported_count > 0:
-                save_maps_to_disk(st.session_state.maps)
-                st.success(f"Imported {imported_count} map(s) from JSON.")
-                st.experimental_rerun()
-            else:
-                st.warning("No valid new maps were found in uploaded files.")
-
-    with col2:
-        st.subheader("Map Library")
-        if maps:
-            selected_map_name = st.selectbox("Select Map", ["New Map"] + map_names, key="selected_map_name")
-            if selected_map_name and selected_map_name != "New Map":
-                selected_map = get_map_by_name(selected_map_name)
-                if selected_map:
-                    st.markdown(f"### {selected_map['name']}")
-                    if selected_map.get("image_url"):
-                        st.image(selected_map["image_url"], caption="Map Image", use_column_width=True)
-                    if selected_map.get("deployment_image_url"):
-                        st.image(selected_map["deployment_image_url"], caption="Deployment Plan", use_column_width=True)
-                    st.markdown("**Description**")
-                    st.write(selected_map.get("description", "No description provided."))
-                    st.markdown("**Mission Objectives**")
-                    if selected_map.get("objectives"):
-                        for idx, objective in enumerate(selected_map["objectives"], 1):
-                            st.write(f"{idx}. {objective}")
-                    else:
-                        st.write("No objectives set.")
-                    st.markdown("**Special Reaction**")
-                    st.write(selected_map.get("special_reaction", "None"))
-                    st.markdown("**Environment**")
-                    st.write(selected_map.get("environment", "Unknown"))
-                    if st.button("Delete Map", key=f"delete_map_{selected_map['id']}"):
-                        if delete_map(selected_map["id"]):
-                            st.success("Map deleted.")
-                            st.experimental_rerun()
-                        else:
-                            st.error("Unable to delete map.")
-        else:
-            st.info("No maps created yet. Use the form on the left to add one.")
-
-with tab9:
-    st.header("Security Work")
-    teams = st.session_state.teams if "teams" in st.session_state else DEFAULT_TEAMS
-    team_names = [team["name"] for team in teams]
-    pilot_names = [pilot["Username"] for pilot in get_all_pilots()]
-
-    with st.expander("Miyo Security Work Settings", expanded=True):
-        security_work_webhook = st.text_input(
-            "Security Work Channel Webhook URL",
-            value=st.session_state.get("security_work_webhook", st.session_state.get("match_results_webhook", DEFAULT_MATCH_RESULTS_WEBHOOK)),
-            placeholder="Webhook created in Discord #security-work channel",
-            key="security_work_webhook"
-        )
-        security_work_avatar = st.text_input(
-            "Miyo Avatar URL (optional)",
-            value=st.session_state.get("security_work_avatar", st.session_state.get("match_results_avatar", "")),
-            key="security_work_avatar"
-        )
-
-    st.subheader("Log Security Mission")
-    with st.form("security_work_form"):
-        mission_name = st.text_input("Mission Name", key="security_mission_name")
-        mission_description = st.text_area("Mission Description", key="security_mission_description", height=120)
-        work_details = st.text_area("Work Completed", key="security_work_details", height=120)
-        involved_teams = st.multiselect("Teams Involved", team_names, key="security_involved_teams")
-        involved_pilots = st.multiselect("Pilots Involved", pilot_names, key="security_involved_pilots")
-
-        pcol1, pcol2 = st.columns(2)
-        with pcol1:
-            team_points = st.number_input("League Points Per Team", value=0, step=1, key="security_team_points")
-        with pcol2:
-            pilot_points = st.number_input("League Points Per Pilot", value=0, step=1, key="security_pilot_points")
-
-        submit_security = st.form_submit_button("Submit Mission To Security Work History")
-        if submit_security:
-            if not mission_name.strip():
-                st.error("Mission name is required.")
-            elif not mission_description.strip() and not work_details.strip():
-                st.error("Please provide a mission description or work details.")
-            else:
-                team_updates = []
-                pilot_updates = []
-
-                if int(team_points) != 0:
-                    for team_name in involved_teams:
-                        team = get_team_by_name(team_name)
-                        if team:
-                            team["points"] = int(team.get("points", 0)) + int(team_points)
-                            team_updates.append({
-                                "team": team_name,
-                                "points": int(team_points),
-                                "new_points": int(team.get("points", 0))
-                            })
-
-                if int(pilot_points) != 0:
-                    for pilot_name in involved_pilots:
-                        pilot_team = next((t for t in st.session_state.teams if pilot_name in t.get("players", [])), None)
-                        if pilot_team:
-                            pilot_team["points"] = int(pilot_team.get("points", 0)) + int(pilot_points)
-                            pilot_updates.append({
-                                "pilot": pilot_name,
-                                "team": pilot_team["name"],
-                                "points": int(pilot_points),
-                                "new_points": int(pilot_team.get("points", 0))
-                            })
-
-                if team_updates or pilot_updates:
-                    save_teams_to_disk(st.session_state.teams)
-
-                security_entry = {
-                    "id": f"security_{len(st.session_state.security_work) + 1}",
-                    "date": datetime.now().isoformat(),
-                    "mission": mission_name.strip(),
-                    "description": mission_description.strip(),
-                    "work": work_details.strip(),
-                    "teams": involved_teams,
-                    "pilots": involved_pilots,
-                    "team_points": int(team_points),
-                    "pilot_points": int(pilot_points),
-                    "team_updates": team_updates,
-                    "pilot_updates": pilot_updates
-                }
-                st.session_state.security_work.append(security_entry)
-                save_security_to_disk(st.session_state.security_work)
-
-                webhook_to_use = security_work_webhook or st.session_state.get("match_results_webhook") or DEFAULT_MATCH_RESULTS_WEBHOOK
-                if webhook_to_use:
-                    content = format_security_work_message(security_entry)
-                    discord_success, discord_msg = post_to_discord(
-                        webhook_to_use,
-                        content,
-                        username="Miyo",
-                        avatar_url=security_work_avatar
+                        with cols[0]:
+                            players_inputs.append(st.text_input(f"Player {i+1}", key=f"player_input_{i}"))
+                        with cols[1]:
+                            player_callsigns.append(st.text_input(f"Call Sign {i+1}", key=f"player_call_sign_{i}"))
+                        with cols[2]:
+                            mech_inputs.append(st.selectbox(f"Mech {i+1}", MECHS, index=0, key=f"player_mech_{i}"))
+                        with cols[3]:
+                            mech_name_inputs.append(st.text_input(f"Mech Name {i+1}", key=f"player_mech_name_{i}"))
+                    npc_mechs_text = st.text_area("NPC Mechs (one per line: Name:Type)", key="new_team_npc_mechs", height=80)
+                    init_points = st.number_input("Starting Points", value=0, step=1)
+                    team_logo_upload = st.file_uploader(
+                        "Team logo (optional)",
+                        type=["png", "jpg", "jpeg", "webp"],
+                        max_upload_size=15,
+                        key="new_team_logo_upload"
                     )
-                    if discord_success:
-                        st.success("Security work saved and Miyo posted the report to Discord.")
-                    else:
-                        st.warning(f"Security work saved, but Discord post failed: {discord_msg}")
-                else:
-                    st.success("Security work saved.")
+                    submitted = st.form_submit_button("Create Team")
+                    if submitted:
+                        try:
+                            team_logo = uploaded_image_to_data_uri(team_logo_upload)
+                        except ValueError as err:
+                            st.error(str(err))
+                        else:
+                            tier_choice = starting_league
+                            npc_mechs = []
+                            for line in (npc_mechs_text or "").splitlines():
+                                if not line.strip():
+                                    continue
+                                parts = line.split(":", 1)
+                                name = parts[0].strip()
+                                mech_type = parts[1].strip() if len(parts) > 1 else ""
+                                npc_mechs.append({"name": name, "mech": mech_type})
+                            ok = add_team(
+                                team_name, tier_choice, players_inputs, mech_inputs, init_points,
+                                player_callsigns, npc_mechs=npc_mechs,
+                                player_mech_names=mech_name_inputs
+                            )
+                            if ok:
+                                created_team = get_team_by_name(team_name.strip())
+                                if created_team and team_logo:
+                                    created_team["avatar_url"] = team_logo
+                                    save_teams_to_disk(st.session_state.teams)
+                                st.success(f"Team '{team_name}' created and placed in tier: {tier_choice}.")
+                                st.rerun()
 
-                st.rerun()
+            st.markdown("---")
+            if st.session_state.teams:
+                st.subheader("Manage Teams")
+                cols = st.columns([2, 1, 1])
+                with cols[0]:
+                    team_names = sorted(
+                        (team["name"] for team in st.session_state.teams),
+                        key=str.casefold
+                    )
+                    stored_team = st.session_state.get("manage_team_selection", team_names[0])
+                    if stored_team not in team_names:
+                        stored_team = team_names[0]
+                    with st.popover("Find team to edit", use_container_width=True):
+                        league_filter = st.selectbox(
+                            "Filter by league",
+                            ["All leagues", *DISPLAY_RANK_ORDER],
+                            key="manage_team_league_filter"
+                        )
+                        team_search = st.text_input("Search team name", key="manage_team_search").strip().casefold()
+                        filtered_team_names = [
+                            team["name"] for team in st.session_state.teams
+                            if (league_filter == "All leagues" or team.get("tier") == league_filter)
+                            and team_search in team["name"].casefold()
+                        ]
+                        filtered_team_names.sort(key=str.casefold)
+                        if filtered_team_names:
+                            if st.session_state.get("manage_team_result") not in filtered_team_names:
+                                st.session_state["manage_team_result"] = (
+                                    stored_team if stored_team in filtered_team_names else filtered_team_names[0]
+                                )
+                            team_select = st.selectbox(
+                                "Matching teams",
+                                filtered_team_names,
+                                key="manage_team_result"
+                            )
+                            st.session_state["manage_team_selection"] = team_select
+                        else:
+                            st.info("No teams match the current search and league filter.")
+                            team_select = stored_team
+                    team_select = st.session_state.get("manage_team_selection", team_select)
+                with cols[1]:
+                    pts_delta = st.number_input("Add / Remove Points", value=0, step=1, key="points_delta")
+                with cols[2]:
+                    apply_pts = st.button("Apply Points", key="apply_points")
 
-    st.markdown("---")
-    st.subheader("Security Work History")
-    entries = sorted(st.session_state.security_work, key=lambda x: x.get("date", ""), reverse=True)
-    if entries:
-        history_df = pd.DataFrame([{
-            "Date": datetime.fromisoformat(e["date"]).strftime("%Y-%m-%d %H:%M") if e.get("date") else "",
-            "Mission": e.get("mission", ""),
-            "Teams": ", ".join(e.get("teams", [])),
-            "Pilots": ", ".join(e.get("pilots", [])),
-            "Team Pts/Unit": e.get("team_points", 0),
-            "Pilot Pts/Unit": e.get("pilot_points", 0)
-        } for e in entries])
-        st.dataframe(history_df, use_container_width=True, hide_index=True)
+                if team_select:
+                    selected = get_team_by_name(team_select)
+                    if selected:
+                        st.markdown(f"**{selected['name']}** — Tier: {selected['tier']} — Points: {selected['points']}")
+                        roster_display = ", ".join([
+                            f"{name} ({get_player_mech_name(selected, name) or 'Unnamed mech'} · {get_player_mech(selected, name)})"
+                            for name in selected["players"]
+                        ])
+                        st.write(f"Players ({len(selected['players'])}/6): {roster_display}")
+                        st.write(f"Wins: {selected['wins']}  Losses: {selected['losses']}")
 
-        with st.expander("View Full Security Work Notes", expanded=False):
-            for e in entries:
-                st.markdown(f"**{e.get('mission', 'Untitled Mission')}** - {e.get('date', '')[:19]}")
-                st.write(f"Description: {e.get('description', '')}")
-                st.write(f"Work: {e.get('work', '')}")
-                st.write(f"Teams: {', '.join(e.get('teams', [])) if e.get('teams') else 'None'}")
-                st.write(f"Pilots: {', '.join(e.get('pilots', [])) if e.get('pilots') else 'None'}")
+                        st.markdown("---")
+                        st.subheader("Edit Team")
+                        st.caption("League changes are locked and occur only through end-of-season promotion matches.")
+
+                        with st.form(f"edit_team_form_{selected['id']}"):
+                            st.caption("Press Enter while editing to save team changes.")
+                            edit_name = st.text_input("Team Name", selected["name"], key=f"edit_team_name_{selected['id']}")
+                            edit_points = st.number_input("Team Points", value=selected["points"], step=1, key=f"edit_team_points_{selected['id']}")
+                            player_cols = st.columns([2, 1, 1, 1])
+                            edited_players = []
+                            edited_mechs = {}
+                            edited_mech_names = {}
+                            edited_callsigns = {}
+                            for i in range(6):
+                                current_player = selected["players"][i] if i < len(selected["players"]) else ""
+                                current_mech = get_player_mech(selected, current_player) or MECHS[0]
+                                current_mech_name = get_player_mech_name(selected, current_player) if current_player else ""
+                                current_callsign = selected.get("player_callsigns", {}).get(current_player, "") if current_player else ""
+                                with player_cols[0]:
+                                    player_name = st.text_input(f"Player {i+1}", value=current_player, key=f"edit_player_name_{selected['id']}_{i}")
+                                with player_cols[1]:
+                                    player_callsign = st.text_input(f"Call Sign {i+1}", value=current_callsign, key=f"edit_player_call_sign_{selected['id']}_{i}")
+                                with player_cols[2]:
+                                    player_mech = st.selectbox(f"Mech {i+1}", MECHS, index=MECHS.index(current_mech) if current_mech in MECHS else 0, key=f"edit_player_mech_{selected['id']}_{i}")
+                                with player_cols[3]:
+                                    player_mech_name = st.text_input(
+                                        f"Mech Name {i+1}",
+                                        value=current_mech_name,
+                                        key=f"edit_player_mech_name_{selected['id']}_{i}"
+                                    )
+                                if player_name.strip():
+                                    edited_players.append(player_name.strip())
+                                    edited_mechs[player_name.strip()] = player_mech
+                                    edited_mech_names[player_name.strip()] = player_mech_name.strip()
+                                    edited_callsigns[player_name.strip()] = player_callsign.strip()
+
+                            existing_npc_lines = []
+                            for npc in selected.get("npc_mechs", []):
+                                if isinstance(npc, dict):
+                                    existing_npc_lines.append(f"{npc.get('name','')}: {npc.get('mech','')}")
+                                else:
+                                    existing_npc_lines.append(str(npc))
+                            npc_mechs_text = st.text_area("NPC Mechs (one per line: Name:Type)", value="\n".join(existing_npc_lines), key=f"edit_npc_mechs_{selected['id']}")
+
+                            save_team_changes = st.form_submit_button("Save Team Changes")
+
+                        if save_team_changes:
+                            if not edit_name.strip():
+                                st.error("Team name cannot be empty.")
+                            elif any(t["name"].lower() == edit_name.strip().lower() and t["id"] != selected["id"] for t in st.session_state.teams):
+                                st.error("Another team already uses that name.")
+                            else:
+                                npc_mechs_list = []
+                                for line in (npc_mechs_text or "").splitlines():
+                                    if not line.strip():
+                                        continue
+                                    parts = line.split(":", 1)
+                                    n = parts[0].strip()
+                                    m = parts[1].strip() if len(parts) > 1 else ""
+                                    npc_mechs_list.append({"name": n, "mech": m})
+                                update_team(
+                                    selected["id"],
+                                    name=edit_name.strip(),
+                                    points=edit_points,
+                                    players=edited_players,
+                                    player_mechs=edited_mechs,
+                                    player_mech_names=edited_mech_names,
+                                    player_callsigns=edited_callsigns,
+                                    npc_mechs=npc_mechs_list
+                                )
+                                st.success("Team updated successfully.")
+                                st.rerun()
+
+                        st.markdown("---")
+                        st.subheader("Team Picture")
+                        selected_team_avatar = get_avatar_url_for_team(selected)
+                        st.image(selected_team_avatar, width=120)
+                        new_team_avatar = st.file_uploader(
+                            "Upload a replacement team logo",
+                            type=["png", "jpg", "jpeg", "webp"],
+                            max_upload_size=15,
+                            key=f"team_avatar_{selected['id']}"
+                        )
+                        if st.button("Save Team Picture", key=f"save_team_avatar_{selected['id']}"):
+                            try:
+                                team_avatar_uri = uploaded_image_to_data_uri(new_team_avatar)
+                            except ValueError as err:
+                                st.error(str(err))
+                            else:
+                                if not team_avatar_uri:
+                                    st.warning("Choose an image to upload first.")
+                                else:
+                                    selected["avatar_url"] = team_avatar_uri
+                                    if save_teams_to_disk(st.session_state.teams):
+                                        st.success("Team picture updated.")
+                                        st.rerun()
+
+                        st.markdown("---")
+                        st.subheader("Player Avatars")
+                        for player in selected["players"]:
+                            mech_choice = get_player_mech(selected, player) or MECHS[0]
+                            mech_name = get_player_mech_name(selected, player)
+                            player_avatar = get_avatar_url_for_player(player)
+                            mech_label = f"{mech_name} · {mech_choice}" if mech_name else mech_choice
+                            st.write(f"**{player}** — {mech_label}")
+                            st.image(player_avatar, width=90)
+                            new_player_avatar = st.file_uploader(
+                                "Upload a player portrait",
+                                type=["png", "jpg", "jpeg", "webp"],
+                                max_upload_size=15,
+                                key=f"player_avatar_{player}_{selected['id']}"
+                            )
+                            new_player_mech = st.selectbox("Select Mech", MECHS, index=MECHS.index(mech_choice) if mech_choice in MECHS else 0, key=f"player_mech_select_{player}_{selected['id']}")
+                            if st.button(f"Save {player} Settings", key=f"save_player_settings_{player}_{selected['id']}"):
+                                try:
+                                    player_avatar_uri = uploaded_image_to_data_uri(new_player_avatar)
+                                except ValueError as err:
+                                    st.error(str(err))
+                                else:
+                                    if player_avatar_uri:
+                                        st.session_state.player_images[player] = player_avatar_uri
+                                    selected.setdefault("player_mechs", {})[player] = new_player_mech
+                                    save_player_images_to_disk(st.session_state.player_images)
+                                    save_teams_to_disk(st.session_state.teams)
+                                    st.success(f"{player} picture and mech updated.")
+                                    st.rerun()
+
+                        col1, col2, col3 = st.columns(3)
+                        with col1:
+                            add_pts = st.button("+ Points", key=f"add_{selected['id']}")
+                        with col2:
+                            sub_pts = st.button("- Points", key=f"sub_{selected['id']}")
+                        with col3:
+                            remove_team = st.button("Delete Team", key=f"del_{selected['id']}")
+
+                        if apply_pts and pts_delta != 0:
+                            update_team_points(selected["id"], pts_delta)
+                            st.rerun()
+
+                        if add_pts:
+                            delta = st.number_input("Points to add", value=1, min_value=1, step=1, key=f"add_val_{selected['id']}")
+                            update_team_points(selected["id"], delta)
+                            st.rerun()
+
+                        if sub_pts:
+                            delta = st.number_input("Points to remove", value=1, min_value=1, step=1, key=f"sub_val_{selected['id']}")
+                            update_team_points(selected["id"], -delta)
+                            st.rerun()
+
+                        if remove_team:
+                            delete_team(selected["id"])
+                            st.success(f"Team {selected['name']} deleted.")
+                            st.rerun()
+
                 st.markdown("---")
-    else:
-        st.info("No security work has been logged yet.")
+                st.subheader("Transfer Pilots")
+                team_names = [t["name"] for t in st.session_state.teams]
+                source_team_name = st.selectbox("Source Team", team_names, key="source_team")
+                source_team = get_team_by_name(source_team_name)
+                transfer_success = False
+
+                if source_team:
+                    target_names = [name for name in team_names if name != source_team_name]
+                    if target_names:
+                        pilot_to_move = st.selectbox("Pilot to move", source_team["players"], key="pilot_to_move")
+                        target_team_name = st.selectbox("Destination Team", target_names, key="target_team")
+                        if st.button("Move Pilot", key="move_pilot"):
+                            if move_pilot(pilot_to_move, source_team_name, target_team_name):
+                                st.success(f"Moved {pilot_to_move} from {source_team_name} to {target_team_name}.")
+                                st.rerun()
+                            else:
+                                st.error("Unable to move pilot. Ensure the destination team has fewer than 6 pilots.")
+                    else:
+                        st.info("Add a second team to enable pilot transfers.")
+
+                st.markdown("---")
+                st.subheader("Team Cleanup")
+                st.caption("Bulk remove teams permanently without editing JSON files.")
+                team_cleanup_ids = []
+                team_cleanup_labels = [f"{t['name']} ({t.get('id', '')})" for t in st.session_state.teams]
+                selected_cleanup_labels = st.multiselect(
+                    "Select teams to permanently delete",
+                    team_cleanup_labels,
+                    key="team_cleanup_selection",
+                )
+                for label in selected_cleanup_labels:
+                    if "(" in label and label.endswith(")"):
+                        team_cleanup_ids.append(label.rsplit("(", 1)[-1].rstrip(")").strip())
+                if st.button("Delete Selected Teams Permanently", key="team_cleanup_delete_btn"):
+                    if not team_cleanup_ids:
+                        st.warning("Select at least one team to delete.")
+                    else:
+                        deleted = load_deleted_teams_from_disk()
+                        id_set = set(team_cleanup_ids)
+                        removed = 0
+                        remaining = []
+                        for team in st.session_state.teams:
+                            team_id = str(team.get("id", "")).strip()
+                            if team_id in id_set:
+                                removed += 1
+                                team_name = str(team.get("name", "")).strip().lower()
+                                if team_name and team_name not in deleted.get("names", []):
+                                    deleted.setdefault("names", []).append(team_name)
+                                if team_id and team_id not in deleted.get("ids", []):
+                                    deleted.setdefault("ids", []).append(team_id)
+                            else:
+                                remaining.append(team)
+
+                        if removed > 0:
+                            save_deleted_teams_to_disk(deleted)
+                            st.session_state.teams = remaining
+                            save_teams_to_disk(st.session_state.teams)
+                            st.success(f"Deleted {removed} team(s) permanently.")
+                            st.rerun()
+                        else:
+                            st.info("No teams were deleted.")
+
+                st.markdown("---")
+                st.subheader("Download / Upload JSONs")
+                backup_col1, backup_col2 = st.columns(2)
+                with backup_col1:
+                    st.caption("Export and restore player roster data (teams and player images).")
+                    players_backup_payload = {
+                        "exported_at": datetime.now().isoformat(),
+                        "teams": st.session_state.teams,
+                        "player_images": st.session_state.player_images,
+                    }
+                    st.download_button(
+                        "Download Players Backup (JSON)",
+                        data=json.dumps(players_backup_payload, ensure_ascii=False, indent=2),
+                        file_name=f"players_backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json",
+                        mime="application/json",
+                        key="download_players_backup",
+                    )
+                    players_backup_upload = st.file_uploader(
+                        "Upload Players Backup JSON",
+                        type=["json"],
+                        key="upload_players_backup",
+                    )
+                    if st.button("Restore Players Backup", key="restore_players_backup"):
+                        if not players_backup_upload:
+                            st.error("Choose a players backup JSON file first.")
+                        else:
+                            payload, parse_error = parse_uploaded_json_file(players_backup_upload)
+                            if parse_error:
+                                st.error(f"Could not read that players backup file as valid JSON. {parse_error}")
+                            else:
+                                restored, restore_msg = restore_players_backup(payload)
+                                if restored:
+                                    st.success(restore_msg)
+                                    st.rerun()
+                                else:
+                                    st.error(restore_msg)
+
+                with backup_col2:
+                    st.caption("Export and restore match history data.")
+                    matches_backup_payload = {
+                        "exported_at": datetime.now().isoformat(),
+                        "matches": st.session_state.matches,
+                    }
+                    st.download_button(
+                        "Download Matches Backup (JSON)",
+                        data=json.dumps(matches_backup_payload, ensure_ascii=False, indent=2),
+                        file_name=f"matches_backup_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json",
+                        mime="application/json",
+                        key="download_matches_backup",
+                    )
+                    matches_backup_upload = st.file_uploader(
+                        "Upload Matches Backup JSON",
+                        type=["json"],
+                        key="upload_matches_backup",
+                    )
+                    if st.button("Restore Matches Backup", key="restore_matches_backup"):
+                        if not matches_backup_upload:
+                            st.error("Choose a matches backup JSON file first.")
+                        else:
+                            payload, parse_error = parse_uploaded_json_file(matches_backup_upload)
+                            if parse_error:
+                                st.error(f"Could not read that matches backup file as valid JSON. {parse_error}")
+                            else:
+                                restored, restore_msg = restore_matches_backup(payload)
+                                if restored:
+                                    st.success(restore_msg)
+                                    st.rerun()
+                                else:
+                                    st.error(restore_msg)
+
+                st.markdown("---")
+                st.subheader("Import Lancer / Obsidian")
+                uploaded_files = st.file_uploader(
+                    "Upload team/pilot JSON or Obsidian markdown files",
+                    type=["json", "md", "markdown", "txt"],
+                    accept_multiple_files=True,
+                    key="import_files",
+                )
+                if uploaded_files:
+                    st.caption("Files are staged. Click import once to add them.")
+                    if st.button("Import Uploaded Team Files", key="import_uploaded_team_files"):
+                        imported_teams = import_teams_from_files(uploaded_files)
+                        if imported_teams:
+                            existing_names = [t["name"] for t in st.session_state.teams]
+                            deleted_name_set = get_deleted_team_name_set()
+                            added = 0
+                            skipped_deleted = 0
+                            for imported_team in imported_teams:
+                                imported_name = str(imported_team.get("name", "")).strip().lower()
+                                if imported_name and imported_name in deleted_name_set:
+                                    skipped_deleted += 1
+                                    continue
+                                padded_groups = pad_or_split_team(imported_team)
+                                for group in padded_groups:
+                                    group_name_base = str(group.get("name", "")).strip().lower()
+                                    if group_name_base and group_name_base in deleted_name_set:
+                                        skipped_deleted += 1
+                                        continue
+                                    group_name = normalize_import_team_name(group["name"], existing_names)
+                                    existing_names.append(group_name)
+                                    team = {
+                                        "id": generate_team_id(st.session_state.teams),
+                                        "name": group_name,
+                                        "tier": get_rank(group.get("points", 0) or 0),
+                                        "points": int(group.get("points", 0) or 0),
+                                        "wins": 0,
+                                        "losses": 0,
+                                        "created": datetime.now().isoformat(),
+                                        "players": group["players"],
+                                        "player_mechs": group.get("player_mechs", {}),
+                                        "player_mech_names": group.get("player_mech_names", {}),
+                                        "avatar_url": "",
+                                    }
+                                    st.session_state.teams.append(team)
+                                    added += 1
+                            save_teams_to_disk(st.session_state.teams)
+                            if skipped_deleted:
+                                st.warning(f"Skipped {skipped_deleted} deleted team(s) from import.")
+                            st.success(f"Imported {added} team(s) from uploaded files.")
+                        else:
+                            st.warning("No valid teams found in the uploaded files.")
+
+                st.markdown("---")
+                st.subheader("Pilot Stats")
+                all_pilots = sorted([player for t in st.session_state.teams for player in t["players"]])
+                if all_pilots:
+                    selected_pilot = st.selectbox("Select Pilot", all_pilots, key="selected_pilot")
+                    pilot_team = next((t for t in st.session_state.teams if selected_pilot in t["players"]), None)
+                    profile = generate_player_profile(
+                        selected_pilot,
+                        team=pilot_team["name"] if pilot_team else None,
+                        points=pilot_team["points"] if pilot_team else 0,
+                        mech=get_player_mech(pilot_team, selected_pilot) if pilot_team else None
+                    )
+                    if profile:
+                        pilot_avatar = get_avatar_url_for_player(selected_pilot)
+                        with st.expander("Pilot Picture", expanded=True):
+                            st.image(pilot_avatar, width=140)
+                            new_avatar = st.file_uploader(
+                                "Upload player portrait",
+                                type=["png", "jpg", "jpeg", "webp"],
+                                max_upload_size=15,
+                                key=f"profile_player_avatar_{selected_pilot}"
+                            )
+                            if st.button("Save Pilot Picture", key=f"save_profile_player_avatar_{selected_pilot}"):
+                                try:
+                                    avatar_uri = uploaded_image_to_data_uri(new_avatar)
+                                except ValueError as err:
+                                    st.error(str(err))
+                                else:
+                                    if not avatar_uri:
+                                        st.warning("Choose an image to upload first.")
+                                    else:
+                                        st.session_state.player_images[selected_pilot] = avatar_uri
+                                        if save_player_images_to_disk(st.session_state.player_images):
+                                            st.success(f"{selected_pilot} picture updated.")
+                                            st.rerun()
+
+                        pcol1, pcol2, pcol3, pcol4 = st.columns(4)
+                        with pcol1:
+                            st.metric("Rating", profile["Rating"])
+                        with pcol2:
+                            st.metric("Rank", f"{RANKS[profile['Rank']]['icon']} {profile['Rank']}")
+                        with pcol3:
+                            st.metric("Wins", profile["Wins"])
+                        with pcol4:
+                            st.metric("Losses", profile["Losses"])
+
+                        st.write(f"**Team:** {profile['Team']}")
+                        st.write(f"**Main Mech:** {profile['Main Mech']}")
+                        if pilot_team:
+                            mech_name = get_player_mech_name(pilot_team, selected_pilot)
+                            st.write(f"**Mech Name:** {mech_name or 'Not assigned'}")
+                        st.write(f"**Win Rate:** {profile['Winrate']}")
+                        st.write(f"**Last Played:** {profile['Last Played']}")
+
+                        st.markdown("---")
+                        st.subheader("Recent Team Matches")
+                        history = get_team_matches(pilot_team["name"]) if pilot_team else []
+                        history_df = build_match_history_df(history)
+                        if not history_df.empty:
+                            st.dataframe(history_df, use_container_width=True, hide_index=True)
+                        else:
+                            st.info("No recorded matches exist for this pilot's team yet.")
+                else:
+                    st.info("No pilots have been assigned to teams yet.")
+            else:
+                st.info("No teams to manage yet. Create one using the form above.")
+
+if is_admin and tab_pilot_stats and tab_pilot_stats.open:
+    with tab_pilot_stats:
+        st.header("Pilot Stats")
+        pilot_accounts = account_pilot_options(accounts)
+        if not pilot_accounts:
+            st.info("No pilot accounts are configured.")
+        else:
+            pilot_accounts_by_username = {
+                username: account for username, account in pilot_accounts
+            }
+            selected_username = st.selectbox(
+                "Select a pilot",
+                list(pilot_accounts_by_username),
+                format_func=lambda username: (
+                    f"{pilot_accounts_by_username[username].get('pilot') or username} · {username}"
+                ),
+                key="admin_pilot_stats_selection"
+            )
+            selected_account = dict(pilot_accounts_by_username[selected_username])
+            selected_account.setdefault("pilot", selected_username)
+            selected_account.setdefault("roster_name", selected_account.get("pilot", selected_username))
+            selected_account["username"] = selected_username
+            render_pilot_profile(selected_account)
+
+if is_admin and tab6.open:
+    if is_admin:
+        with tab6:
+            st.header("Map Creator & Library")
+            maps = st.session_state.maps if "maps" in st.session_state else []
+            map_names = [m["name"] for m in maps]
+            col1, col2 = st.columns([1, 2])
+            with col1:
+                st.subheader("Create / Import Maps")
+                with st.form("create_map_form"):
+                    map_name = st.text_input("Map Name", key="new_map_name")
+                    map_description = st.text_area("Description", key="new_map_description", height=120)
+                    objective_1 = st.text_input("Mission Objective 1", key="new_map_obj_1")
+                    objective_2 = st.text_input("Mission Objective 2", key="new_map_obj_2")
+                    objective_3 = st.text_input("Mission Objective 3", key="new_map_obj_3")
+                    map_image_upload = st.file_uploader(
+                        "Map image (optional)",
+                        type=["png", "jpg", "jpeg", "webp"],
+                        max_upload_size=15,
+                        key="new_map_image_upload"
+                    )
+                    deployment_image_upload = st.file_uploader(
+                        "Deployment plan image (optional)",
+                        type=["png", "jpg", "jpeg", "webp"],
+                        max_upload_size=15,
+                        key="new_map_deployment_upload"
+                    )
+                    special_reaction = st.text_input("Special Reaction", key="new_map_special_reaction")
+                    environment = st.text_input("Environment", key="new_map_environment")
+                    create_map = st.form_submit_button("Create Map")
+                    if create_map:
+                        objectives = [objective_1, objective_2, objective_3]
+                        try:
+                            map_image_uri = uploaded_image_to_data_uri(map_image_upload) or ""
+                            deployment_image_uri = uploaded_image_to_data_uri(deployment_image_upload) or ""
+                        except ValueError as err:
+                            st.error(str(err))
+                        else:
+                            success = add_map(
+                                map_name, map_description, objectives, map_image_uri,
+                                deployment_image_uri, special_reaction, environment
+                            )
+                            if success:
+                                st.success(f"Map '{map_name}' saved.")
+                                st.rerun()
+                            else:
+                                st.error("Map name is required and must be unique.")
+
+                st.markdown("---")
+                st.subheader("Import Map JSON")
+                uploaded_map_files = st.file_uploader(
+                    "Upload Comp Com or map JSON files",
+                    type=["json"],
+                    accept_multiple_files=True,
+                    key="import_map_files"
+                )
+                if uploaded_map_files:
+                    imported_maps = import_maps_from_files(uploaded_map_files)
+                    imported_count = 0
+                    for imported_map in imported_maps:
+                        if imported_map["name"] and not any(m["name"].lower() == imported_map["name"].lower() for m in st.session_state.maps):
+                            st.session_state.maps.append({
+                                "id": f"map_{len(st.session_state.maps) + 1}",
+                                **imported_map
+                            })
+                            imported_count += 1
+                    if imported_count > 0:
+                        save_maps_to_disk(st.session_state.maps)
+                        st.success(f"Imported {imported_count} map(s) from JSON.")
+                        st.experimental_rerun()
+                    else:
+                        st.warning("No valid new maps were found in uploaded files.")
+
+            with col2:
+                st.subheader("Map Library")
+                if maps:
+                    selected_map_name = st.selectbox("Select Map", ["New Map"] + map_names, key="selected_map_name")
+                    if selected_map_name and selected_map_name != "New Map":
+                        selected_map = get_map_by_name(selected_map_name)
+                        if selected_map:
+                            st.markdown(f"### {selected_map['name']}")
+                            if selected_map.get("image_url"):
+                                st.image(selected_map["image_url"], caption="Map Image", use_column_width=True)
+                            if selected_map.get("deployment_image_url"):
+                                st.image(selected_map["deployment_image_url"], caption="Deployment Plan", use_column_width=True)
+                            st.markdown("**Description**")
+                            st.write(selected_map.get("description", "No description provided."))
+                            st.markdown("**Mission Objectives**")
+                            if selected_map.get("objectives"):
+                                for idx, objective in enumerate(selected_map["objectives"], 1):
+                                    st.write(f"{idx}. {objective}")
+                            else:
+                                st.write("No objectives set.")
+                            st.markdown("**Special Reaction**")
+                            st.write(selected_map.get("special_reaction", "None"))
+                            st.markdown("**Environment**")
+                            st.write(selected_map.get("environment", "Unknown"))
+                            with st.form(f"edit_map_form_{selected_map['id']}"):
+                                edited_map_name = st.text_input(
+                                    "Map name",
+                                    value=selected_map.get("name", ""),
+                                    key=f"edit_map_name_{selected_map['id']}"
+                                )
+                                edited_map_description = st.text_area(
+                                    "Description",
+                                    value=selected_map.get("description", ""),
+                                    key=f"edit_map_description_{selected_map['id']}"
+                                )
+                                edited_map_objectives = st.text_area(
+                                    "Mission objectives (one per line)",
+                                    value="\n".join(selected_map.get("objectives", [])),
+                                    key=f"edit_map_objectives_{selected_map['id']}"
+                                )
+                                edited_map_special_reaction = st.text_input(
+                                    "Special reaction",
+                                    value=selected_map.get("special_reaction", ""),
+                                    key=f"edit_map_special_reaction_{selected_map['id']}"
+                                )
+                                edited_map_environment = st.text_input(
+                                    "Environment",
+                                    value=selected_map.get("environment", ""),
+                                    key=f"edit_map_environment_{selected_map['id']}"
+                                )
+                                replacement_map_image = st.file_uploader(
+                                    "Replace map image (optional)",
+                                    type=["png", "jpg", "jpeg", "webp"],
+                                    max_upload_size=15,
+                                    key=f"replace_map_image_{selected_map['id']}"
+                                )
+                                replacement_deployment_image = st.file_uploader(
+                                    "Replace deployment image (optional)",
+                                    type=["png", "jpg", "jpeg", "webp"],
+                                    max_upload_size=15,
+                                    key=f"replace_deployment_image_{selected_map['id']}"
+                                )
+                                save_map_changes = st.form_submit_button("Save Map Details")
+                            if save_map_changes:
+                                if not edited_map_name.strip():
+                                    st.error("Map name cannot be blank.")
+                                elif any(
+                                    other_map.get("id") != selected_map["id"]
+                                    and other_map.get("name", "").casefold() == edited_map_name.strip().casefold()
+                                    for other_map in st.session_state.maps
+                                ):
+                                    st.error("Another map already uses that name.")
+                                else:
+                                    try:
+                                        replacement_map_uri = uploaded_image_to_data_uri(replacement_map_image)
+                                        replacement_deployment_uri = uploaded_image_to_data_uri(replacement_deployment_image)
+                                    except ValueError as err:
+                                        st.error(str(err))
+                                    else:
+                                        if update_map(
+                                            selected_map["id"],
+                                            name=edited_map_name,
+                                            description=edited_map_description,
+                                            objectives=edited_map_objectives.splitlines(),
+                                            image_url=replacement_map_uri,
+                                            deployment_image_url=replacement_deployment_uri,
+                                            special_reaction=edited_map_special_reaction,
+                                            environment=edited_map_environment
+                                        ):
+                                            st.success("Map details updated.")
+                                            st.rerun()
+                            if st.button("Delete Map", key=f"delete_map_{selected_map['id']}"):
+                                if delete_map(selected_map["id"]):
+                                    st.success("Map deleted.")
+                                    st.experimental_rerun()
+                                else:
+                                    st.error("Unable to delete map.")
+                else:
+                    st.info("No maps created yet. Use the form on the left to add one.")
+
+if is_admin and tab7.open:
+    if is_admin:
+        with tab7:
+            st.header("Security Work")
+            teams = st.session_state.teams if "teams" in st.session_state else DEFAULT_TEAMS
+            team_names = [team["name"] for team in teams]
+            pilot_names = [pilot["Username"] for pilot in get_all_pilots()]
+
+            with st.expander("Miyo Security Work Settings", expanded=True):
+                security_work_webhook = st.text_input(
+                    "Security Work Channel Webhook URL",
+                    value=st.session_state.get("security_work_webhook", st.session_state.get("match_results_webhook", DEFAULT_MATCH_RESULTS_WEBHOOK)),
+                    placeholder="Webhook created in Discord #security-work channel",
+                    key="security_work_webhook"
+                )
+                security_work_avatar = st.text_input(
+                    "Miyo Avatar URL (optional)",
+                    value=st.session_state.get("security_work_avatar", st.session_state.get("match_results_avatar", "")),
+                    key="security_work_avatar"
+                )
+
+            st.subheader("Log Security Mission")
+            season_credit_team = next(
+                (team for team in teams if team.get("name", "").casefold() == "suvara six"),
+                None
+            )
+            season_credit_options = ["None"]
+            if season_credit_team:
+                season_credit_options.append(season_credit_team["name"])
+            if st.session_state.pop("reset_security_capacity_inputs", False):
+                st.session_state["security_season_credit_target"] = "None"
+                st.session_state["security_matches_removed"] = 0
+                st.session_state["security_sprints_removed"] = 0
+                st.session_state["security_legs_removed"] = 0
+            with st.form("security_work_form"):
+                mission_name = st.text_input("Mission Name", key="security_mission_name")
+                mission_description = st.text_area("Mission Description", key="security_mission_description", height=120)
+                work_details = st.text_area("Work Completed", key="security_work_details", height=120)
+                involved_teams = st.multiselect("Teams Involved", team_names, key="security_involved_teams")
+                involved_pilots = st.multiselect("Pilots Involved", pilot_names, key="security_involved_pilots")
+
+                pcol1, pcol2 = st.columns(2)
+                with pcol1:
+                    team_points = st.number_input("League Points Per Team", value=0, step=1, key="security_team_points")
+                with pcol2:
+                    pilot_points = st.number_input("League Points Per Pilot", value=0, step=1, key="security_pilot_points")
+
+                st.markdown("**Season capacity adjustment**")
+                st.caption("Removing season capacity awards 10 points per match-equivalent to Suvara Six.")
+                season_credit_target = st.selectbox(
+                    "Team receiving season credit",
+                    season_credit_options,
+                    key="security_season_credit_target"
+                )
+                capacity_cols = st.columns(3)
+                season_matches_removed = capacity_cols[0].number_input(
+                    "Matches removed",
+                    min_value=0,
+                    max_value=MATCHES_PER_SEASON,
+                    value=0,
+                    step=1,
+                    key="security_matches_removed"
+                )
+                season_sprints_removed = capacity_cols[1].number_input(
+                    "Sprints removed",
+                    min_value=0,
+                    max_value=SEASON_LEGS * SPRINTS_PER_LEG,
+                    value=0,
+                    step=1,
+                    key="security_sprints_removed"
+                )
+                season_legs_removed = capacity_cols[2].number_input(
+                    "Legs removed",
+                    min_value=0,
+                    max_value=SEASON_LEGS,
+                    value=0,
+                    step=1,
+                    key="security_legs_removed"
+                )
+
+                submit_security = st.form_submit_button("Submit Mission To Security Work History")
+                if submit_security:
+                    if not mission_name.strip():
+                        st.error("Mission name is required.")
+                    elif not mission_description.strip() and not work_details.strip():
+                        st.error("Please provide a mission description or work details.")
+                    else:
+                        matches_removed = int(season_matches_removed)
+                        sprints_removed = int(season_sprints_removed)
+                        legs_removed = int(season_legs_removed)
+                        has_capacity_adjustment = any((matches_removed, sprints_removed, legs_removed))
+                        if has_capacity_adjustment and season_credit_target == "None":
+                            st.error("Choose Suvara Six as the season-credit team to remove season capacity.")
+                        else:
+                            working_teams = copy.deepcopy(st.session_state.teams)
+                            working_season_state = copy.deepcopy(
+                                ensure_season_state(working_teams)
+                            )
+                            season_adjustment = None
+                            adjustment_error = None
+
+                            if has_capacity_adjustment:
+                                adjustment_team = next(
+                                    (team for team in working_teams if team["name"] == season_credit_target),
+                                    None
+                                )
+                                if not adjustment_team:
+                                    adjustment_error = "The selected season-credit team is no longer available."
+                                else:
+                                    applied, result = consume_season_capacity(
+                                        working_season_state,
+                                        adjustment_team,
+                                        matches_removed,
+                                        sprints_removed,
+                                        legs_removed
+                                    )
+                                    if applied:
+                                        season_adjustment = result
+                                        adjustment_team["points"] = (
+                                            int(adjustment_team.get("points", 0))
+                                            + result["points_awarded"]
+                                        )
+                                    else:
+                                        adjustment_error = result
+
+                            if adjustment_error:
+                                st.error(adjustment_error)
+                            else:
+                                team_updates = []
+                                pilot_updates = []
+                                entry_teams = list(involved_teams)
+
+                                if int(team_points) != 0:
+                                    for team_name in involved_teams:
+                                        team = next(
+                                            (item for item in working_teams if item["name"] == team_name),
+                                            None
+                                        )
+                                        if team:
+                                            team["points"] = int(team.get("points", 0)) + int(team_points)
+                                            team_updates.append({
+                                                "team": team_name,
+                                                "points": int(team_points),
+                                                "new_points": int(team.get("points", 0))
+                                            })
+
+                                if int(pilot_points) != 0:
+                                    for pilot_name in involved_pilots:
+                                        pilot_team = next(
+                                            (
+                                                team for team in working_teams
+                                                if pilot_name in team.get("players", [])
+                                            ),
+                                            None
+                                        )
+                                        if pilot_team:
+                                            pilot_team["points"] = (
+                                                int(pilot_team.get("points", 0)) + int(pilot_points)
+                                            )
+                                            pilot_updates.append({
+                                                "pilot": pilot_name,
+                                                "team": pilot_team["name"],
+                                                "points": int(pilot_points),
+                                                "new_points": int(pilot_team.get("points", 0))
+                                            })
+
+                                if season_adjustment:
+                                    adjustment_team_name = season_credit_target
+                                    if adjustment_team_name not in entry_teams:
+                                        entry_teams.append(adjustment_team_name)
+                                    adjustment_team = next(
+                                        team for team in working_teams
+                                        if team["name"] == adjustment_team_name
+                                    )
+                                    team_updates.append({
+                                        "team": adjustment_team_name,
+                                        "points": season_adjustment["points_awarded"],
+                                        "new_points": int(adjustment_team.get("points", 0)),
+                                        "source": "season_capacity"
+                                    })
+
+                                teams_saved = True
+                                if team_updates or pilot_updates:
+                                    teams_saved = save_teams_to_disk(working_teams)
+                                season_saved = True
+                                if season_adjustment:
+                                    season_saved = save_season_state(working_season_state)
+
+                                st.session_state.teams = working_teams
+                                st.session_state.season_state = working_season_state
+                                security_entry = {
+                                    "id": f"security_{len(st.session_state.security_work) + 1}",
+                                    "date": datetime.now().isoformat(),
+                                    "mission": mission_name.strip(),
+                                    "description": mission_description.strip(),
+                                    "work": work_details.strip(),
+                                    "teams": entry_teams,
+                                    "pilots": involved_pilots,
+                                    "team_points": int(team_points),
+                                    "pilot_points": int(pilot_points),
+                                    "team_updates": team_updates,
+                                    "pilot_updates": pilot_updates,
+                                    "season_adjustment": season_adjustment
+                                }
+                                st.session_state.security_work.append(security_entry)
+                                security_saved = save_security_to_disk(st.session_state.security_work)
+
+                                if not teams_saved or not season_saved or not security_saved:
+                                    st.error(
+                                        "Security work is in memory, but one or more data files could not be saved."
+                                    )
+                                else:
+                                    webhook_to_use = (
+                                        security_work_webhook
+                                        or st.session_state.get("match_results_webhook")
+                                        or DEFAULT_MATCH_RESULTS_WEBHOOK
+                                    )
+                                    if webhook_to_use:
+                                        content = format_security_work_message(security_entry)
+                                        discord_success, discord_msg = post_to_discord(
+                                            webhook_to_use,
+                                            content,
+                                            username="Miyo",
+                                            avatar_url=security_work_avatar
+                                        )
+                                        if discord_success:
+                                            st.success("Security work saved and Miyo posted the report to Discord.")
+                                        else:
+                                            st.warning(f"Security work saved, but Discord post failed: {discord_msg}")
+                                    else:
+                                        st.success("Security work saved.")
+
+                                st.session_state["reset_security_capacity_inputs"] = True
+                                st.rerun()
+
+            st.markdown("---")
+            st.subheader("Security Work History")
+            entries = sorted(st.session_state.security_work, key=lambda x: x.get("date", ""), reverse=True)
+            if entries:
+                history_df = pd.DataFrame([{
+                    "Date": datetime.fromisoformat(e["date"]).strftime("%Y-%m-%d %H:%M") if e.get("date") else "",
+                    "Mission": e.get("mission", ""),
+                    "Teams": ", ".join(e.get("teams", [])),
+                    "Pilots": ", ".join(e.get("pilots", [])),
+                    "Team Pts/Unit": e.get("team_points", 0),
+                    "Pilot Pts/Unit": e.get("pilot_points", 0),
+                    "Season Capacity": (
+                        f"{e['season_adjustment']['matches_removed']} matches · "
+                        f"{e['season_adjustment']['sprints_removed']} sprints · "
+                        f"{e['season_adjustment']['legs_removed']} legs"
+                        if e.get("season_adjustment") else ""
+                    ),
+                    "Capacity Points": (e.get("season_adjustment") or {}).get("points_awarded", 0)
+                } for e in entries])
+                st.dataframe(history_df, use_container_width=True, hide_index=True)
+
+                with st.expander("View Full Security Work Notes", expanded=False):
+                    for e in entries:
+                        st.markdown(f"**{e.get('mission', 'Untitled Mission')}** - {e.get('date', '')[:19]}")
+                        st.write(f"Description: {e.get('description', '')}")
+                        st.write(f"Work: {e.get('work', '')}")
+                        st.write(f"Teams: {', '.join(e.get('teams', [])) if e.get('teams') else 'None'}")
+                        st.write(f"Pilots: {', '.join(e.get('pilots', [])) if e.get('pilots') else 'None'}")
+                        if e.get("season_adjustment"):
+                            adjustment = e["season_adjustment"]
+                            st.write(
+                                f"Season capacity removed: {adjustment['matches_removed']} matches, "
+                                f"{adjustment['sprints_removed']} sprints, "
+                                f"{adjustment['legs_removed']} legs; "
+                                f"{adjustment['points_awarded']} points awarded."
+                            )
+                        st.markdown("---")
+            else:
+                st.info("No security work has been logged yet.")
+
+if is_admin and tab8.open:
+    if is_admin:
+        with tab8:
+            st.header("Management")
+            pilot_accounts = account_pilot_options(accounts)
+            pilot_usernames = [username for username, _ in pilot_accounts]
+            pilot_labels = {
+                username: f"{account.get('pilot', username)} · {username}"
+                for username, account in pilot_accounts
+            }
+
+            st.subheader("Send Sponsorship Offer")
+            if not pilot_usernames:
+                st.info("No pilot accounts are configured.")
+            else:
+                configured_brands = {
+                    str(brand.get("name", "")): brand
+                    for brand in st.session_state.brands
+                    if brand.get("name")
+                }
+                brand_choices = ["Choose a brand", *configured_brands, "Custom brand"]
+                selected_brand_name = st.selectbox(
+                    "Brand",
+                    brand_choices,
+                    key="sponsorship_brand_choice"
+                )
+                selected_brand = configured_brands.get(selected_brand_name)
+                with st.form("create_sponsorship_offer"):
+                    selected_recipients = st.multiselect(
+                        "Players",
+                        pilot_usernames,
+                        format_func=lambda username: pilot_labels[username],
+                        key="sponsorship_recipients"
+                    )
+                    if selected_brand:
+                        company = selected_brand["name"]
+                        st.caption(f"Offer from {company}")
+                    elif selected_brand_name == "Custom brand":
+                        company = st.text_input("Company", key="sponsorship_company")
+                    else:
+                        company = ""
+                        st.caption("Choose a brand or select Custom brand.")
+                    benefit = st.text_area("Benefit", key="sponsorship_benefit")
+                    sponsorship_length = st.text_input(
+                        "Length",
+                        placeholder="For example: 3 months or one season",
+                        key="sponsorship_length"
+                    )
+                    send_sponsorship = st.form_submit_button("Send Offer")
+
+                if send_sponsorship:
+                    if not selected_recipients:
+                        st.error("Select at least one player.")
+                    elif selected_brand_name == "Choose a brand":
+                        st.error("Choose a brand for this sponsorship.")
+                    elif not company.strip() or not benefit.strip() or not sponsorship_length.strip():
+                        st.error("Company, benefit, and length are all required.")
+                    else:
+                        sent_at = datetime.now().isoformat()
+                        new_offers = [
+                            {
+                                "id": f"sponsorship_{datetime.now().strftime('%Y%m%d%H%M%S%f')}_{index}",
+                                "recipient": username,
+                                "pilot": accounts[username].get("pilot", username),
+                                "company": company.strip(),
+                                "brand_id": str(selected_brand.get("id", "")) if selected_brand else "",
+                                "benefit": benefit.strip(),
+                                "length": sponsorship_length.strip(),
+                                "status": "pending",
+                                "sent_at": sent_at
+                            }
+                            for index, username in enumerate(selected_recipients)
+                        ]
+                        st.session_state.sponsorship_offers.extend(new_offers)
+                        if save_management_data(
+                            SPONSORSHIPS_FILE,
+                            st.session_state.sponsorship_offers,
+                            "sponsorship offers"
+                        ):
+                            st.success(f"Sent {len(new_offers)} sponsorship offer(s).")
+                        else:
+                            del st.session_state.sponsorship_offers[-len(new_offers):]
+
+            st.markdown("---")
+            st.subheader("Assign Arena Access")
+            if not pilot_usernames:
+                st.info("No pilot accounts are configured.")
+            elif not st.session_state.maps:
+                st.info("Create or import arenas in the Maps tab before assigning access.")
+            else:
+                selected_pilot = st.selectbox(
+                    "Player",
+                    pilot_usernames,
+                    format_func=lambda username: pilot_labels[username],
+                    key="arena_assignment_pilot"
+                )
+                selected_pilot_key = selected_pilot.casefold()
+                arenas_by_name = {
+                    arena.get("name", f"Unnamed arena {index + 1}"): arena
+                    for index, arena in enumerate(st.session_state.maps)
+                }
+                assigned_ids = set(st.session_state.arena_assignments.get(selected_pilot_key, []))
+                currently_assigned = [
+                    name for name, arena in arenas_by_name.items()
+                    if arena.get("id") in assigned_ids
+                ]
+                with st.form("save_arena_assignment"):
+                    selected_arenas = st.multiselect(
+                        "Arenas available to this player",
+                        list(arenas_by_name),
+                        default=currently_assigned,
+                        key=f"arena_assignment_{selected_pilot_key}"
+                    )
+                    save_arena_assignment = st.form_submit_button("Save Arena Access")
+
+                if save_arena_assignment:
+                    previous_assignment = st.session_state.arena_assignments.get(selected_pilot_key)
+                    st.session_state.arena_assignments[selected_pilot_key] = [
+                        arenas_by_name[name]["id"]
+                        for name in selected_arenas
+                    ]
+                    if save_management_data(
+                        ARENA_ASSIGNMENTS_FILE,
+                        st.session_state.arena_assignments,
+                        "arena assignments"
+                    ):
+                        st.success(f"Updated arena access for {pilot_labels[selected_pilot]}.")
+                    elif previous_assignment is None:
+                        st.session_state.arena_assignments.pop(selected_pilot_key, None)
+                    else:
+                        st.session_state.arena_assignments[selected_pilot_key] = previous_assignment
+
+            st.markdown("---")
+            st.subheader("Sponsorship Offer Status")
+            if st.session_state.sponsorship_offers:
+                offers_df = pd.DataFrame([{
+                    "Player": offer.get("pilot", offer.get("recipient", "")),
+                    "Company": offer.get("company", ""),
+                    "Benefit": offer.get("benefit", ""),
+                    "Length": offer.get("length", ""),
+                    "Status": offer.get("status", "pending").title(),
+                    "Sent": offer.get("sent_at", "")[:10]
+                } for offer in sorted(
+                    st.session_state.sponsorship_offers,
+                    key=lambda item: item.get("sent_at", ""),
+                    reverse=True
+                )])
+                st.dataframe(offers_df, use_container_width=True, hide_index=True)
+            else:
+                st.caption("No sponsorship offers have been sent.")
+
+if is_admin and tab9.open:
+    with tab9:
+        render_season_management()
+
+if is_admin and tab10.open:
+    with tab10:
+        render_brand_management()
