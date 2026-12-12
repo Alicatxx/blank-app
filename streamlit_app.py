@@ -719,6 +719,7 @@ MATCHES_PER_SEASON = SEASON_LEGS * MATCHES_PER_LEG
 MATCH_WIN_POINTS = 10
 MATCH_DRAW_POINTS = 5
 SOCIAL_MEDIA_SERVICES = ("Sutra", "Holo Muse", "Starpulse")
+SOCIAL_MEDIA_MULTIPLIERS = (1, 2, 5, 10)
 
 
 def write_json_atomic(file_path, payload, *, default_serializer=None):
@@ -1104,22 +1105,166 @@ def ensure_social_media_profile(social_data, username, pilot, season_number):
     return profile
 
 
-def record_social_media_content(social_data, username, pilot, season_number, content):
+def record_social_media_content(
+    social_data,
+    username,
+    pilot,
+    season_number,
+    content,
+    multiplier=1,
+    team_post_id="",
+    team_name=""
+):
+    multiplier = int(multiplier)
+    if multiplier not in SOCIAL_MEDIA_MULTIPLIERS:
+        raise ValueError("Content multiplier must be 1x, 2x, 5x, or 10x.")
     profile = ensure_social_media_profile(social_data, username, pilot, season_number)
     rolls = {service: random.randint(1, 100) for service in SOCIAL_MEDIA_SERVICES}
-    growth = {service: roll * 1000 for service, roll in rolls.items()}
+    growth = {service: roll * 1000 * multiplier for service, roll in rolls.items()}
     for service, followers in growth.items():
         profile["following"][service] += followers
         profile["season_growth"][service] += followers
-    profile["activity"].append({
+    event = {
+        "id": f"content_{datetime.now().strftime('%Y%m%d%H%M%S%f')}",
         "type": "content",
         "content": str(content).strip(),
         "date": datetime.now().isoformat(),
         "season_number": int(season_number),
+        "multiplier": multiplier,
         "rolls": rolls,
         "growth": growth
-    })
-    return {"rolls": rolls, "growth": growth}
+    }
+    if team_post_id:
+        event["team_post_id"] = team_post_id
+        event["team_name"] = team_name
+    profile["activity"].append(event)
+    return {"rolls": rolls, "growth": growth, "multiplier": multiplier}
+
+
+def record_social_media_team_content(
+    social_data,
+    team_name,
+    team_members,
+    season_number,
+    content,
+    multiplier
+):
+    team_post_id = f"team_content_{datetime.now().strftime('%Y%m%d%H%M%S%f')}"
+    results = {}
+    for username, account, roster_name in team_members:
+        results[username] = record_social_media_content(
+            social_data,
+            username,
+            account.get("pilot", roster_name),
+            season_number,
+            content,
+            multiplier,
+            team_post_id=team_post_id,
+            team_name=team_name
+        )
+    return {"id": team_post_id, "members": results}
+
+
+def update_social_media_content(social_data, username, activity_index, season_number, content, multiplier):
+    multiplier = int(multiplier)
+    if multiplier not in SOCIAL_MEDIA_MULTIPLIERS:
+        raise ValueError("Content multiplier must be 1x, 2x, 5x, or 10x.")
+    profile_key = str(username).strip().casefold()
+    profile = social_data.get("players", {}).get(profile_key)
+    if not profile:
+        return None
+    activity = profile.get("activity", [])
+    if not 0 <= int(activity_index) < len(activity):
+        return None
+    event = activity[int(activity_index)]
+    if event.get("type") != "content":
+        return None
+
+    team_post_id = event.get("team_post_id")
+    targets = []
+    for candidate_profile in social_data.get("players", {}).values():
+        for candidate in candidate_profile.get("activity", []):
+            if candidate.get("type") != "content":
+                continue
+            if candidate is event or (team_post_id and candidate.get("team_post_id") == team_post_id):
+                targets.append((candidate_profile, candidate))
+
+    for candidate_profile, candidate in targets:
+        rolls = candidate.get("rolls", {})
+        old_growth = candidate.get("growth", {})
+        new_growth = {
+            service: int(rolls.get(service, 0) or 0) * 1000 * multiplier
+            for service in SOCIAL_MEDIA_SERVICES
+        }
+        for service in SOCIAL_MEDIA_SERVICES:
+            change = new_growth[service] - int(old_growth.get(service, 0) or 0)
+            candidate_profile["following"][service] = max(
+                0,
+                int(candidate_profile["following"].get(service, 0) or 0) + change
+            )
+            if int(candidate.get("season_number", 0) or 0) == int(season_number):
+                candidate_profile["season_growth"][service] = max(
+                    0,
+                    int(candidate_profile["season_growth"].get(service, 0) or 0) + change
+                )
+        candidate["content"] = str(content).strip()
+        candidate["multiplier"] = multiplier
+        candidate["growth"] = new_growth
+    return {
+        "content": event["content"],
+        "growth": event["growth"],
+        "multiplier": multiplier,
+        "members_updated": len(targets)
+    }
+
+
+def remove_social_media_content(social_data, username, activity_index, season_number):
+    profile_key = str(username).strip().casefold()
+    profile = social_data.get("players", {}).get(profile_key)
+    if not profile:
+        return None
+    activity = profile.get("activity", [])
+    if not 0 <= int(activity_index) < len(activity):
+        return None
+    event = activity[int(activity_index)]
+    if event.get("type") != "content":
+        return None
+
+    team_post_id = event.get("team_post_id")
+    targets = []
+    for candidate_profile in social_data.get("players", {}).values():
+        for candidate_index, candidate in enumerate(candidate_profile.get("activity", [])):
+            if candidate.get("type") != "content":
+                continue
+            if candidate is event or (team_post_id and candidate.get("team_post_id") == team_post_id):
+                targets.append((candidate_profile, candidate_index, candidate))
+
+    removed = {service: 0 for service in SOCIAL_MEDIA_SERVICES}
+    for candidate_profile, candidate_index, candidate in targets:
+        growth = candidate.get("growth", {})
+        for service in SOCIAL_MEDIA_SERVICES:
+            followers = max(0, int(growth.get(service, 0) or 0))
+            candidate_profile["following"][service] = max(
+                0,
+                int(candidate_profile["following"].get(service, 0) or 0) - followers
+            )
+            if int(candidate.get("season_number", 0) or 0) == int(season_number):
+                candidate_profile["season_growth"][service] = max(
+                    0,
+                    int(candidate_profile["season_growth"].get(service, 0) or 0) - followers
+                )
+            removed[service] += followers
+    for candidate_profile, candidate_index, _ in sorted(
+        targets,
+        key=lambda target: target[1],
+        reverse=True
+    ):
+        candidate_profile["activity"].pop(candidate_index)
+    return {
+        "content": event.get("content", ""),
+        "growth": removed,
+        "members_removed": len(targets)
+    }
 
 
 def award_social_media_match_win(social_data, team, season_number, match_id, pilot_accounts):
@@ -1188,6 +1333,28 @@ def account_pilot_options(accounts):
         for username, account in accounts.items()
         if account.get("role") == "pilot"
     ]
+
+
+def match_team_social_accounts(team, pilot_accounts):
+    accounts_by_name = {}
+    for username, account in pilot_accounts:
+        for name in (account.get("roster_name"), account.get("pilot")):
+            normalized_name = str(name or "").strip().casefold()
+            if normalized_name:
+                accounts_by_name.setdefault(normalized_name, (username, account))
+
+    members = []
+    missing = []
+    used_usernames = set()
+    for roster_name in team.get("players", []):
+        match = accounts_by_name.get(str(roster_name).strip().casefold())
+        if not match or match[0].casefold() in used_usernames:
+            missing.append(roster_name)
+            continue
+        username, account = match
+        used_usernames.add(username.casefold())
+        members.append((username, account, roster_name))
+    return members, missing
 
 
 def new_season_leg(leg_number):
@@ -3752,15 +3919,14 @@ def render_social_media_following(account, key_prefix):
             ):
                 st.session_state[f"{key_prefix}_selected_social_service"] = service
 
-    st.caption("Cumulative follower growth this season")
-    growth_chart = build_social_media_growth_chart(profile, season_number)
-    if growth_chart is not None:
-        st.line_chart(growth_chart, height=220, y_label="Followers gained")
-    else:
-        st.info("No social media growth has been recorded this season yet.")
-
     selected_service = st.session_state.get(f"{key_prefix}_selected_social_service")
     if selected_service in SOCIAL_MEDIA_SERVICES:
+        st.caption(f"Cumulative {selected_service} follower growth this season")
+        growth_chart = build_social_media_growth_chart(profile, season_number)
+        if growth_chart is not None:
+            st.line_chart(growth_chart[[selected_service]], height=220, y_label="Followers gained")
+        else:
+            st.info(f"No {selected_service} growth has been recorded this season yet.")
         st.metric(
             f"{selected_service} growth this season",
             f"+{profile['season_growth'][selected_service]:,}"
@@ -6317,13 +6483,92 @@ if is_admin and tab10.open:
 if is_admin and tab_social is not None and tab_social.open:
     with tab_social:
         st.header("Social Media Management")
-        st.caption("Content rolls 1d100 for each service, adding the roll × 1,000 followers.")
+        st.caption("Content rolls 1d100 for each service, adding the roll × 1,000 followers multiplied by the selected boost.")
         pilot_accounts = account_pilot_options(accounts)
         season_number = ensure_season_state(st.session_state.teams).get("season_number", 1)
+        if team_flash := st.session_state.pop("social_team_post_flash", None):
+            st.success(team_flash["message"])
+            st.dataframe(pd.DataFrame(team_flash["results"]), use_container_width=True, hide_index=True)
 
         if not pilot_accounts:
             st.info("No pilot accounts are configured.")
         else:
+            suvara_team = next(
+                (team for team in st.session_state.teams if team.get("name", "").casefold() == "suvara six"),
+                None
+            )
+            if not suvara_team:
+                st.error("Suvara Six could not be found in the team roster.")
+                team_members, missing_members = [], []
+            else:
+                team_members, missing_members = match_team_social_accounts(
+                    suvara_team,
+                    pilot_accounts
+                )
+
+            with st.container(border=True):
+                st.subheader("Full Suvara Six Team Post")
+                st.caption(
+                    "Posts once for all six pilots. Each pilot receives independent d100 rolls "
+                    "for Sutra, Holo Muse, and Starpulse."
+                )
+                if missing_members:
+                    st.warning(
+                        "Could not match an account to every roster member: "
+                        + ", ".join(missing_members)
+                    )
+                with st.form("social_suvara_team_content"):
+                    team_content = st.text_input(
+                        "Team content",
+                        placeholder="Describe the content the full team made"
+                    )
+                    team_multiplier = st.radio(
+                        "Follower boost",
+                        SOCIAL_MEDIA_MULTIPLIERS,
+                        format_func=lambda value: f"{value}x",
+                        horizontal=True
+                    )
+                    submit_team_content = st.form_submit_button(
+                        "Roll for all Suvara Six pilots",
+                        use_container_width=True,
+                        disabled=not suvara_team or bool(missing_members)
+                    )
+                if submit_team_content:
+                    if not team_content.strip():
+                        st.error("Enter a description for the team content.")
+                    else:
+                        social_data = copy.deepcopy(st.session_state.social_media)
+                        team_result = record_social_media_team_content(
+                            social_data,
+                            suvara_team["name"],
+                            team_members,
+                            season_number,
+                            team_content,
+                            team_multiplier
+                        )
+                        if save_social_media_data(social_data):
+                            st.session_state.social_media = social_data
+                            st.session_state["social_team_post_flash"] = {
+                                "message": (
+                                    f"Posted for all {len(team_result['members'])} Suvara Six pilots "
+                                    f"at {team_multiplier}x. Each pilot rolled independently."
+                                ),
+                                "results": [{
+                                    "Pilot": next(
+                                        account.get("pilot", username)
+                                        for member_username, account, _ in team_members
+                                        if member_username == username
+                                    ),
+                                    **{
+                                        service: f"+{member_result['growth'][service]:,}"
+                                        for service in SOCIAL_MEDIA_SERVICES
+                                    }
+                                } for username, member_result in team_result["members"].items()]
+                            }
+                            st.rerun()
+                        else:
+                            st.error("Team content was not saved; follower counts were not updated.")
+
             for index in range(0, len(pilot_accounts), 2):
                 player_columns = st.columns(2)
                 for column, (username, player_account) in zip(
@@ -6354,6 +6599,13 @@ if is_admin and tab_social is not None and tab_social.open:
                                     "Content made",
                                     placeholder="Describe the post, stream, or other content"
                                 )
+                                content_multiplier = st.radio(
+                                    "Follower boost",
+                                    SOCIAL_MEDIA_MULTIPLIERS,
+                                    format_func=lambda value: f"{value}x",
+                                    horizontal=True,
+                                    key=f"social_multiplier_{username.casefold()}"
+                                )
                                 submit_content = st.form_submit_button(
                                     "Roll content growth",
                                     use_container_width=True
@@ -6368,12 +6620,13 @@ if is_admin and tab_social is not None and tab_social.open:
                                         username,
                                         player_account.get("pilot", username),
                                         season_number,
-                                        content_name
+                                        content_name,
+                                        content_multiplier
                                     )
                                     if save_social_media_data(social_data):
                                         st.session_state.social_media = social_data
                                         st.session_state[flash_key] = (
-                                            "Followers added · " + " · ".join(
+                                            f"{result['multiplier']}x boost · Followers added · " + " · ".join(
                                                 f"{service}: +{result['growth'][service]:,}"
                                                 for service in SOCIAL_MEDIA_SERVICES
                                             )
@@ -6381,3 +6634,100 @@ if is_admin and tab_social is not None and tab_social.open:
                                         st.rerun()
                                     else:
                                         st.error("Content was not saved; follower counts were not updated.")
+
+                            content_events = [
+                                (event_index, event)
+                                for event_index, event in enumerate(profile["activity"])
+                                if event.get("type") == "content"
+                            ]
+                            if content_events:
+                                with st.expander(
+                                    f"Content history · {len(content_events)}",
+                                    expanded=True
+                                ):
+                                    for event_index, event in reversed(content_events):
+                                        event_key = event.get("id", f"legacy_{event_index}")
+                                        multiplier = int(event.get("multiplier", 1) or 1)
+                                        if multiplier not in SOCIAL_MEDIA_MULTIPLIERS:
+                                            multiplier = 1
+                                        with st.container(border=True):
+                                            content_label = event.get("content") or "Untitled content"
+                                            if event.get("team_post_id"):
+                                                content_label = (
+                                                    f"{event.get('team_name', 'Team')} post: {content_label}"
+                                                )
+                                            st.markdown(
+                                                f"**{content_label} · {multiplier}x**"
+                                            )
+                                            st.caption(
+                                                "Rolls: " + " · ".join(
+                                                    f"{service}: d100 {int(event.get('rolls', {}).get(service, 0) or 0)} "
+                                                    f"→ +{int(event.get('growth', {}).get(service, 0) or 0):,}"
+                                                    for service in SOCIAL_MEDIA_SERVICES
+                                                )
+                                            )
+                                            if event.get("team_post_id"):
+                                                st.caption(
+                                                    "Editing or deleting this entry updates the full team post."
+                                                )
+                                            with st.form(f"edit_social_content_{username.casefold()}_{event_key}"):
+                                                edited_content = st.text_input(
+                                                    "Content description",
+                                                    value=event.get("content", "")
+                                                )
+                                                edited_multiplier = st.radio(
+                                                    "Follower boost",
+                                                    SOCIAL_MEDIA_MULTIPLIERS,
+                                                    index=SOCIAL_MEDIA_MULTIPLIERS.index(multiplier),
+                                                    format_func=lambda value: f"{value}x",
+                                                    horizontal=True
+                                                )
+                                                save_content_edit = st.form_submit_button("Save changes")
+                                            if save_content_edit:
+                                                if not edited_content.strip():
+                                                    st.error("Content description cannot be empty.")
+                                                else:
+                                                    social_data = copy.deepcopy(st.session_state.social_media)
+                                                    updated = update_social_media_content(
+                                                        social_data,
+                                                        username,
+                                                        event_index,
+                                                        season_number,
+                                                        edited_content,
+                                                        edited_multiplier
+                                                    )
+                                                    if updated and save_social_media_data(social_data):
+                                                        st.session_state.social_media = social_data
+                                                        st.session_state[flash_key] = (
+                                                            f"Updated content at {updated['multiplier']}x. "
+                                                            f"The original rolls were kept for "
+                                                            f"{updated['members_updated']} pilot(s)."
+                                                        )
+                                                        st.rerun()
+                                                    elif not updated:
+                                                        st.error("That content entry is no longer available.")
+                                                    else:
+                                                        st.error("Content was not updated because the changes could not be saved.")
+                                            if st.button(
+                                                "Delete content",
+                                                key=f"remove_social_{username.casefold()}_{event_key}"
+                                            ):
+                                                social_data = copy.deepcopy(st.session_state.social_media)
+                                                removed = remove_social_media_content(
+                                                    social_data,
+                                                    username,
+                                                    event_index,
+                                                    season_number
+                                                )
+                                                if removed and save_social_media_data(social_data):
+                                                    st.session_state.social_media = social_data
+                                                    st.session_state[flash_key] = (
+                                                        f"Removed '{removed['content'] or 'untitled content'}' "
+                                                        f"and reversed its follower growth for "
+                                                        f"{removed['members_removed']} pilot(s)."
+                                                    )
+                                                    st.rerun()
+                                                elif not removed:
+                                                    st.error("That content entry is no longer available.")
+                                                else:
+                                                    st.error("Content was not removed because the update could not be saved.")

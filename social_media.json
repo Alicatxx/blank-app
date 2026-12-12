@@ -6,31 +6,131 @@
       "pilot": "Elsie Ranfain",
       "season_number": 1,
       "following": {
-        "Sutra": 87000,
-        "Holo Muse": 41000,
-        "Starpulse": 60000
+        "Sutra": 1578000,
+        "Holo Muse": 601000,
+        "Starpulse": 511000
       },
       "season_growth": {
-        "Sutra": 87000,
-        "Holo Muse": 41000,
-        "Starpulse": 60000
+        "Sutra": 1578000,
+        "Holo Muse": 601000,
+        "Starpulse": 511000
       },
       "activity": [
         {
+          "id": "content_20261212174814706484",
           "type": "content",
-          "content": "-",
-          "date": "2026-12-12T16:48:34.906934",
+          "content": "Movie night photo",
+          "date": "2026-12-12T17:48:14.706490",
           "season_number": 1,
+          "multiplier": 5,
+          "rolls": {
+            "Sutra": 62,
+            "Holo Muse": 30,
+            "Starpulse": 46
+          },
+          "growth": {
+            "Sutra": 310000,
+            "Holo Muse": 150000,
+            "Starpulse": 230000
+          },
+          "team_post_id": "team_content_20261212174814706353",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212174834363738",
+          "type": "content",
+          "content": "Debut fight",
+          "date": "2026-12-12T17:48:34.363744",
+          "season_number": 1,
+          "multiplier": 10,
           "rolls": {
             "Sutra": 87,
-            "Holo Muse": 41,
+            "Holo Muse": 14,
+            "Starpulse": 9
+          },
+          "growth": {
+            "Sutra": 870000,
+            "Holo Muse": 140000,
+            "Starpulse": 90000
+          },
+          "team_post_id": "team_content_20261212174834363600",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212175038072496",
+          "type": "content",
+          "content": "Somthing wicked this way comes",
+          "date": "2026-12-12T17:50:38.072519",
+          "season_number": 1,
+          "multiplier": 1,
+          "rolls": {
+            "Sutra": 50,
+            "Holo Muse": 66,
             "Starpulse": 60
           },
           "growth": {
-            "Sutra": 87000,
-            "Holo Muse": 41000,
+            "Sutra": 50000,
+            "Holo Muse": 66000,
             "Starpulse": 60000
           }
+        },
+        {
+          "id": "content_20261212175049338006",
+          "type": "content",
+          "content": "Doubling down",
+          "date": "2026-12-12T17:50:49.338039",
+          "season_number": 1,
+          "multiplier": 1,
+          "rolls": {
+            "Sutra": 78,
+            "Holo Muse": 88,
+            "Starpulse": 99
+          },
+          "growth": {
+            "Sutra": 78000,
+            "Holo Muse": 88000,
+            "Starpulse": 99000
+          }
+        },
+        {
+          "id": "content_20261212175111519443",
+          "type": "content",
+          "content": "SuxSix opening",
+          "date": "2026-12-12T17:51:11.519448",
+          "season_number": 1,
+          "multiplier": 2,
+          "rolls": {
+            "Sutra": 93,
+            "Holo Muse": 66,
+            "Starpulse": 13
+          },
+          "growth": {
+            "Sutra": 186000,
+            "Holo Muse": 132000,
+            "Starpulse": 26000
+          },
+          "team_post_id": "team_content_20261212175111519324",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212175205208907",
+          "type": "content",
+          "content": "Mephite estate selfie",
+          "date": "2026-12-12T17:52:05.208913",
+          "season_number": 1,
+          "multiplier": 1,
+          "rolls": {
+            "Sutra": 84,
+            "Holo Muse": 25,
+            "Starpulse": 6
+          },
+          "growth": {
+            "Sutra": 84000,
+            "Holo Muse": 25000,
+            "Starpulse": 6000
+          },
+          "team_post_id": "team_content_20261212175205208792",
+          "team_name": "Suvara Six"
         }
       ]
     },
@@ -39,80 +139,521 @@
       "pilot": "Zen",
       "season_number": 1,
       "following": {
-        "Sutra": 0,
-        "Holo Muse": 0,
-        "Starpulse": 0
+        "Sutra": 1160000,
+        "Holo Muse": 1122000,
+        "Starpulse": 609000
       },
       "season_growth": {
-        "Sutra": 0,
-        "Holo Muse": 0,
-        "Starpulse": 0
+        "Sutra": 1160000,
+        "Holo Muse": 1122000,
+        "Starpulse": 609000
       },
-      "activity": []
+      "activity": [
+        {
+          "id": "content_20261212174814706450",
+          "type": "content",
+          "content": "Movie night photo",
+          "date": "2026-12-12T17:48:14.706456",
+          "season_number": 1,
+          "multiplier": 5,
+          "rolls": {
+            "Sutra": 8,
+            "Holo Muse": 8,
+            "Starpulse": 76
+          },
+          "growth": {
+            "Sutra": 40000,
+            "Holo Muse": 40000,
+            "Starpulse": 380000
+          },
+          "team_post_id": "team_content_20261212174814706353",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212174834363706",
+          "type": "content",
+          "content": "Debut fight",
+          "date": "2026-12-12T17:48:34.363713",
+          "season_number": 1,
+          "multiplier": 10,
+          "rolls": {
+            "Sutra": 98,
+            "Holo Muse": 93,
+            "Starpulse": 6
+          },
+          "growth": {
+            "Sutra": 980000,
+            "Holo Muse": 930000,
+            "Starpulse": 60000
+          },
+          "team_post_id": "team_content_20261212174834363600",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212175111519412",
+          "type": "content",
+          "content": "SuxSix opening",
+          "date": "2026-12-12T17:51:11.519418",
+          "season_number": 1,
+          "multiplier": 2,
+          "rolls": {
+            "Sutra": 33,
+            "Holo Muse": 61,
+            "Starpulse": 74
+          },
+          "growth": {
+            "Sutra": 66000,
+            "Holo Muse": 122000,
+            "Starpulse": 148000
+          },
+          "team_post_id": "team_content_20261212175111519324",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212175205208875",
+          "type": "content",
+          "content": "Mephite estate selfie",
+          "date": "2026-12-12T17:52:05.208881",
+          "season_number": 1,
+          "multiplier": 1,
+          "rolls": {
+            "Sutra": 74,
+            "Holo Muse": 30,
+            "Starpulse": 21
+          },
+          "growth": {
+            "Sutra": 74000,
+            "Holo Muse": 30000,
+            "Starpulse": 21000
+          },
+          "team_post_id": "team_content_20261212175205208792",
+          "team_name": "Suvara Six"
+        }
+      ]
     },
     "vic@sutra.su": {
       "username": "Vic@Sutra.su",
       "pilot": "Vic",
       "season_number": 1,
       "following": {
-        "Sutra": 0,
-        "Holo Muse": 0,
-        "Starpulse": 0
+        "Sutra": 895000,
+        "Holo Muse": 1117000,
+        "Starpulse": 405000
       },
       "season_growth": {
-        "Sutra": 0,
-        "Holo Muse": 0,
-        "Starpulse": 0
+        "Sutra": 895000,
+        "Holo Muse": 1117000,
+        "Starpulse": 405000
       },
-      "activity": []
+      "activity": [
+        {
+          "id": "content_20261212174814706430",
+          "type": "content",
+          "content": "Movie night photo",
+          "date": "2026-12-12T17:48:14.706436",
+          "season_number": 1,
+          "multiplier": 5,
+          "rolls": {
+            "Sutra": 99,
+            "Holo Muse": 67,
+            "Starpulse": 46
+          },
+          "growth": {
+            "Sutra": 495000,
+            "Holo Muse": 335000,
+            "Starpulse": 230000
+          },
+          "team_post_id": "team_content_20261212174814706353",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212174834363666",
+          "type": "content",
+          "content": "Debut fight",
+          "date": "2026-12-12T17:48:34.363691",
+          "season_number": 1,
+          "multiplier": 10,
+          "rolls": {
+            "Sutra": 33,
+            "Holo Muse": 64,
+            "Starpulse": 1
+          },
+          "growth": {
+            "Sutra": 330000,
+            "Holo Muse": 640000,
+            "Starpulse": 10000
+          },
+          "team_post_id": "team_content_20261212174834363600",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212175111519394",
+          "type": "content",
+          "content": "SuxSix opening",
+          "date": "2026-12-12T17:51:11.519401",
+          "season_number": 1,
+          "multiplier": 2,
+          "rolls": {
+            "Sutra": 6,
+            "Holo Muse": 21,
+            "Starpulse": 73
+          },
+          "growth": {
+            "Sutra": 12000,
+            "Holo Muse": 42000,
+            "Starpulse": 146000
+          },
+          "team_post_id": "team_content_20261212175111519324",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212175205208858",
+          "type": "content",
+          "content": "Mephite estate selfie",
+          "date": "2026-12-12T17:52:05.208864",
+          "season_number": 1,
+          "multiplier": 1,
+          "rolls": {
+            "Sutra": 58,
+            "Holo Muse": 100,
+            "Starpulse": 19
+          },
+          "growth": {
+            "Sutra": 58000,
+            "Holo Muse": 100000,
+            "Starpulse": 19000
+          },
+          "team_post_id": "team_content_20261212175205208792",
+          "team_name": "Suvara Six"
+        }
+      ]
     },
     "missy.t@sutra.su": {
       "username": "Missy.T@sutra.su",
       "pilot": "Missy Tuluxo",
       "season_number": 1,
       "following": {
-        "Sutra": 0,
-        "Holo Muse": 0,
-        "Starpulse": 0
+        "Sutra": 652000,
+        "Holo Muse": 902000,
+        "Starpulse": 1373000
       },
       "season_growth": {
-        "Sutra": 0,
-        "Holo Muse": 0,
-        "Starpulse": 0
+        "Sutra": 652000,
+        "Holo Muse": 902000,
+        "Starpulse": 1373000
       },
-      "activity": []
+      "activity": [
+        {
+          "id": "content_20261212174814706467",
+          "type": "content",
+          "content": "Movie night photo",
+          "date": "2026-12-12T17:48:14.706473",
+          "season_number": 1,
+          "multiplier": 5,
+          "rolls": {
+            "Sutra": 41,
+            "Holo Muse": 22,
+            "Starpulse": 81
+          },
+          "growth": {
+            "Sutra": 205000,
+            "Holo Muse": 110000,
+            "Starpulse": 405000
+          },
+          "team_post_id": "team_content_20261212174814706353",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212174834363723",
+          "type": "content",
+          "content": "Debut fight",
+          "date": "2026-12-12T17:48:34.363728",
+          "season_number": 1,
+          "multiplier": 10,
+          "rolls": {
+            "Sutra": 30,
+            "Holo Muse": 70,
+            "Starpulse": 80
+          },
+          "growth": {
+            "Sutra": 300000,
+            "Holo Muse": 700000,
+            "Starpulse": 800000
+          },
+          "team_post_id": "team_content_20261212174834363600",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212175111519428",
+          "type": "content",
+          "content": "SuxSix opening",
+          "date": "2026-12-12T17:51:11.519433",
+          "season_number": 1,
+          "multiplier": 2,
+          "rolls": {
+            "Sutra": 63,
+            "Holo Muse": 12,
+            "Starpulse": 47
+          },
+          "growth": {
+            "Sutra": 126000,
+            "Holo Muse": 24000,
+            "Starpulse": 94000
+          },
+          "team_post_id": "team_content_20261212175111519324",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212175205208891",
+          "type": "content",
+          "content": "Mephite estate selfie",
+          "date": "2026-12-12T17:52:05.208897",
+          "season_number": 1,
+          "multiplier": 1,
+          "rolls": {
+            "Sutra": 21,
+            "Holo Muse": 68,
+            "Starpulse": 74
+          },
+          "growth": {
+            "Sutra": 21000,
+            "Holo Muse": 68000,
+            "Starpulse": 74000
+          },
+          "team_post_id": "team_content_20261212175205208792",
+          "team_name": "Suvara Six"
+        }
+      ]
     },
     "nancy.n@sutra.su": {
       "username": "Nancy.N@sutra.su",
       "pilot": "Nancy Nekoichi",
       "season_number": 1,
       "following": {
-        "Sutra": 0,
-        "Holo Muse": 0,
-        "Starpulse": 0
+        "Sutra": 259000,
+        "Holo Muse": 1252000,
+        "Starpulse": 562000
       },
       "season_growth": {
-        "Sutra": 0,
-        "Holo Muse": 0,
-        "Starpulse": 0
+        "Sutra": 259000,
+        "Holo Muse": 1252000,
+        "Starpulse": 562000
       },
-      "activity": []
+      "activity": [
+        {
+          "id": "content_20261212174814706402",
+          "type": "content",
+          "content": "Movie night photo",
+          "date": "2026-12-12T17:48:14.706410",
+          "season_number": 1,
+          "multiplier": 5,
+          "rolls": {
+            "Sutra": 36,
+            "Holo Muse": 10,
+            "Starpulse": 53
+          },
+          "growth": {
+            "Sutra": 180000,
+            "Holo Muse": 50000,
+            "Starpulse": 265000
+          },
+          "team_post_id": "team_content_20261212174814706353",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212174834363642",
+          "type": "content",
+          "content": "Debut fight",
+          "date": "2026-12-12T17:48:34.363650",
+          "season_number": 1,
+          "multiplier": 10,
+          "rolls": {
+            "Sutra": 5,
+            "Holo Muse": 100,
+            "Starpulse": 8
+          },
+          "growth": {
+            "Sutra": 50000,
+            "Holo Muse": 1000000,
+            "Starpulse": 80000
+          },
+          "team_post_id": "team_content_20261212174834363600",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212175111519369",
+          "type": "content",
+          "content": "SuxSix opening",
+          "date": "2026-12-12T17:51:11.519378",
+          "season_number": 1,
+          "multiplier": 2,
+          "rolls": {
+            "Sutra": 1,
+            "Holo Muse": 80,
+            "Starpulse": 84
+          },
+          "growth": {
+            "Sutra": 2000,
+            "Holo Muse": 160000,
+            "Starpulse": 168000
+          },
+          "team_post_id": "team_content_20261212175111519324",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212175205208835",
+          "type": "content",
+          "content": "Mephite estate selfie",
+          "date": "2026-12-12T17:52:05.208843",
+          "season_number": 1,
+          "multiplier": 1,
+          "rolls": {
+            "Sutra": 27,
+            "Holo Muse": 42,
+            "Starpulse": 49
+          },
+          "growth": {
+            "Sutra": 27000,
+            "Holo Muse": 42000,
+            "Starpulse": 49000
+          },
+          "team_post_id": "team_content_20261212175205208792",
+          "team_name": "Suvara Six"
+        }
+      ]
     },
     "evelyn.b@sutra.su": {
       "username": "Evelyn.B@Sutra.su",
       "pilot": "Evelyn Blackwood",
       "season_number": 1,
       "following": {
-        "Sutra": 0,
-        "Holo Muse": 0,
-        "Starpulse": 0
+        "Sutra": 832000,
+        "Holo Muse": 1191000,
+        "Starpulse": 1071000
       },
       "season_growth": {
-        "Sutra": 0,
-        "Holo Muse": 0,
-        "Starpulse": 0
+        "Sutra": 832000,
+        "Holo Muse": 1191000,
+        "Starpulse": 1071000
       },
-      "activity": []
+      "activity": [
+        {
+          "id": "content_20261212174814706499",
+          "type": "content",
+          "content": "Movie night photo",
+          "date": "2026-12-12T17:48:14.706505",
+          "season_number": 1,
+          "multiplier": 5,
+          "rolls": {
+            "Sutra": 26,
+            "Holo Muse": 61,
+            "Starpulse": 44
+          },
+          "growth": {
+            "Sutra": 130000,
+            "Holo Muse": 305000,
+            "Starpulse": 220000
+          },
+          "team_post_id": "team_content_20261212174814706353",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212174834363755",
+          "type": "content",
+          "content": "Debut fight",
+          "date": "2026-12-12T17:48:34.363760",
+          "season_number": 1,
+          "multiplier": 10,
+          "rolls": {
+            "Sutra": 51,
+            "Holo Muse": 56,
+            "Starpulse": 59
+          },
+          "growth": {
+            "Sutra": 510000,
+            "Holo Muse": 560000,
+            "Starpulse": 590000
+          },
+          "team_post_id": "team_content_20261212174834363600",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212174949132926",
+          "type": "content",
+          "content": "Lunarchitect",
+          "date": "2026-12-12T17:49:49.132958",
+          "season_number": 1,
+          "multiplier": 1,
+          "rolls": {
+            "Sutra": 53,
+            "Holo Muse": 54,
+            "Starpulse": 44
+          },
+          "growth": {
+            "Sutra": 53000,
+            "Holo Muse": 54000,
+            "Starpulse": 44000
+          }
+        },
+        {
+          "id": "content_20261212175012940276",
+          "type": "content",
+          "content": "Lunarchitect #02",
+          "date": "2026-12-12T17:50:12.940299",
+          "season_number": 1,
+          "multiplier": 1,
+          "rolls": {
+            "Sutra": 42,
+            "Holo Muse": 82,
+            "Starpulse": 7
+          },
+          "growth": {
+            "Sutra": 42000,
+            "Holo Muse": 82000,
+            "Starpulse": 7000
+          }
+        },
+        {
+          "id": "content_20261212175111519458",
+          "type": "content",
+          "content": "SuxSix opening",
+          "date": "2026-12-12T17:51:11.519464",
+          "season_number": 1,
+          "multiplier": 2,
+          "rolls": {
+            "Sutra": 6,
+            "Holo Muse": 89,
+            "Starpulse": 92
+          },
+          "growth": {
+            "Sutra": 12000,
+            "Holo Muse": 178000,
+            "Starpulse": 184000
+          },
+          "team_post_id": "team_content_20261212175111519324",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212175205208923",
+          "type": "content",
+          "content": "Mephite estate selfie",
+          "date": "2026-12-12T17:52:05.208928",
+          "season_number": 1,
+          "multiplier": 1,
+          "rolls": {
+            "Sutra": 85,
+            "Holo Muse": 12,
+            "Starpulse": 26
+          },
+          "growth": {
+            "Sutra": 85000,
+            "Holo Muse": 12000,
+            "Starpulse": 26000
+          },
+          "team_post_id": "team_content_20261212175205208792",
+          "team_name": "Suvara Six"
+        }
+      ]
     }
   }
 }
