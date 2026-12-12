@@ -9,7 +9,7 @@
     "created": "2026-07-09T13:19:39.838596",
     "players": [
       "Nancy Nekoichi",
-      "Ld Victoria Vespiria Silverstream",
+      "Vic",
       "Zen",
       "Dr Melissa Tuluxo",
       "Elsie Ranfaing",
@@ -17,7 +17,7 @@
     ],
     "player_mechs": {
       "Nancy Nekoichi": "GMS Chomolungma",
-      "Ld Victoria Vespiria Silverstream": "GMS Everest",
+      "Vic": "GMS Everest",
       "Zen": "GMS Everest",
       "Dr Melissa Tuluxo": "GMS Chomolungma",
       "Elsie Ranfaing": "GMS Sagarmatha",
@@ -25,7 +25,7 @@
     },
     "player_callsigns": {
       "Nancy Nekoichi": "Neko",
-      "Ld Victoria Vespiria Silverstream": "Candevata",
+      "Vic": "Candevata",
       "Zen": "Canis",
       "Dr Melissa Tuluxo": "Doc",
       "Elsie Ranfaing": "Box Cars",
@@ -36,7 +36,7 @@
     "points_change": 0,
     "player_mech_names": {
       "Nancy Nekoichi": "Cheshire",
-      "Ld Victoria Vespiria Silverstream": "Kharpara",
+      "Vic": "Kharpara",
       "Zen": "Fenrir",
       "Dr Melissa Tuluxo": "EMT-2",
       "Elsie Ranfaing": "Ironbird mk2 Hard Six configuration",
