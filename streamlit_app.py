@@ -1165,6 +1165,33 @@ def record_social_media_team_content(
     return {"id": team_post_id, "members": results}
 
 
+def adjust_social_media_followers(social_data, username, pilot, season_number, adjustments):
+    profile = ensure_social_media_profile(social_data, username, pilot, season_number)
+    normalized_adjustments = {
+        service: int(adjustments.get(service, 0) or 0)
+        for service in SOCIAL_MEDIA_SERVICES
+    }
+    if any(
+        profile["following"][service] + delta < 0
+        for service, delta in normalized_adjustments.items()
+    ):
+        return None
+
+    for service, delta in normalized_adjustments.items():
+        profile["following"][service] += delta
+        profile["season_growth"][service] += delta
+    if any(normalized_adjustments.values()):
+        profile["activity"].append({
+            "id": f"manual_adjustment_{datetime.now().strftime('%Y%m%d%H%M%S%f')}",
+            "type": "manual_adjustment",
+            "content": "Manual follower adjustment",
+            "date": datetime.now().isoformat(),
+            "season_number": int(season_number),
+            "growth": normalized_adjustments
+        })
+    return normalized_adjustments
+
+
 def update_social_media_content(social_data, username, activity_index, season_number, content, multiplier):
     multiplier = int(multiplier)
     if multiplier not in SOCIAL_MEDIA_MULTIPLIERS:
@@ -1203,8 +1230,7 @@ def update_social_media_content(social_data, username, activity_index, season_nu
                 int(candidate_profile["following"].get(service, 0) or 0) + change
             )
             if int(candidate.get("season_number", 0) or 0) == int(season_number):
-                candidate_profile["season_growth"][service] = max(
-                    0,
+                candidate_profile["season_growth"][service] = (
                     int(candidate_profile["season_growth"].get(service, 0) or 0) + change
                 )
         candidate["content"] = str(content).strip()
@@ -1249,8 +1275,7 @@ def remove_social_media_content(social_data, username, activity_index, season_nu
                 int(candidate_profile["following"].get(service, 0) or 0) - followers
             )
             if int(candidate.get("season_number", 0) or 0) == int(season_number):
-                candidate_profile["season_growth"][service] = max(
-                    0,
+                candidate_profile["season_growth"][service] = (
                     int(candidate_profile["season_growth"].get(service, 0) or 0) - followers
                 )
             removed[service] += followers
@@ -3869,7 +3894,7 @@ def build_social_media_growth_chart(profile, season_number):
         event_date = pd.to_datetime(item.get("date", ""), errors="coerce")
         if pd.isna(event_date):
             continue
-        if item.get("type") == "content":
+        if item.get("type") in ("content", "manual_adjustment"):
             growth = item.get("growth", {})
         else:
             growth = {
@@ -3929,13 +3954,13 @@ def render_social_media_following(account, key_prefix):
             st.info(f"No {selected_service} growth has been recorded this season yet.")
         st.metric(
             f"{selected_service} growth this season",
-            f"+{profile['season_growth'][selected_service]:,}"
+            f"{profile['season_growth'][selected_service]:+,}"
         )
         service_activity = []
         for item in reversed(profile["activity"]):
             if int(item.get("season_number", 0) or 0) != int(season_number):
                 continue
-            if item.get("type") == "content":
+            if item.get("type") in ("content", "manual_adjustment"):
                 growth = item.get("growth", {}).get(selected_service, 0)
             else:
                 growth = item.get("services", {}).get(selected_service, {}).get("added", 0)
@@ -3943,7 +3968,7 @@ def render_social_media_following(account, key_prefix):
                 service_activity.append({
                     "Date": item.get("date", "")[:16].replace("T", " "),
                     "Content": item.get("content", "Match win"),
-                    "Followers": f"+{int(growth):,}"
+                    "Followers": f"{int(growth):+,}"
                 })
         if service_activity:
             st.dataframe(pd.DataFrame(service_activity[:5]), use_container_width=True, hide_index=True)
@@ -6522,6 +6547,11 @@ if is_admin and tab_social is not None and tab_social.open:
                         "Team content",
                         placeholder="Describe the content the full team made"
                     )
+                    excluded_members = st.multiselect(
+                        "Exclude members from this post",
+                        [roster_name for _, _, roster_name in team_members],
+                        default=[]
+                    )
                     team_multiplier = st.radio(
                         "Follower boost",
                         SOCIAL_MEDIA_MULTIPLIERS,
@@ -6529,19 +6559,25 @@ if is_admin and tab_social is not None and tab_social.open:
                         horizontal=True
                     )
                     submit_team_content = st.form_submit_button(
-                        "Roll for all Suvara Six pilots",
+                        "Roll for selected Suvara Six pilots",
                         use_container_width=True,
                         disabled=not suvara_team or bool(missing_members)
                     )
                 if submit_team_content:
-                    if not team_content.strip():
+                    selected_team_members = [
+                        member for member in team_members
+                        if member[2] not in excluded_members
+                    ]
+                    if not selected_team_members:
+                        st.error("Keep at least one Suvara Six member in the post.")
+                    elif not team_content.strip():
                         st.error("Enter a description for the team content.")
                     else:
                         social_data = copy.deepcopy(st.session_state.social_media)
                         team_result = record_social_media_team_content(
                             social_data,
                             suvara_team["name"],
-                            team_members,
+                            selected_team_members,
                             season_number,
                             team_content,
                             team_multiplier
@@ -6550,13 +6586,15 @@ if is_admin and tab_social is not None and tab_social.open:
                             st.session_state.social_media = social_data
                             st.session_state["social_team_post_flash"] = {
                                 "message": (
-                                    f"Posted for all {len(team_result['members'])} Suvara Six pilots "
-                                    f"at {team_multiplier}x. Each pilot rolled independently."
+                                    f"Posted for {len(team_result['members'])} of "
+                                    f"{len(team_members)} Suvara Six pilots at {team_multiplier}x. "
+                                    f"{', '.join(excluded_members) + ' excluded; ' if excluded_members else ''}"
+                                    "each included pilot rolled independently."
                                 ),
                                 "results": [{
                                     "Pilot": next(
                                         account.get("pilot", username)
-                                        for member_username, account, _ in team_members
+                                        for member_username, account, _ in selected_team_members
                                         if member_username == username
                                     ),
                                     **{
@@ -6592,7 +6630,63 @@ if is_admin and tab_social is not None and tab_social.open:
                             for follower_column, service in zip(follower_columns, SOCIAL_MEDIA_SERVICES):
                                 with follower_column:
                                     st.metric(service, f"{profile['following'][service]:,}")
-                                    st.caption(f"+{profile['season_growth'][service]:,} this season")
+                                    st.caption(f"{profile['season_growth'][service]:+,} this season")
+
+                            adjustment_reset = st.session_state.get(
+                                f"social_adjustment_reset_{username.casefold()}",
+                                0
+                            )
+                            with st.expander("Manually adjust followers"):
+                                st.caption(
+                                    "Enter positive or negative changes. Followers cannot be reduced below zero; "
+                                    "adjustments also update current-season growth."
+                                )
+                                with st.form(f"social_adjustments_{username.casefold()}"):
+                                    adjustment_columns = st.columns(3)
+                                    adjustments = {}
+                                    for adjustment_column, service in zip(
+                                        adjustment_columns,
+                                        SOCIAL_MEDIA_SERVICES
+                                    ):
+                                        with adjustment_column:
+                                            adjustments[service] = st.number_input(
+                                                f"{service} change",
+                                                value=0,
+                                                step=1000,
+                                                format="%d",
+                                                key=(
+                                                    f"social_adjust_{username.casefold()}_"
+                                                    f"{adjustment_reset}_{service.casefold().replace(' ', '_')}"
+                                                )
+                                            )
+                                    save_adjustments = st.form_submit_button("Apply follower changes")
+                                if save_adjustments:
+                                    social_data = copy.deepcopy(st.session_state.social_media)
+                                    adjusted = adjust_social_media_followers(
+                                        social_data,
+                                        username,
+                                        player_account.get("pilot", username),
+                                        season_number,
+                                        adjustments
+                                    )
+                                    if adjusted is None:
+                                        st.error("Follower totals cannot be reduced below zero.")
+                                    elif not any(adjusted.values()):
+                                        st.info("Enter a nonzero change for at least one service.")
+                                    elif save_social_media_data(social_data):
+                                        st.session_state.social_media = social_data
+                                        reset_key = f"social_adjustment_reset_{username.casefold()}"
+                                        st.session_state[reset_key] = adjustment_reset + 1
+                                        st.session_state[flash_key] = (
+                                            "Follower totals adjusted · " + " · ".join(
+                                                f"{service}: {change:+,}"
+                                                for service, change in adjusted.items()
+                                                if change
+                                            )
+                                        )
+                                        st.rerun()
+                                    else:
+                                        st.error("Follower changes were not applied because they could not be saved.")
 
                             with st.form(f"social_content_{username.casefold()}"):
                                 content_name = st.text_input(
@@ -6643,7 +6737,7 @@ if is_admin and tab_social is not None and tab_social.open:
                             if content_events:
                                 with st.expander(
                                     f"Content history · {len(content_events)}",
-                                    expanded=True
+                                    expanded=False
                                 ):
                                     for event_index, event in reversed(content_events):
                                         event_key = event.get("id", f"legacy_{event_index}")

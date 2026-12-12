@@ -6,14 +6,14 @@
       "pilot": "Elsie Ranfain",
       "season_number": 1,
       "following": {
-        "Sutra": 1578000,
-        "Holo Muse": 601000,
-        "Starpulse": 511000
+        "Sutra": 2018000,
+        "Holo Muse": 731000,
+        "Starpulse": 1351000
       },
       "season_growth": {
-        "Sutra": 1578000,
-        "Holo Muse": 601000,
-        "Starpulse": 511000
+        "Sutra": 2018000,
+        "Holo Muse": 731000,
+        "Starpulse": 1351000
       },
       "activity": [
         {
@@ -131,6 +131,26 @@
           },
           "team_post_id": "team_content_20261212175205208792",
           "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212180230858985",
+          "type": "content",
+          "content": "Gala Stream collab with Harin",
+          "date": "2026-12-12T18:02:30.858996",
+          "season_number": 1,
+          "multiplier": 10,
+          "rolls": {
+            "Sutra": 44,
+            "Holo Muse": 13,
+            "Starpulse": 84
+          },
+          "growth": {
+            "Sutra": 440000,
+            "Holo Muse": 130000,
+            "Starpulse": 840000
+          },
+          "team_post_id": "team_content_20261212180230858785",
+          "team_name": "Suvara Six"
         }
       ]
     },
@@ -139,14 +159,14 @@
       "pilot": "Zen",
       "season_number": 1,
       "following": {
-        "Sutra": 1160000,
-        "Holo Muse": 1122000,
-        "Starpulse": 609000
+        "Sutra": 1710000,
+        "Holo Muse": 1182000,
+        "Starpulse": 869000
       },
       "season_growth": {
-        "Sutra": 1160000,
-        "Holo Muse": 1122000,
-        "Starpulse": 609000
+        "Sutra": 1710000,
+        "Holo Muse": 1182000,
+        "Starpulse": 869000
       },
       "activity": [
         {
@@ -228,6 +248,26 @@
           },
           "team_post_id": "team_content_20261212175205208792",
           "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212180230858953",
+          "type": "content",
+          "content": "Gala Stream collab with Harin",
+          "date": "2026-12-12T18:02:30.858964",
+          "season_number": 1,
+          "multiplier": 10,
+          "rolls": {
+            "Sutra": 55,
+            "Holo Muse": 6,
+            "Starpulse": 26
+          },
+          "growth": {
+            "Sutra": 550000,
+            "Holo Muse": 60000,
+            "Starpulse": 260000
+          },
+          "team_post_id": "team_content_20261212180230858785",
+          "team_name": "Suvara Six"
         }
       ]
     },
@@ -236,14 +276,14 @@
       "pilot": "Vic",
       "season_number": 1,
       "following": {
-        "Sutra": 895000,
-        "Holo Muse": 1117000,
-        "Starpulse": 405000
+        "Sutra": 1005000,
+        "Holo Muse": 1077000,
+        "Starpulse": 895000
       },
       "season_growth": {
-        "Sutra": 895000,
-        "Holo Muse": 1117000,
-        "Starpulse": 405000
+        "Sutra": 1005000,
+        "Holo Muse": 1077000,
+        "Starpulse": 895000
       },
       "activity": [
         {
@@ -325,6 +365,38 @@
           },
           "team_post_id": "team_content_20261212175205208792",
           "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212180230858916",
+          "type": "content",
+          "content": "Gala Stream collab with Harin",
+          "date": "2026-12-12T18:02:30.858928",
+          "season_number": 1,
+          "multiplier": 10,
+          "rolls": {
+            "Sutra": 11,
+            "Holo Muse": 96,
+            "Starpulse": 49
+          },
+          "growth": {
+            "Sutra": 110000,
+            "Holo Muse": 960000,
+            "Starpulse": 490000
+          },
+          "team_post_id": "team_content_20261212180230858785",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "manual_adjustment_20261212180354647495",
+          "type": "manual_adjustment",
+          "content": "Manual follower adjustment",
+          "date": "2026-12-12T18:03:54.647520",
+          "season_number": 1,
+          "growth": {
+            "Sutra": 0,
+            "Holo Muse": -1000000,
+            "Starpulse": 0
+          }
         }
       ]
     },
@@ -430,14 +502,14 @@
       "pilot": "Nancy Nekoichi",
       "season_number": 1,
       "following": {
-        "Sutra": 259000,
-        "Holo Muse": 1252000,
-        "Starpulse": 562000
+        "Sutra": 1729000,
+        "Holo Muse": 2172000,
+        "Starpulse": 1282000
       },
       "season_growth": {
-        "Sutra": 259000,
-        "Holo Muse": 1252000,
-        "Starpulse": 562000
+        "Sutra": 1729000,
+        "Holo Muse": 2172000,
+        "Starpulse": 1282000
       },
       "activity": [
         {
@@ -519,6 +591,50 @@
           },
           "team_post_id": "team_content_20261212175205208792",
           "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212180230858868",
+          "type": "content",
+          "content": "Gala Stream collab with Harin",
+          "date": "2026-12-12T18:02:30.858883",
+          "season_number": 1,
+          "multiplier": 10,
+          "rolls": {
+            "Sutra": 37,
+            "Holo Muse": 92,
+            "Starpulse": 72
+          },
+          "growth": {
+            "Sutra": 370000,
+            "Holo Muse": 920000,
+            "Starpulse": 720000
+          },
+          "team_post_id": "team_content_20261212180230858785",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "manual_adjustment_20261212180305385920",
+          "type": "manual_adjustment",
+          "content": "Manual follower adjustment",
+          "date": "2026-12-12T18:03:05.385956",
+          "season_number": 1,
+          "growth": {
+            "Sutra": 100000,
+            "Holo Muse": 0,
+            "Starpulse": 0
+          }
+        },
+        {
+          "id": "manual_adjustment_20261212180315359453",
+          "type": "manual_adjustment",
+          "content": "Manual follower adjustment",
+          "date": "2026-12-12T18:03:15.359489",
+          "season_number": 1,
+          "growth": {
+            "Sutra": 1000000,
+            "Holo Muse": 0,
+            "Starpulse": 0
+          }
         }
       ]
     },
@@ -527,14 +643,14 @@
       "pilot": "Evelyn Blackwood",
       "season_number": 1,
       "following": {
-        "Sutra": 832000,
-        "Holo Muse": 1191000,
-        "Starpulse": 1071000
+        "Sutra": 1242000,
+        "Holo Muse": 2051000,
+        "Starpulse": 1721000
       },
       "season_growth": {
-        "Sutra": 832000,
-        "Holo Muse": 1191000,
-        "Starpulse": 1071000
+        "Sutra": 1242000,
+        "Holo Muse": 2051000,
+        "Starpulse": 1721000
       },
       "activity": [
         {
@@ -651,6 +767,26 @@
             "Starpulse": 26000
           },
           "team_post_id": "team_content_20261212175205208792",
+          "team_name": "Suvara Six"
+        },
+        {
+          "id": "content_20261212180230859017",
+          "type": "content",
+          "content": "Gala Stream collab with Harin",
+          "date": "2026-12-12T18:02:30.859028",
+          "season_number": 1,
+          "multiplier": 10,
+          "rolls": {
+            "Sutra": 41,
+            "Holo Muse": 86,
+            "Starpulse": 65
+          },
+          "growth": {
+            "Sutra": 410000,
+            "Holo Muse": 860000,
+            "Starpulse": 650000
+          },
+          "team_post_id": "team_content_20261212180230858785",
           "team_name": "Suvara Six"
         }
       ]
