@@ -4,5 +4,11 @@
     "name": "Emberline",
     "logo_url": "",
     "description": "Sports fashion house supporting the Emberline Rookies."
+  },
+  {
+    "id": "soapblade",
+    "name": "Soapblade",
+    "logo_url": "",
+    "description": ""
   }
 ]

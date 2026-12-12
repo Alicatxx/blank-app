@@ -9,5 +9,17 @@
     "status": "accepted",
     "sent_at": "2026-12-11T13:25:35.258878",
     "responded_at": "2026-12-11T13:26:51.489319"
+  },
+  {
+    "id": "sponsorship_20261212155412066577_0",
+    "recipient": "Missy.T@sutra.su",
+    "pilot": "Missy Tuluxo",
+    "company": "Soapblade",
+    "brand_id": "soapblade",
+    "benefit": "-",
+    "length": "1 season pending review",
+    "status": "accepted",
+    "sent_at": "2026-12-12T15:54:12.066566",
+    "responded_at": "2026-12-12T15:55:21.190196"
   }
 ]

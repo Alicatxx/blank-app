@@ -50,6 +50,8 @@ team = "Team name"
 
 Admins can create sponsorship offers and assign existing maps as arenas from the **Management** tab. Brand details and uploaded logos are managed in the **Brand Management** tab and stored in `brands.json`; offer responses are stored in `sponsorships.json`, and per-pilot arena access is stored in `arena_assignments.json`.
 
+The admin-only **Social Media** tab records player content and follower growth for Sutra, Holo Muse, and Starpulse in `social_media.json`. Each content post rolls 1d100 per service and adds the result multiplied by 1,000. Match wins automatically roll 1d4 per service for each configured pilot on the winning team's roster: 1 adds no followers, while 2, 3, or 4 triggers a d20, d60, or d100 roll multiplied by 1,000. Total followers persist across seasons; season growth resets when a new season starts.
+
 Admins can upload PNG, JPEG, or WebP images up to 15 MB (40 megapixels) for pilots, teams, brands, and maps. Uploads are resized and optimized as WebP, then saved in the app's existing JSON data files; existing image URLs remain supported.
 
 Season schedules and remaining match, sprint, and leg capacity are managed from the admin-only **Season Management** tab and stored in `season_state.json`. Security-work entries can remove Suvara Six season capacity and award 10 league points per match-equivalent.

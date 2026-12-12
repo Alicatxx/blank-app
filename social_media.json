@@ -1,0 +1,118 @@
+{
+  "season_number": 1,
+  "players": {
+    "elsie.r@sutra.su": {
+      "username": "Elsie.R@sutra.su",
+      "pilot": "Elsie Ranfain",
+      "season_number": 1,
+      "following": {
+        "Sutra": 87000,
+        "Holo Muse": 41000,
+        "Starpulse": 60000
+      },
+      "season_growth": {
+        "Sutra": 87000,
+        "Holo Muse": 41000,
+        "Starpulse": 60000
+      },
+      "activity": [
+        {
+          "type": "content",
+          "content": "-",
+          "date": "2026-12-12T16:48:34.906934",
+          "season_number": 1,
+          "rolls": {
+            "Sutra": 87,
+            "Holo Muse": 41,
+            "Starpulse": 60
+          },
+          "growth": {
+            "Sutra": 87000,
+            "Holo Muse": 41000,
+            "Starpulse": 60000
+          }
+        }
+      ]
+    },
+    "zen@sutra.su": {
+      "username": "Zen@sutra.su",
+      "pilot": "Zen",
+      "season_number": 1,
+      "following": {
+        "Sutra": 0,
+        "Holo Muse": 0,
+        "Starpulse": 0
+      },
+      "season_growth": {
+        "Sutra": 0,
+        "Holo Muse": 0,
+        "Starpulse": 0
+      },
+      "activity": []
+    },
+    "vic@sutra.su": {
+      "username": "Vic@Sutra.su",
+      "pilot": "Vic",
+      "season_number": 1,
+      "following": {
+        "Sutra": 0,
+        "Holo Muse": 0,
+        "Starpulse": 0
+      },
+      "season_growth": {
+        "Sutra": 0,
+        "Holo Muse": 0,
+        "Starpulse": 0
+      },
+      "activity": []
+    },
+    "missy.t@sutra.su": {
+      "username": "Missy.T@sutra.su",
+      "pilot": "Missy Tuluxo",
+      "season_number": 1,
+      "following": {
+        "Sutra": 0,
+        "Holo Muse": 0,
+        "Starpulse": 0
+      },
+      "season_growth": {
+        "Sutra": 0,
+        "Holo Muse": 0,
+        "Starpulse": 0
+      },
+      "activity": []
+    },
+    "nancy.n@sutra.su": {
+      "username": "Nancy.N@sutra.su",
+      "pilot": "Nancy Nekoichi",
+      "season_number": 1,
+      "following": {
+        "Sutra": 0,
+        "Holo Muse": 0,
+        "Starpulse": 0
+      },
+      "season_growth": {
+        "Sutra": 0,
+        "Holo Muse": 0,
+        "Starpulse": 0
+      },
+      "activity": []
+    },
+    "evelyn.b@sutra.su": {
+      "username": "Evelyn.B@Sutra.su",
+      "pilot": "Evelyn Blackwood",
+      "season_number": 1,
+      "following": {
+        "Sutra": 0,
+        "Holo Muse": 0,
+        "Starpulse": 0
+      },
+      "season_growth": {
+        "Sutra": 0,
+        "Holo Muse": 0,
+        "Starpulse": 0
+      },
+      "activity": []
+    }
+  }
+}

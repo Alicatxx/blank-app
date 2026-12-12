@@ -699,6 +699,7 @@ SPONSORSHIPS_FILE = DATA_DIR / "sponsorships.json"
 BRANDS_FILE = DATA_DIR / "brands.json"
 ARENA_ASSIGNMENTS_FILE = DATA_DIR / "arena_assignments.json"
 SEASON_STATE_FILE = DATA_DIR / "season_state.json"
+SOCIAL_MEDIA_FILE = DATA_DIR / "social_media.json"
 DELETED_TEAMS_FILE = DATA_DIR / "deleted_teams.json"
 SNAPSHOTS_DIR = DATA_DIR / "snapshots"
 MAX_SNAPSHOTS_PER_KIND = 120
@@ -717,6 +718,7 @@ MATCHES_PER_LEG = SPRINTS_PER_LEG * MATCHES_PER_SPRINT
 MATCHES_PER_SEASON = SEASON_LEGS * MATCHES_PER_LEG
 MATCH_WIN_POINTS = 10
 MATCH_DRAW_POINTS = 5
+SOCIAL_MEDIA_SERVICES = ("Sutra", "Holo Muse", "Starpulse")
 
 
 def write_json_atomic(file_path, payload, *, default_serializer=None):
@@ -1063,6 +1065,111 @@ def save_management_data(file_path, payload, data_kind):
     except OSError as err:
         st.error(f"Could not save {data_kind} to {file_path}: {err}")
         return False
+
+
+def ensure_social_media_season(social_data, season_number):
+    season_number = int(season_number)
+    if int(social_data.get("season_number", 0) or 0) == season_number:
+        return False
+
+    social_data["season_number"] = season_number
+    for profile in social_data.setdefault("players", {}).values():
+        profile["season_number"] = season_number
+        profile["season_growth"] = {service: 0 for service in SOCIAL_MEDIA_SERVICES}
+    return True
+
+
+def ensure_social_media_profile(social_data, username, pilot, season_number):
+    profiles = social_data.setdefault("players", {})
+    profile_key = str(username).strip().casefold()
+    profile = profiles.setdefault(profile_key, {
+        "username": str(username),
+        "pilot": str(pilot or username),
+        "season_number": int(season_number),
+        "following": {service: 0 for service in SOCIAL_MEDIA_SERVICES},
+        "season_growth": {service: 0 for service in SOCIAL_MEDIA_SERVICES},
+        "activity": []
+    })
+    profile["username"] = str(username)
+    profile["pilot"] = str(pilot or username)
+    profile.setdefault("following", {})
+    profile.setdefault("season_growth", {})
+    profile.setdefault("activity", [])
+    for service in SOCIAL_MEDIA_SERVICES:
+        profile["following"][service] = int(profile["following"].get(service, 0) or 0)
+        profile["season_growth"][service] = int(profile["season_growth"].get(service, 0) or 0)
+    if int(profile.get("season_number", 0) or 0) != int(season_number):
+        profile["season_number"] = int(season_number)
+        profile["season_growth"] = {service: 0 for service in SOCIAL_MEDIA_SERVICES}
+    return profile
+
+
+def record_social_media_content(social_data, username, pilot, season_number, content):
+    profile = ensure_social_media_profile(social_data, username, pilot, season_number)
+    rolls = {service: random.randint(1, 100) for service in SOCIAL_MEDIA_SERVICES}
+    growth = {service: roll * 1000 for service, roll in rolls.items()}
+    for service, followers in growth.items():
+        profile["following"][service] += followers
+        profile["season_growth"][service] += followers
+    profile["activity"].append({
+        "type": "content",
+        "content": str(content).strip(),
+        "date": datetime.now().isoformat(),
+        "season_number": int(season_number),
+        "rolls": rolls,
+        "growth": growth
+    })
+    return {"rolls": rolls, "growth": growth}
+
+
+def award_social_media_match_win(social_data, team, season_number, match_id, pilot_accounts):
+    awards = {}
+    roster = {str(name).strip().casefold() for name in team.get("players", [])}
+    if not roster:
+        return awards
+
+    for username, account in pilot_accounts.items():
+        roster_name = str(account.get("roster_name") or account.get("pilot") or "").strip()
+        if roster_name.casefold() not in roster:
+            continue
+        profile = ensure_social_media_profile(
+            social_data,
+            username,
+            account.get("pilot", roster_name),
+            season_number
+        )
+        player_awards = {}
+        for service in SOCIAL_MEDIA_SERVICES:
+            check_roll = random.randint(1, 4)
+            follower_roll = None
+            added = 0
+            if check_roll > 1:
+                follower_roll = random.randint(1, {2: 20, 3: 60, 4: 100}[check_roll])
+                added = follower_roll * 1000
+                profile["following"][service] += added
+                profile["season_growth"][service] += added
+            player_awards[service] = {
+                "check_roll": check_roll,
+                "follower_roll": follower_roll,
+                "added": added
+            }
+        profile["activity"].append({
+            "type": "match_win",
+            "content": f"Match win · {team.get('name', 'Unknown team')}",
+            "date": datetime.now().isoformat(),
+            "season_number": int(season_number),
+            "match_id": str(match_id),
+            "services": player_awards
+        })
+        awards[username] = {
+            "pilot": account.get("pilot", roster_name),
+            "services": player_awards
+        }
+    return awards
+
+
+def save_social_media_data(social_data):
+    return save_management_data(SOCIAL_MEDIA_FILE, social_data, "social media following")
 
 
 def load_brands_from_disk():
@@ -1689,6 +1796,10 @@ def reset_season():
     save_matches_to_disk(st.session_state.matches)
     st.session_state.season_state = new_season_state(st.session_state.teams, season_number)
     save_season_state()
+    social_data = copy.deepcopy(st.session_state.social_media)
+    if ensure_social_media_season(social_data, season_number):
+        if save_social_media_data(social_data):
+            st.session_state.social_media = social_data
     return True
 
 
@@ -2496,8 +2607,19 @@ def apply_match_result(participant_names, winner_name, win_points=20, loss_point
         })
 
     save_teams_to_disk(st.session_state.teams)
+    season_number = ensure_season_state(st.session_state.teams).get("season_number", 1)
+    match_id = f"match_{season_number}_{len(st.session_state.matches) + 1}"
+    social_data = copy.deepcopy(st.session_state.social_media)
+    winning_team = get_team_by_name(winner_name)
+    social_awards = award_social_media_match_win(
+        social_data,
+        winning_team,
+        season_number,
+        match_id,
+        dict(account_pilot_options(st.secrets.get("accounts", {})))
+    )
     match_record = {
-        "id": f"match_{len(st.session_state.matches) + 1}",
+        "id": match_id,
         "date": now.isoformat(),
         "participants": participant_names,
         "winner": winner_name,
@@ -2507,10 +2629,14 @@ def apply_match_result(participant_names, winner_name, win_points=20, loss_point
         "loss_points": int(loss_points),
         "notes": notes,
         "updated_teams": updated_teams,
-        "participant_pilots": participant_pilots
+        "participant_pilots": participant_pilots,
+        "social_media_awards": social_awards
     }
     st.session_state.matches.append(match_record)
     save_matches_to_disk(st.session_state.matches)
+    if not save_social_media_data(social_data):
+        return False, "Match result saved, but social media growth could not be saved."
+    st.session_state.social_media = social_data
     return True, "Match result saved and team points updated."
 
 
@@ -2549,7 +2675,15 @@ def get_arena_name(arena_id):
     return arena.get("name", "Unknown arena") if arena else "Unknown arena"
 
 
-def create_scheduled_match_record(teams, participants, winner, arena_id, schedule_details, season_state):
+def create_scheduled_match_record(
+    teams,
+    participants,
+    winner,
+    arena_id,
+    schedule_details,
+    season_state,
+    social_data
+):
     now = datetime.now().isoformat()
     is_draw = winner == "Draw"
     winner_name = "Draw" if is_draw else winner
@@ -2595,8 +2729,19 @@ def create_scheduled_match_record(teams, participants, winner, arena_id, schedul
         })
 
     arena_name = get_arena_name(arena_id)
+    match_id = f"season_{season_state['season_number']}_{schedule_details['schedule_id']}"
+    social_awards = {}
+    if not is_draw:
+        winning_team = next(team for team in teams if team.get("name") == winner_name)
+        social_awards = award_social_media_match_win(
+            social_data,
+            winning_team,
+            season_state["season_number"],
+            match_id,
+            dict(account_pilot_options(st.secrets.get("accounts", {})))
+        )
     record = {
-        "id": f"season_{season_state['season_number']}_{schedule_details['schedule_id']}",
+        "id": match_id,
         "date": now,
         "participants": participants,
         "winner": winner_name,
@@ -2616,7 +2761,8 @@ def create_scheduled_match_record(teams, participants, winner, arena_id, schedul
         "leg": schedule_details["leg"],
         "sprint": schedule_details["sprint"],
         "match_number": schedule_details["match_number"],
-        "suvara_match": schedule_details["suvara_match"]
+        "suvara_match": schedule_details["suvara_match"],
+        "social_media_awards": social_awards
     }
     return record
 
@@ -2625,6 +2771,7 @@ def commit_scheduled_match(leg_number, slot, participants, winner, round_number,
     season_state = copy.deepcopy(st.session_state.season_state)
     teams = copy.deepcopy(st.session_state.teams)
     matches = copy.deepcopy(st.session_state.matches)
+    social_data = copy.deepcopy(st.session_state.social_media)
     leg = get_season_leg(season_state, leg_number)
     if not leg:
         return False, "The selected leg does not exist.", None
@@ -2658,7 +2805,8 @@ def commit_scheduled_match(leg_number, slot, participants, winner, round_number,
             winner,
             slot.get("arena_id", ""),
             details,
-            season_state
+            season_state,
+            social_data
         )
     except (KeyError, ValueError) as err:
         return False, str(err), None
@@ -2695,9 +2843,12 @@ def commit_scheduled_match(leg_number, slot, participants, winner, round_number,
         return False, "Match history could not be saved.", None
     if not save_season_state(season_state):
         return False, "Season progress could not be saved.", None
+    if not save_social_media_data(social_data):
+        return False, "Match result saved, but social media growth could not be saved.", None
     st.session_state.teams = teams
     st.session_state.matches = matches
     st.session_state.season_state = season_state
+    st.session_state.social_media = social_data
     return True, "Scheduled match resolved and points awarded.", record
 
 
@@ -2705,6 +2856,7 @@ def finalize_league_matches(leg_number):
     season_state = copy.deepcopy(st.session_state.season_state)
     teams = copy.deepcopy(st.session_state.teams)
     matches = copy.deepcopy(st.session_state.matches)
+    social_data = copy.deepcopy(st.session_state.social_media)
     leg = get_season_leg(season_state, leg_number)
     if not leg or not leg.get("league_pairing_generated"):
         return False, "Pair the league teams for this leg before finalizing.", []
@@ -2771,7 +2923,8 @@ def finalize_league_matches(leg_number):
                     "match_number": match_number,
                     "suvara_match": False
                 },
-                season_state
+                season_state,
+                social_data
             )
             record["winner_randomized"] = winner_randomized
             slot["winner"] = winner
@@ -2792,9 +2945,12 @@ def finalize_league_matches(leg_number):
         return False, "League match history could not be saved.", []
     if not save_season_state(season_state):
         return False, "League schedule results could not be saved.", []
+    if not save_social_media_data(social_data):
+        return False, "League results saved, but social media growth could not be saved.", []
     st.session_state.teams = teams
     st.session_state.matches = matches
     st.session_state.season_state = season_state
+    st.session_state.social_media = social_data
     return True, f"Finalized {len(records)} league match(es).", records
 
 
@@ -3248,7 +3404,14 @@ if "arena_assignments" not in st.session_state:
     st.session_state.arena_assignments = load_json_dict(ARENA_ASSIGNMENTS_FILE)
 if "season_state" not in st.session_state:
     st.session_state.season_state = load_json_dict(SEASON_STATE_FILE)
-ensure_season_state(st.session_state.teams)
+active_season_state = ensure_season_state(st.session_state.teams)
+if "social_media" not in st.session_state:
+    st.session_state.social_media = load_json_dict(SOCIAL_MEDIA_FILE)
+if ensure_social_media_season(
+    st.session_state.social_media,
+    active_season_state.get("season_number", 1)
+):
+    save_social_media_data(st.session_state.social_media)
 
 def team_leaderboard_details(team, position):
     points = int(team.get("points", 0))
@@ -3531,6 +3694,95 @@ def render_arena_details(arena):
         st.image(arena["deployment_image_url"], caption="Deployment plan", use_container_width=True)
 
 
+def build_social_media_growth_chart(profile, season_number):
+    chart_events = []
+    for item in profile["activity"]:
+        if int(item.get("season_number", 0) or 0) != int(season_number):
+            continue
+        event_date = pd.to_datetime(item.get("date", ""), errors="coerce")
+        if pd.isna(event_date):
+            continue
+        if item.get("type") == "content":
+            growth = item.get("growth", {})
+        else:
+            growth = {
+                service: item.get("services", {}).get(service, {}).get("added", 0)
+                for service in SOCIAL_MEDIA_SERVICES
+            }
+        chart_events.append({
+            "Date": event_date.normalize(),
+            **{
+                service: int(growth.get(service, 0) or 0)
+                for service in SOCIAL_MEDIA_SERVICES
+            }
+        })
+
+    if not chart_events:
+        return None
+
+    growth_chart = (
+        pd.DataFrame(chart_events)
+        .groupby("Date")[list(SOCIAL_MEDIA_SERVICES)]
+        .sum()
+        .sort_index()
+        .cumsum()
+    )
+    growth_chart.loc[growth_chart.index.min() - pd.Timedelta(days=1)] = 0
+    return growth_chart.sort_index()
+
+
+def render_social_media_following(account, key_prefix):
+    social_data = st.session_state.social_media
+    season_number = ensure_season_state(st.session_state.teams).get("season_number", 1)
+    profile = ensure_social_media_profile(
+        social_data,
+        account["username"],
+        account.get("pilot", account["username"]),
+        season_number
+    )
+    st.subheader("Social Media Following")
+    st.caption(f"Season {season_number}")
+    service_columns = st.columns(3)
+    for column, service in zip(service_columns, SOCIAL_MEDIA_SERVICES):
+        with column:
+            if st.button(
+                f"{service} · {profile['following'][service]:,}",
+                key=f"{key_prefix}_social_{service.casefold().replace(' ', '_')}",
+                use_container_width=True
+            ):
+                st.session_state[f"{key_prefix}_selected_social_service"] = service
+
+    st.caption("Cumulative follower growth this season")
+    growth_chart = build_social_media_growth_chart(profile, season_number)
+    if growth_chart is not None:
+        st.line_chart(growth_chart, height=220, y_label="Followers gained")
+    else:
+        st.info("No social media growth has been recorded this season yet.")
+
+    selected_service = st.session_state.get(f"{key_prefix}_selected_social_service")
+    if selected_service in SOCIAL_MEDIA_SERVICES:
+        st.metric(
+            f"{selected_service} growth this season",
+            f"+{profile['season_growth'][selected_service]:,}"
+        )
+        service_activity = []
+        for item in reversed(profile["activity"]):
+            if int(item.get("season_number", 0) or 0) != int(season_number):
+                continue
+            if item.get("type") == "content":
+                growth = item.get("growth", {}).get(selected_service, 0)
+            else:
+                growth = item.get("services", {}).get(selected_service, {}).get("added", 0)
+            if growth:
+                service_activity.append({
+                    "Date": item.get("date", "")[:16].replace("T", " "),
+                    "Content": item.get("content", "Match win"),
+                    "Followers": f"+{int(growth):,}"
+                })
+        if service_activity:
+            st.dataframe(pd.DataFrame(service_activity[:5]), use_container_width=True, hide_index=True)
+
+
 def render_pilot_profile(current_account, show_divider=False):
     pilot_name = current_account.get("pilot", "")
     roster_name = current_account.get("roster_name", pilot_name)
@@ -3651,8 +3903,7 @@ def render_pilot_profile(current_account, show_divider=False):
                     st.caption("No arenas assigned.")
         with middle_row[1]:
             with st.container(border=True):
-                st.subheader("Reserve Rewards")
-                st.caption("No reserve rewards have been recorded.")
+                render_social_media_following(current_account, "pilot")
 
         bottom_row = st.columns(2)
         with bottom_row[0]:
@@ -4263,7 +4514,7 @@ tab_labels.extend(["Match History", "Rank Info"])
 if is_admin:
     tab_labels.extend([
         "Match Results", "Teams", "Pilot Stats", "Maps", "Security Work",
-        "Management", "Brand Management", "Season Management"
+        "Management", "Brand Management", "Season Management", "Social Media"
     ])
 
 tab_map = dict(zip(tab_labels, st.tabs(tab_labels, on_change="rerun")))
@@ -4278,6 +4529,7 @@ tab7 = tab_map.get("Security Work")
 tab8 = tab_map.get("Management")
 tab10 = tab_map.get("Brand Management")
 tab9 = tab_map.get("Season Management")
+tab_social = tab_map.get("Social Media")
 tab_my_stats = tab_map.get("My Stats")
 
 if tab1.open:
@@ -6061,3 +6313,71 @@ if is_admin and tab9.open:
 if is_admin and tab10.open:
     with tab10:
         render_brand_management()
+
+if is_admin and tab_social is not None and tab_social.open:
+    with tab_social:
+        st.header("Social Media Management")
+        st.caption("Content rolls 1d100 for each service, adding the roll × 1,000 followers.")
+        pilot_accounts = account_pilot_options(accounts)
+        season_number = ensure_season_state(st.session_state.teams).get("season_number", 1)
+
+        if not pilot_accounts:
+            st.info("No pilot accounts are configured.")
+        else:
+            for index in range(0, len(pilot_accounts), 2):
+                player_columns = st.columns(2)
+                for column, (username, player_account) in zip(
+                    player_columns,
+                    pilot_accounts[index:index + 2]
+                ):
+                    with column:
+                        with st.container(border=True):
+                            flash_key = f"social_media_flash_{username.casefold()}"
+                            if flash_message := st.session_state.pop(flash_key, None):
+                                st.success(flash_message)
+                            profile = ensure_social_media_profile(
+                                st.session_state.social_media,
+                                username,
+                                player_account.get("pilot", username),
+                                season_number
+                            )
+                            st.subheader(player_account.get("pilot", username))
+                            st.caption(username)
+                            follower_columns = st.columns(3)
+                            for follower_column, service in zip(follower_columns, SOCIAL_MEDIA_SERVICES):
+                                with follower_column:
+                                    st.metric(service, f"{profile['following'][service]:,}")
+                                    st.caption(f"+{profile['season_growth'][service]:,} this season")
+
+                            with st.form(f"social_content_{username.casefold()}"):
+                                content_name = st.text_input(
+                                    "Content made",
+                                    placeholder="Describe the post, stream, or other content"
+                                )
+                                submit_content = st.form_submit_button(
+                                    "Roll content growth",
+                                    use_container_width=True
+                                )
+                            if submit_content:
+                                if not content_name.strip():
+                                    st.error("Enter a description for the content.")
+                                else:
+                                    social_data = copy.deepcopy(st.session_state.social_media)
+                                    result = record_social_media_content(
+                                        social_data,
+                                        username,
+                                        player_account.get("pilot", username),
+                                        season_number,
+                                        content_name
+                                    )
+                                    if save_social_media_data(social_data):
+                                        st.session_state.social_media = social_data
+                                        st.session_state[flash_key] = (
+                                            "Followers added · " + " · ".join(
+                                                f"{service}: +{result['growth'][service]:,}"
+                                                for service in SOCIAL_MEDIA_SERVICES
+                                            )
+                                        )
+                                        st.rerun()
+                                    else:
+                                        st.error("Content was not saved; follower counts were not updated.")
