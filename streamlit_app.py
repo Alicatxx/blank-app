@@ -17,7 +17,9 @@ from io import BytesIO
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 # Page configuration
-st.set_page_config(page_title="Mech Ranking System", page_icon="🤖", layout="wide")
+LOTUS_ICON_PATH = Path(__file__).resolve().parent / "ui_assets" / "sutra-lotus-icon.png"
+LOTUS_ICON_DATA_URI = "data:image/png;base64," + base64.b64encode(LOTUS_ICON_PATH.read_bytes()).decode("ascii")
+st.set_page_config(page_title="Mara Rank", page_icon=LOTUS_ICON_DATA_URI, layout="wide")
 
 # Styling
 st.markdown("""
@@ -637,13 +639,14 @@ def canonicalize_mech_name(mech_name):
 
 MAPS = ["Steel Valley", "Crimson Canyon", "Azure Wastes", "Neon City", "Volcanic Core"]
 SEASON_PROMOTION_SPOTS = 3
+TEAM_POINTS_RESET_REVISION = 1
 
 DEFAULT_TEAMS = [
     {
         "id": "team_1",
         "name": "Quantrix",
         "tier": "Deva Samyak-Samādhi",
-        "points": 1420,
+        "points": 0,
         "wins": 12,
         "losses": 5,
         "created": datetime.now().isoformat(),
@@ -654,7 +657,7 @@ DEFAULT_TEAMS = [
         "id": "team_2",
         "name": "Shadows Grasp",
         "tier": "Deva Samyak-Samādhi",
-        "points": 1675,
+        "points": 0,
         "wins": 14,
         "losses": 7,
         "created": datetime.now().isoformat(),
@@ -665,7 +668,7 @@ DEFAULT_TEAMS = [
         "id": "team_3",
         "name": "Platinum Style",
         "tier": "Deva Samyak-Samādhi",
-        "points": 1550,
+        "points": 0,
         "wins": 13,
         "losses": 6,
         "created": datetime.now().isoformat(),
@@ -676,7 +679,7 @@ DEFAULT_TEAMS = [
         "id": "team_4",
         "name": "The Four Lords",
         "tier": "Deva Samyak-Samādhi",
-        "points": 1550,
+        "points": 0,
         "wins": 13,
         "losses": 6,
         "created": datetime.now().isoformat(),
@@ -3212,9 +3215,13 @@ def parse_uploaded_json_file(uploaded_file):
     return None, f"Invalid JSON ({last_error})"
 
 # Session state initialization
-if "teams" not in st.session_state:
+if (
+    "teams" not in st.session_state
+    or st.session_state.get("team_points_reset_revision") != TEAM_POINTS_RESET_REVISION
+):
     disk_teams = load_teams_from_disk()
     st.session_state.teams = disk_teams if disk_teams else [dict(t) for t in DEFAULT_TEAMS]
+    st.session_state.team_points_reset_revision = TEAM_POINTS_RESET_REVISION
 
 filtered_teams = filter_deleted_teams(st.session_state.teams)
 if len(filtered_teams) != len(st.session_state.teams):
