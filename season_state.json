@@ -1,0 +1,3529 @@
+{
+  "season_number": 1,
+  "remaining": {
+    "team_1": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_7": {
+      "matches": 15,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_8": {
+      "matches": 15,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_9": {
+      "matches": 15,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_10": {
+      "matches": 15,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_11": {
+      "matches": 15,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_12": {
+      "matches": 15,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_76": {
+      "matches": 15,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_77": {
+      "matches": 15,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_78": {
+      "matches": 15,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_79": {
+      "matches": 15,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_80": {
+      "matches": 15,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_81": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_82": {
+      "matches": 15,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_14": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_15": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_16": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_17": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_18": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_19": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_20": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_21": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_22": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_23": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_24": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_25": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_26": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_27": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_28": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_29": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_30": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_31": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_32": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_33": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_34": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_35": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_36": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_37": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_38": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_39": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_40": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_41": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_42": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_43": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_44": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_45": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_46": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_47": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_48": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_49": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_50": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_51": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_52": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_53": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_54": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_55": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_56": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_57": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_58": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_59": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_60": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_61": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_62": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_63": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_64": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_65": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_66": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_67": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_68": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_69": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_70": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_71": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_72": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_73": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_74": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    },
+    "team_75": {
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
+    }
+  },
+  "legs": [
+    {
+      "number": 1,
+      "suvara_matches": [
+        {
+          "id": "leg1_match1",
+          "number": 1,
+          "sprint": 1,
+          "opponent": "",
+          "arena_id": "",
+          "outcome": "",
+          "resolved": false,
+          "waived": false
+        },
+        {
+          "id": "leg1_match2",
+          "number": 2,
+          "sprint": 1,
+          "opponent": "",
+          "arena_id": "",
+          "outcome": "",
+          "resolved": false,
+          "waived": false
+        },
+        {
+          "id": "leg1_match3",
+          "number": 3,
+          "sprint": 1,
+          "opponent": "",
+          "arena_id": "",
+          "outcome": "",
+          "resolved": false,
+          "waived": false
+        },
+        {
+          "id": "leg1_match4",
+          "number": 4,
+          "sprint": 1,
+          "opponent": "",
+          "arena_id": "",
+          "outcome": "",
+          "resolved": false,
+          "waived": false
+        },
+        {
+          "id": "leg1_match5",
+          "number": 5,
+          "sprint": 2,
+          "opponent": "",
+          "arena_id": "",
+          "outcome": "",
+          "resolved": false,
+          "waived": false
+        },
+        {
+          "id": "leg1_match6",
+          "number": 6,
+          "sprint": 2,
+          "opponent": "",
+          "arena_id": "",
+          "outcome": "",
+          "resolved": false,
+          "waived": false
+        },
+        {
+          "id": "leg1_match7",
+          "number": 7,
+          "sprint": 2,
+          "opponent": "",
+          "arena_id": "",
+          "outcome": "",
+          "resolved": false,
+          "waived": false
+        },
+        {
+          "id": "leg1_match8",
+          "number": 8,
+          "sprint": 2,
+          "opponent": "",
+          "arena_id": "",
+          "outcome": "",
+          "resolved": false,
+          "waived": false
+        }
+      ],
+      "league_rounds": [
+        {
+          "number": 1,
+          "matches": [
+            {
+              "id": "leg1_round1_pair1",
+              "team_a": "Crimson Orchid",
+              "team_b": "Pattern Breakers",
+              "arena_id": "map_1",
+              "winner": "Crimson Orchid",
+              "outcome": "",
+              "resolved": true,
+              "resolved_at": "2026-12-14T16:52:10.664011"
+            },
+            {
+              "id": "leg1_round1_pair2",
+              "team_a": "Emberline Rookies",
+              "team_b": "Mud Rat Collective",
+              "arena_id": "map_1",
+              "winner": "Draw",
+              "outcome": "",
+              "resolved": true,
+              "resolved_at": "2026-12-14T16:52:10.664264"
+            },
+            {
+              "id": "leg1_round1_pair3",
+              "team_a": "Gutterlight Saints",
+              "team_b": "Pale Drifters",
+              "arena_id": "map_1",
+              "winner": "Pale Drifters",
+              "outcome": "",
+              "resolved": true,
+              "resolved_at": "2026-12-14T16:52:10.664362"
+            },
+            {
+              "id": "leg1_round1_pair4",
+              "team_a": "Iron Orchid",
+              "team_b": "Rust Jackets",
+              "arena_id": "map_1",
+              "winner": "Rust Jackets",
+              "outcome": "",
+              "resolved": true,
+              "resolved_at": "2026-12-14T16:52:10.664499"
+            },
+            {
+              "id": "leg1_round1_pair5",
+              "team_a": "Copper Tract",
+              "team_b": "Blue Ember Union",
+              "arena_id": "map_1",
+              "winner": "Copper Tract",
+              "outcome": "",
+              "resolved": true,
+              "resolved_at": "2026-12-14T16:52:10.664629"
+            },
+            {
+              "id": "leg1_round1_pair6",
+              "team_a": "Jade Sparks",
+              "team_b": "Neon Wasp Syndicate",
+              "arena_id": "map_1",
+              "winner": "Draw",
+              "outcome": "",
+              "resolved": true,
+              "resolved_at": "2026-12-14T16:52:10.664752"
+            }
+          ],
+          "byes": [
+            "Silver Sprout"
+          ],
+          "finalized": true
+        },
+        {
+          "number": 2,
+          "matches": [
+            {
+              "id": "leg1_round2_pair1",
+              "team_a": "Emberline Rookies",
+              "team_b": "Pattern Breakers",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round2_pair2",
+              "team_a": "Neon Wasp Syndicate",
+              "team_b": "Mud Rat Collective",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round2_pair3",
+              "team_a": "Pale Drifters",
+              "team_b": "Rust Jackets",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round2_pair4",
+              "team_a": "Gutterlight Saints",
+              "team_b": "Iron Orchid",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round2_pair5",
+              "team_a": "Silver Sprout",
+              "team_b": "Blue Ember Union",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round2_pair6",
+              "team_a": "Jade Sparks",
+              "team_b": "Crimson Orchid",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            }
+          ],
+          "byes": [
+            "Copper Tract"
+          ],
+          "finalized": false
+        },
+        {
+          "number": 3,
+          "matches": [
+            {
+              "id": "leg1_round3_pair1",
+              "team_a": "Silver Sprout",
+              "team_b": "Copper Tract",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round3_pair2",
+              "team_a": "Pale Drifters",
+              "team_b": "Blue Ember Union",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round3_pair3",
+              "team_a": "Crimson Orchid",
+              "team_b": "Iron Orchid",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round3_pair4",
+              "team_a": "Rust Jackets",
+              "team_b": "Neon Wasp Syndicate",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round3_pair5",
+              "team_a": "Mud Rat Collective",
+              "team_b": "Pattern Breakers",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round3_pair6",
+              "team_a": "Emberline Rookies",
+              "team_b": "Gutterlight Saints",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            }
+          ],
+          "byes": [
+            "Jade Sparks"
+          ],
+          "finalized": false
+        },
+        {
+          "number": 4,
+          "matches": [
+            {
+              "id": "leg1_round4_pair1",
+              "team_a": "Iron Orchid",
+              "team_b": "Silver Sprout",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round4_pair2",
+              "team_a": "Emberline Rookies",
+              "team_b": "Blue Ember Union",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round4_pair3",
+              "team_a": "Crimson Orchid",
+              "team_b": "Gutterlight Saints",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round4_pair4",
+              "team_a": "Rust Jackets",
+              "team_b": "Copper Tract",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round4_pair5",
+              "team_a": "Jade Sparks",
+              "team_b": "Pattern Breakers",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round4_pair6",
+              "team_a": "Neon Wasp Syndicate",
+              "team_b": "Pale Drifters",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            }
+          ],
+          "byes": [
+            "Mud Rat Collective"
+          ],
+          "finalized": false
+        },
+        {
+          "number": 5,
+          "matches": [
+            {
+              "id": "leg1_round5_pair1",
+              "team_a": "Pale Drifters",
+              "team_b": "Jade Sparks",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round5_pair2",
+              "team_a": "Blue Ember Union",
+              "team_b": "Mud Rat Collective",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round5_pair3",
+              "team_a": "Emberline Rookies",
+              "team_b": "Crimson Orchid",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round5_pair4",
+              "team_a": "Copper Tract",
+              "team_b": "Pattern Breakers",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round5_pair5",
+              "team_a": "Silver Sprout",
+              "team_b": "Neon Wasp Syndicate",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round5_pair6",
+              "team_a": "Gutterlight Saints",
+              "team_b": "Rust Jackets",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            }
+          ],
+          "byes": [
+            "Iron Orchid"
+          ],
+          "finalized": false
+        },
+        {
+          "number": 6,
+          "matches": [
+            {
+              "id": "leg1_round6_pair1",
+              "team_a": "Jade Sparks",
+              "team_b": "Blue Ember Union",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round6_pair2",
+              "team_a": "Pattern Breakers",
+              "team_b": "Silver Sprout",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round6_pair3",
+              "team_a": "Neon Wasp Syndicate",
+              "team_b": "Emberline Rookies",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round6_pair4",
+              "team_a": "Copper Tract",
+              "team_b": "Pale Drifters",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round6_pair5",
+              "team_a": "Gutterlight Saints",
+              "team_b": "Mud Rat Collective",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round6_pair6",
+              "team_a": "Rust Jackets",
+              "team_b": "Crimson Orchid",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            }
+          ],
+          "byes": [
+            "Iron Orchid"
+          ],
+          "finalized": false
+        },
+        {
+          "number": 7,
+          "matches": [
+            {
+              "id": "leg1_round7_pair1",
+              "team_a": "Silver Sprout",
+              "team_b": "Gutterlight Saints",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round7_pair2",
+              "team_a": "Crimson Orchid",
+              "team_b": "Mud Rat Collective",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round7_pair3",
+              "team_a": "Blue Ember Union",
+              "team_b": "Iron Orchid",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round7_pair4",
+              "team_a": "Neon Wasp Syndicate",
+              "team_b": "Copper Tract",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round7_pair5",
+              "team_a": "Rust Jackets",
+              "team_b": "Jade Sparks",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round7_pair6",
+              "team_a": "Emberline Rookies",
+              "team_b": "Pale Drifters",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            }
+          ],
+          "byes": [
+            "Pattern Breakers"
+          ],
+          "finalized": false
+        },
+        {
+          "number": 8,
+          "matches": [
+            {
+              "id": "leg1_round8_pair1",
+              "team_a": "Blue Ember Union",
+              "team_b": "Rust Jackets",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round8_pair2",
+              "team_a": "Pale Drifters",
+              "team_b": "Mud Rat Collective",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round8_pair3",
+              "team_a": "Neon Wasp Syndicate",
+              "team_b": "Gutterlight Saints",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round8_pair4",
+              "team_a": "Copper Tract",
+              "team_b": "Jade Sparks",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round8_pair5",
+              "team_a": "Crimson Orchid",
+              "team_b": "Silver Sprout",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            },
+            {
+              "id": "leg1_round8_pair6",
+              "team_a": "Iron Orchid",
+              "team_b": "Emberline Rookies",
+              "arena_id": "",
+              "winner": "",
+              "outcome": "",
+              "resolved": false
+            }
+          ],
+          "byes": [
+            "Pattern Breakers"
+          ],
+          "finalized": false
+        }
+      ],
+      "league_excluded_teams": [],
+      "suvara_excluded_from_leg_pairings": true,
+      "league_pairing_generated": true,
+      "league_matches_finalized": false,
+      "suvara_plan_saved": false,
+      "league_rounds_by_tier": {
+        "SampaJanna": [
+          {
+            "number": 1,
+            "matches": [
+              {
+                "id": "leg1_sampajanna_round1_pair1",
+                "team_a": "Eightfold Blades",
+                "team_b": "Mirrored Path",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_sampajanna_round1_pair2",
+                "team_a": "Violet Acsendants",
+                "team_b": "Guilded Wheel",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_sampajanna_round1_pair3",
+                "team_a": "Radient Paralax",
+                "team_b": "Sovereign Line",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_sampajanna_round1_pair4",
+                "team_a": "Violet Acsendants",
+                "team_b": "Halcyon Verge",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [],
+            "finalized": false
+          },
+          {
+            "number": 2,
+            "matches": [
+              {
+                "id": "leg1_sampajanna_round2_pair1",
+                "team_a": "Sovereign Line",
+                "team_b": "Violet Acsendants",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_sampajanna_round2_pair2",
+                "team_a": "Guilded Wheel",
+                "team_b": "Mirrored Path",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_sampajanna_round2_pair3",
+                "team_a": "Halcyon Verge",
+                "team_b": "Radient Paralax",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_sampajanna_round2_pair4",
+                "team_a": "Violet Acsendants",
+                "team_b": "Eightfold Blades",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [],
+            "finalized": false
+          },
+          {
+            "number": 3,
+            "matches": [
+              {
+                "id": "leg1_sampajanna_round3_pair1",
+                "team_a": "Mirrored Path",
+                "team_b": "Radient Paralax",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_sampajanna_round3_pair2",
+                "team_a": "Sovereign Line",
+                "team_b": "Eightfold Blades",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_sampajanna_round3_pair3",
+                "team_a": "Violet Acsendants",
+                "team_b": "Violet Acsendants",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_sampajanna_round3_pair4",
+                "team_a": "Halcyon Verge",
+                "team_b": "Guilded Wheel",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [],
+            "finalized": false
+          },
+          {
+            "number": 4,
+            "matches": [
+              {
+                "id": "leg1_sampajanna_round4_pair1",
+                "team_a": "Guilded Wheel",
+                "team_b": "Sovereign Line",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_sampajanna_round4_pair2",
+                "team_a": "Eightfold Blades",
+                "team_b": "Radient Paralax",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_sampajanna_round4_pair3",
+                "team_a": "Violet Acsendants",
+                "team_b": "Mirrored Path",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Violet Acsendants",
+              "Halcyon Verge"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 5,
+            "matches": [
+              {
+                "id": "leg1_sampajanna_round5_pair1",
+                "team_a": "Radient Paralax",
+                "team_b": "Guilded Wheel",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_sampajanna_round5_pair2",
+                "team_a": "Sovereign Line",
+                "team_b": "Mirrored Path",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_sampajanna_round5_pair3",
+                "team_a": "Halcyon Verge",
+                "team_b": "Eightfold Blades",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Violet Acsendants",
+              "Violet Acsendants"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 6,
+            "matches": [
+              {
+                "id": "leg1_sampajanna_round6_pair1",
+                "team_a": "Violet Acsendants",
+                "team_b": "Radient Paralax",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_sampajanna_round6_pair2",
+                "team_a": "Mirrored Path",
+                "team_b": "Halcyon Verge",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_sampajanna_round6_pair3",
+                "team_a": "Guilded Wheel",
+                "team_b": "Eightfold Blades",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Sovereign Line",
+              "Violet Acsendants"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 7,
+            "matches": [
+              {
+                "id": "leg1_sampajanna_round7_pair1",
+                "team_a": "Halcyon Verge",
+                "team_b": "Sovereign Line",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Violet Acsendants",
+              "Guilded Wheel",
+              "Radient Paralax",
+              "Mirrored Path",
+              "Eightfold Blades",
+              "Violet Acsendants"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 8,
+            "matches": [],
+            "byes": [
+              "Eightfold Blades",
+              "Mirrored Path",
+              "Halcyon Verge",
+              "Guilded Wheel",
+              "Violet Acsendants",
+              "Sovereign Line",
+              "Radient Paralax",
+              "Violet Acsendants"
+            ],
+            "finalized": false
+          }
+        ],
+        "Samyag-Vyāyāma": [
+          {
+            "number": 1,
+            "matches": [
+              {
+                "id": "leg1_samyag_vy_y_ma_round1_pair1",
+                "team_a": "Legal Limit",
+                "team_b": "Thunder Brigade",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round1_pair2",
+                "team_a": "The Loom",
+                "team_b": "Thorns Obsidian",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round1_pair3",
+                "team_a": "Reciters",
+                "team_b": "Paradox Unit",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round1_pair4",
+                "team_a": "Shifting Sprinters",
+                "team_b": "Iron Runner",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Apex Shatterers"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 2,
+            "matches": [
+              {
+                "id": "leg1_samyag_vy_y_ma_round2_pair1",
+                "team_a": "Thorns Obsidian",
+                "team_b": "Paradox Unit",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round2_pair2",
+                "team_a": "Shifting Sprinters",
+                "team_b": "The Loom",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round2_pair3",
+                "team_a": "Legal Limit",
+                "team_b": "Iron Runner",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round2_pair4",
+                "team_a": "Apex Shatterers",
+                "team_b": "Reciters",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Thunder Brigade"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 3,
+            "matches": [
+              {
+                "id": "leg1_samyag_vy_y_ma_round3_pair1",
+                "team_a": "Apex Shatterers",
+                "team_b": "Legal Limit",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round3_pair2",
+                "team_a": "Thunder Brigade",
+                "team_b": "Paradox Unit",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round3_pair3",
+                "team_a": "The Loom",
+                "team_b": "Iron Runner",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round3_pair4",
+                "team_a": "Thorns Obsidian",
+                "team_b": "Reciters",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Shifting Sprinters"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 4,
+            "matches": [
+              {
+                "id": "leg1_samyag_vy_y_ma_round4_pair1",
+                "team_a": "Thorns Obsidian",
+                "team_b": "Thunder Brigade",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round4_pair2",
+                "team_a": "Legal Limit",
+                "team_b": "Shifting Sprinters",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round4_pair3",
+                "team_a": "Reciters",
+                "team_b": "Iron Runner",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round4_pair4",
+                "team_a": "Apex Shatterers",
+                "team_b": "The Loom",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Paradox Unit"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 5,
+            "matches": [
+              {
+                "id": "leg1_samyag_vy_y_ma_round5_pair1",
+                "team_a": "Thunder Brigade",
+                "team_b": "Reciters",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round5_pair2",
+                "team_a": "Iron Runner",
+                "team_b": "Paradox Unit",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round5_pair3",
+                "team_a": "Shifting Sprinters",
+                "team_b": "Apex Shatterers",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round5_pair4",
+                "team_a": "Legal Limit",
+                "team_b": "Thorns Obsidian",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "The Loom"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 6,
+            "matches": [
+              {
+                "id": "leg1_samyag_vy_y_ma_round6_pair1",
+                "team_a": "Thorns Obsidian",
+                "team_b": "Iron Runner",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round6_pair2",
+                "team_a": "Paradox Unit",
+                "team_b": "Apex Shatterers",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round6_pair3",
+                "team_a": "Legal Limit",
+                "team_b": "Reciters",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round6_pair4",
+                "team_a": "The Loom",
+                "team_b": "Thunder Brigade",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Shifting Sprinters"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 7,
+            "matches": [
+              {
+                "id": "leg1_samyag_vy_y_ma_round7_pair1",
+                "team_a": "The Loom",
+                "team_b": "Reciters",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round7_pair2",
+                "team_a": "Apex Shatterers",
+                "team_b": "Iron Runner",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round7_pair3",
+                "team_a": "Paradox Unit",
+                "team_b": "Legal Limit",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round7_pair4",
+                "team_a": "Thunder Brigade",
+                "team_b": "Shifting Sprinters",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Thorns Obsidian"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 8,
+            "matches": [
+              {
+                "id": "leg1_samyag_vy_y_ma_round8_pair1",
+                "team_a": "Thunder Brigade",
+                "team_b": "Apex Shatterers",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round8_pair2",
+                "team_a": "Thorns Obsidian",
+                "team_b": "Shifting Sprinters",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_vy_y_ma_round8_pair3",
+                "team_a": "Legal Limit",
+                "team_b": "The Loom",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Iron Runner",
+              "Reciters",
+              "Paradox Unit"
+            ],
+            "finalized": false
+          }
+        ],
+        "Samyag-Ájīva": [
+          {
+            "number": 1,
+            "matches": [
+              {
+                "id": "leg1_samyag_j_va_round1_pair1",
+                "team_a": "Fault Point",
+                "team_b": "Night Glass",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round1_pair2",
+                "team_a": "Pale Halo",
+                "team_b": "Violence Array",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round1_pair3",
+                "team_a": "Radian Fruit",
+                "team_b": "Emerald Wake",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round1_pair4",
+                "team_a": "Golden Circuit",
+                "team_b": "Wake",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round1_pair5",
+                "team_a": "Verdance",
+                "team_b": "Pulse Teather",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [],
+            "finalized": false
+          },
+          {
+            "number": 2,
+            "matches": [
+              {
+                "id": "leg1_samyag_j_va_round2_pair1",
+                "team_a": "Fault Point",
+                "team_b": "Verdance",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round2_pair2",
+                "team_a": "Emerald Wake",
+                "team_b": "Violence Array",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round2_pair3",
+                "team_a": "Golden Circuit",
+                "team_b": "Radian Fruit",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round2_pair4",
+                "team_a": "Pulse Teather",
+                "team_b": "Wake",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round2_pair5",
+                "team_a": "Night Glass",
+                "team_b": "Pale Halo",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [],
+            "finalized": false
+          },
+          {
+            "number": 3,
+            "matches": [
+              {
+                "id": "leg1_samyag_j_va_round3_pair1",
+                "team_a": "Violence Array",
+                "team_b": "Pulse Teather",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round3_pair2",
+                "team_a": "Pale Halo",
+                "team_b": "Wake",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round3_pair3",
+                "team_a": "Golden Circuit",
+                "team_b": "Emerald Wake",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round3_pair4",
+                "team_a": "Verdance",
+                "team_b": "Radian Fruit",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Night Glass",
+              "Fault Point"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 4,
+            "matches": [
+              {
+                "id": "leg1_samyag_j_va_round4_pair1",
+                "team_a": "Radian Fruit",
+                "team_b": "Wake",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round4_pair2",
+                "team_a": "Pale Halo",
+                "team_b": "Fault Point",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round4_pair3",
+                "team_a": "Verdance",
+                "team_b": "Emerald Wake",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round4_pair4",
+                "team_a": "Golden Circuit",
+                "team_b": "Violence Array",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round4_pair5",
+                "team_a": "Night Glass",
+                "team_b": "Pulse Teather",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [],
+            "finalized": false
+          },
+          {
+            "number": 5,
+            "matches": [
+              {
+                "id": "leg1_samyag_j_va_round5_pair1",
+                "team_a": "Night Glass",
+                "team_b": "Wake",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round5_pair2",
+                "team_a": "Golden Circuit",
+                "team_b": "Pulse Teather",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round5_pair3",
+                "team_a": "Violence Array",
+                "team_b": "Verdance",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round5_pair4",
+                "team_a": "Radian Fruit",
+                "team_b": "Fault Point",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round5_pair5",
+                "team_a": "Emerald Wake",
+                "team_b": "Pale Halo",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [],
+            "finalized": false
+          },
+          {
+            "number": 6,
+            "matches": [
+              {
+                "id": "leg1_samyag_j_va_round6_pair1",
+                "team_a": "Fault Point",
+                "team_b": "Wake",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round6_pair2",
+                "team_a": "Night Glass",
+                "team_b": "Golden Circuit",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round6_pair3",
+                "team_a": "Pale Halo",
+                "team_b": "Radian Fruit",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round6_pair4",
+                "team_a": "Emerald Wake",
+                "team_b": "Pulse Teather",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Verdance",
+              "Violence Array"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 7,
+            "matches": [
+              {
+                "id": "leg1_samyag_j_va_round7_pair1",
+                "team_a": "Pale Halo",
+                "team_b": "Verdance",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round7_pair2",
+                "team_a": "Fault Point",
+                "team_b": "Pulse Teather",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round7_pair3",
+                "team_a": "Night Glass",
+                "team_b": "Emerald Wake",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round7_pair4",
+                "team_a": "Violence Array",
+                "team_b": "Radian Fruit",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Wake",
+              "Golden Circuit"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 8,
+            "matches": [
+              {
+                "id": "leg1_samyag_j_va_round8_pair1",
+                "team_a": "Night Glass",
+                "team_b": "Verdance",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round8_pair2",
+                "team_a": "Pulse Teather",
+                "team_b": "Pale Halo",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round8_pair3",
+                "team_a": "Wake",
+                "team_b": "Violence Array",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_j_va_round8_pair4",
+                "team_a": "Emerald Wake",
+                "team_b": "Fault Point",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Radian Fruit",
+              "Golden Circuit"
+            ],
+            "finalized": false
+          }
+        ],
+        "Samyak-Karmānta": [
+          {
+            "number": 1,
+            "matches": [
+              {
+                "id": "leg1_samyak_karm_nta_round1_pair1",
+                "team_a": "Echo Husks",
+                "team_b": "Sundown Scions",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round1_pair2",
+                "team_a": "Static Bloom",
+                "team_b": "Steel Fracture",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round1_pair3",
+                "team_a": "Wreath Orchard",
+                "team_b": "Cold Fronting",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round1_pair4",
+                "team_a": "Variant Feather",
+                "team_b": "StarLynx",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round1_pair5",
+                "team_a": "Circuitular Logic",
+                "team_b": "Wolf Cadets",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "EmberPack"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 2,
+            "matches": [
+              {
+                "id": "leg1_samyak_karm_nta_round2_pair1",
+                "team_a": "Circuitular Logic",
+                "team_b": "EmberPack",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round2_pair2",
+                "team_a": "Wreath Orchard",
+                "team_b": "StarLynx",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round2_pair3",
+                "team_a": "Steel Fracture",
+                "team_b": "Sundown Scions",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round2_pair4",
+                "team_a": "Cold Fronting",
+                "team_b": "Static Bloom",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round2_pair5",
+                "team_a": "Wolf Cadets",
+                "team_b": "Echo Husks",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Variant Feather"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 3,
+            "matches": [
+              {
+                "id": "leg1_samyak_karm_nta_round3_pair1",
+                "team_a": "Variant Feather",
+                "team_b": "Static Bloom",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round3_pair2",
+                "team_a": "Wreath Orchard",
+                "team_b": "Sundown Scions",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round3_pair3",
+                "team_a": "Echo Husks",
+                "team_b": "EmberPack",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round3_pair4",
+                "team_a": "StarLynx",
+                "team_b": "Steel Fracture",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round3_pair5",
+                "team_a": "Wolf Cadets",
+                "team_b": "Cold Fronting",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Circuitular Logic"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 4,
+            "matches": [
+              {
+                "id": "leg1_samyak_karm_nta_round4_pair1",
+                "team_a": "Static Bloom",
+                "team_b": "Wolf Cadets",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round4_pair2",
+                "team_a": "Steel Fracture",
+                "team_b": "Echo Husks",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round4_pair3",
+                "team_a": "Variant Feather",
+                "team_b": "EmberPack",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round4_pair4",
+                "team_a": "StarLynx",
+                "team_b": "Cold Fronting",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round4_pair5",
+                "team_a": "Circuitular Logic",
+                "team_b": "Wreath Orchard",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Sundown Scions"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 5,
+            "matches": [
+              {
+                "id": "leg1_samyak_karm_nta_round5_pair1",
+                "team_a": "Circuitular Logic",
+                "team_b": "Sundown Scions",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round5_pair2",
+                "team_a": "Cold Fronting",
+                "team_b": "Steel Fracture",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round5_pair3",
+                "team_a": "Wreath Orchard",
+                "team_b": "Echo Husks",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round5_pair4",
+                "team_a": "EmberPack",
+                "team_b": "Static Bloom",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round5_pair5",
+                "team_a": "Variant Feather",
+                "team_b": "Wolf Cadets",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "StarLynx"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 6,
+            "matches": [
+              {
+                "id": "leg1_samyak_karm_nta_round6_pair1",
+                "team_a": "Echo Husks",
+                "team_b": "Static Bloom",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round6_pair2",
+                "team_a": "StarLynx",
+                "team_b": "Circuitular Logic",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round6_pair3",
+                "team_a": "EmberPack",
+                "team_b": "Steel Fracture",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round6_pair4",
+                "team_a": "Wreath Orchard",
+                "team_b": "Variant Feather",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round6_pair5",
+                "team_a": "Cold Fronting",
+                "team_b": "Sundown Scions",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Wolf Cadets"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 7,
+            "matches": [
+              {
+                "id": "leg1_samyak_karm_nta_round7_pair1",
+                "team_a": "Steel Fracture",
+                "team_b": "Variant Feather",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round7_pair2",
+                "team_a": "Wreath Orchard",
+                "team_b": "EmberPack",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round7_pair3",
+                "team_a": "Circuitular Logic",
+                "team_b": "Static Bloom",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round7_pair4",
+                "team_a": "StarLynx",
+                "team_b": "Wolf Cadets",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round7_pair5",
+                "team_a": "Cold Fronting",
+                "team_b": "Echo Husks",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Sundown Scions"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 8,
+            "matches": [
+              {
+                "id": "leg1_samyak_karm_nta_round8_pair1",
+                "team_a": "Echo Husks",
+                "team_b": "StarLynx",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round8_pair2",
+                "team_a": "Sundown Scions",
+                "team_b": "EmberPack",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round8_pair3",
+                "team_a": "Steel Fracture",
+                "team_b": "Wolf Cadets",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round8_pair4",
+                "team_a": "Static Bloom",
+                "team_b": "Wreath Orchard",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_karm_nta_round8_pair5",
+                "team_a": "Cold Fronting",
+                "team_b": "Variant Feather",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Circuitular Logic"
+            ],
+            "finalized": false
+          }
+        ],
+        "Samyag-Vāc": [
+          {
+            "number": 1,
+            "matches": [
+              {
+                "id": "leg1_samyag_v_c_round1_pair1",
+                "team_a": "Abismalout",
+                "team_b": "Cained In Command",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round1_pair2",
+                "team_a": "Static Chior",
+                "team_b": "Hatchlings on a Wire",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round1_pair3",
+                "team_a": "Dawn's Dusk",
+                "team_b": "Frostlink",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round1_pair4",
+                "team_a": "Pathling",
+                "team_b": "Veil Jumping",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round1_pair5",
+                "team_a": "Drift Pilgrim",
+                "team_b": "Noble Spacers",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round1_pair6",
+                "team_a": "Love Letter",
+                "team_b": "Guage on Fumes",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [],
+            "finalized": false
+          },
+          {
+            "number": 2,
+            "matches": [
+              {
+                "id": "leg1_samyag_v_c_round2_pair1",
+                "team_a": "Veil Jumping",
+                "team_b": "Drift Pilgrim",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round2_pair2",
+                "team_a": "Abismalout",
+                "team_b": "Pathling",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round2_pair3",
+                "team_a": "Hatchlings on a Wire",
+                "team_b": "Cained In Command",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round2_pair4",
+                "team_a": "Noble Spacers",
+                "team_b": "Static Chior",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round2_pair5",
+                "team_a": "Guage on Fumes",
+                "team_b": "Frostlink",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round2_pair6",
+                "team_a": "Love Letter",
+                "team_b": "Dawn's Dusk",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [],
+            "finalized": false
+          },
+          {
+            "number": 3,
+            "matches": [
+              {
+                "id": "leg1_samyag_v_c_round3_pair1",
+                "team_a": "Noble Spacers",
+                "team_b": "Veil Jumping",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round3_pair2",
+                "team_a": "Love Letter",
+                "team_b": "Hatchlings on a Wire",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round3_pair3",
+                "team_a": "Drift Pilgrim",
+                "team_b": "Dawn's Dusk",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round3_pair4",
+                "team_a": "Static Chior",
+                "team_b": "Guage on Fumes",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round3_pair5",
+                "team_a": "Pathling",
+                "team_b": "Frostlink",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Cained In Command",
+              "Abismalout"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 4,
+            "matches": [
+              {
+                "id": "leg1_samyag_v_c_round4_pair1",
+                "team_a": "Cained In Command",
+                "team_b": "Dawn's Dusk",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round4_pair2",
+                "team_a": "Veil Jumping",
+                "team_b": "Love Letter",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round4_pair3",
+                "team_a": "Frostlink",
+                "team_b": "Static Chior",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round4_pair4",
+                "team_a": "Abismalout",
+                "team_b": "Drift Pilgrim",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round4_pair5",
+                "team_a": "Pathling",
+                "team_b": "Guage on Fumes",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round4_pair6",
+                "team_a": "Noble Spacers",
+                "team_b": "Hatchlings on a Wire",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [],
+            "finalized": false
+          },
+          {
+            "number": 5,
+            "matches": [
+              {
+                "id": "leg1_samyag_v_c_round5_pair1",
+                "team_a": "Frostlink",
+                "team_b": "Love Letter",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round5_pair2",
+                "team_a": "Abismalout",
+                "team_b": "Noble Spacers",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round5_pair3",
+                "team_a": "Drift Pilgrim",
+                "team_b": "Cained In Command",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round5_pair4",
+                "team_a": "Veil Jumping",
+                "team_b": "Dawn's Dusk",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round5_pair5",
+                "team_a": "Static Chior",
+                "team_b": "Pathling",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round5_pair6",
+                "team_a": "Guage on Fumes",
+                "team_b": "Hatchlings on a Wire",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [],
+            "finalized": false
+          },
+          {
+            "number": 6,
+            "matches": [
+              {
+                "id": "leg1_samyag_v_c_round6_pair1",
+                "team_a": "Love Letter",
+                "team_b": "Noble Spacers",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round6_pair2",
+                "team_a": "Pathling",
+                "team_b": "Drift Pilgrim",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round6_pair3",
+                "team_a": "Veil Jumping",
+                "team_b": "Static Chior",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round6_pair4",
+                "team_a": "Dawn's Dusk",
+                "team_b": "Hatchlings on a Wire",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round6_pair5",
+                "team_a": "Frostlink",
+                "team_b": "Abismalout",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round6_pair6",
+                "team_a": "Cained In Command",
+                "team_b": "Guage on Fumes",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [],
+            "finalized": false
+          },
+          {
+            "number": 7,
+            "matches": [
+              {
+                "id": "leg1_samyag_v_c_round7_pair1",
+                "team_a": "Static Chior",
+                "team_b": "Drift Pilgrim",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round7_pair2",
+                "team_a": "Hatchlings on a Wire",
+                "team_b": "Abismalout",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round7_pair3",
+                "team_a": "Love Letter",
+                "team_b": "Pathling",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round7_pair4",
+                "team_a": "Cained In Command",
+                "team_b": "Noble Spacers",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round7_pair5",
+                "team_a": "Guage on Fumes",
+                "team_b": "Dawn's Dusk",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round7_pair6",
+                "team_a": "Veil Jumping",
+                "team_b": "Frostlink",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [],
+            "finalized": false
+          },
+          {
+            "number": 8,
+            "matches": [
+              {
+                "id": "leg1_samyag_v_c_round8_pair1",
+                "team_a": "Static Chior",
+                "team_b": "Cained In Command",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round8_pair2",
+                "team_a": "Love Letter",
+                "team_b": "Abismalout",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round8_pair3",
+                "team_a": "Noble Spacers",
+                "team_b": "Pathling",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round8_pair4",
+                "team_a": "Guage on Fumes",
+                "team_b": "Veil Jumping",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyag_v_c_round8_pair5",
+                "team_a": "Drift Pilgrim",
+                "team_b": "Hatchlings on a Wire",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Frostlink",
+              "Dawn's Dusk"
+            ],
+            "finalized": false
+          }
+        ],
+        "Samyak-Samkalpa": [
+          {
+            "number": 1,
+            "matches": [
+              {
+                "id": "leg1_samyak_samkalpa_round1_pair1",
+                "team_a": "Star Hollow",
+                "team_b": "Sluice Star",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round1_pair2",
+                "team_a": "Scrap Light",
+                "team_b": "Drift Wake",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round1_pair3",
+                "team_a": "Dust Wield",
+                "team_b": "Latern Fall",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round1_pair4",
+                "team_a": "Signal Dancer",
+                "team_b": "Breakwater Down",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round1_pair5",
+                "team_a": "The Rusted Horizon",
+                "team_b": "Pastel Mantra",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round1_pair6",
+                "team_a": "Low Born Royals",
+                "team_b": "Dawn Crest",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Erysimum"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 2,
+            "matches": [
+              {
+                "id": "leg1_samyak_samkalpa_round2_pair1",
+                "team_a": "Breakwater Down",
+                "team_b": "Drift Wake",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round2_pair2",
+                "team_a": "Star Hollow",
+                "team_b": "Pastel Mantra",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round2_pair3",
+                "team_a": "Latern Fall",
+                "team_b": "Dawn Crest",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round2_pair4",
+                "team_a": "The Rusted Horizon",
+                "team_b": "Sluice Star",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round2_pair5",
+                "team_a": "Scrap Light",
+                "team_b": "Signal Dancer",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round2_pair6",
+                "team_a": "Dust Wield",
+                "team_b": "Low Born Royals",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Erysimum"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 3,
+            "matches": [
+              {
+                "id": "leg1_samyak_samkalpa_round3_pair1",
+                "team_a": "Breakwater Down",
+                "team_b": "Low Born Royals",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round3_pair2",
+                "team_a": "Latern Fall",
+                "team_b": "Erysimum",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round3_pair3",
+                "team_a": "Dawn Crest",
+                "team_b": "Dust Wield",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round3_pair4",
+                "team_a": "Drift Wake",
+                "team_b": "The Rusted Horizon",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round3_pair5",
+                "team_a": "Sluice Star",
+                "team_b": "Scrap Light",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round3_pair6",
+                "team_a": "Signal Dancer",
+                "team_b": "Pastel Mantra",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Star Hollow"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 4,
+            "matches": [
+              {
+                "id": "leg1_samyak_samkalpa_round4_pair1",
+                "team_a": "Drift Wake",
+                "team_b": "Low Born Royals",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round4_pair2",
+                "team_a": "Pastel Mantra",
+                "team_b": "Latern Fall",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round4_pair3",
+                "team_a": "Dawn Crest",
+                "team_b": "Sluice Star",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round4_pair4",
+                "team_a": "Signal Dancer",
+                "team_b": "Star Hollow",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round4_pair5",
+                "team_a": "Erysimum",
+                "team_b": "The Rusted Horizon",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round4_pair6",
+                "team_a": "Breakwater Down",
+                "team_b": "Dust Wield",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Scrap Light"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 5,
+            "matches": [
+              {
+                "id": "leg1_samyak_samkalpa_round5_pair1",
+                "team_a": "Dust Wield",
+                "team_b": "Signal Dancer",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round5_pair2",
+                "team_a": "Dawn Crest",
+                "team_b": "The Rusted Horizon",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round5_pair3",
+                "team_a": "Drift Wake",
+                "team_b": "Pastel Mantra",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round5_pair4",
+                "team_a": "Breakwater Down",
+                "team_b": "Scrap Light",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round5_pair5",
+                "team_a": "Star Hollow",
+                "team_b": "Low Born Royals",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round5_pair6",
+                "team_a": "Erysimum",
+                "team_b": "Sluice Star",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Latern Fall"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 6,
+            "matches": [
+              {
+                "id": "leg1_samyak_samkalpa_round6_pair1",
+                "team_a": "Scrap Light",
+                "team_b": "Erysimum",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round6_pair2",
+                "team_a": "The Rusted Horizon",
+                "team_b": "Low Born Royals",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round6_pair3",
+                "team_a": "Breakwater Down",
+                "team_b": "Dawn Crest",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round6_pair4",
+                "team_a": "Signal Dancer",
+                "team_b": "Sluice Star",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round6_pair5",
+                "team_a": "Drift Wake",
+                "team_b": "Latern Fall",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round6_pair6",
+                "team_a": "Pastel Mantra",
+                "team_b": "Dust Wield",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Star Hollow"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 7,
+            "matches": [
+              {
+                "id": "leg1_samyak_samkalpa_round7_pair1",
+                "team_a": "Breakwater Down",
+                "team_b": "Pastel Mantra",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round7_pair2",
+                "team_a": "Latern Fall",
+                "team_b": "Sluice Star",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round7_pair3",
+                "team_a": "Scrap Light",
+                "team_b": "Star Hollow",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round7_pair4",
+                "team_a": "Dust Wield",
+                "team_b": "Erysimum",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round7_pair5",
+                "team_a": "Dawn Crest",
+                "team_b": "Drift Wake",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round7_pair6",
+                "team_a": "Signal Dancer",
+                "team_b": "Low Born Royals",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "The Rusted Horizon"
+            ],
+            "finalized": false
+          },
+          {
+            "number": 8,
+            "matches": [
+              {
+                "id": "leg1_samyak_samkalpa_round8_pair1",
+                "team_a": "Scrap Light",
+                "team_b": "Dawn Crest",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round8_pair2",
+                "team_a": "Signal Dancer",
+                "team_b": "Drift Wake",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round8_pair3",
+                "team_a": "Latern Fall",
+                "team_b": "Breakwater Down",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round8_pair4",
+                "team_a": "The Rusted Horizon",
+                "team_b": "Star Hollow",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round8_pair5",
+                "team_a": "Sluice Star",
+                "team_b": "Dust Wield",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              },
+              {
+                "id": "leg1_samyak_samkalpa_round8_pair6",
+                "team_a": "Low Born Royals",
+                "team_b": "Erysimum",
+                "arena_id": "",
+                "winner": "",
+                "outcome": "",
+                "resolved": false
+              }
+            ],
+            "byes": [
+              "Pastel Mantra"
+            ],
+            "finalized": false
+          }
+        ]
+      }
+    },
+    {
+      "number": 2,
+      "suvara_matches": [
+        {
+          "id": "leg2_match1",
+          "number": 1,
+          "sprint": 1,
+          "opponent": "",
+          "arena_id": "",
+          "outcome": "",
+          "resolved": false,
+          "waived": false
+        },
+        {
+          "id": "leg2_match2",
+          "number": 2,
+          "sprint": 1,
+          "opponent": "",
+          "arena_id": "",
+          "outcome": "",
+          "resolved": false,
+          "waived": false
+        },
+        {
+          "id": "leg2_match3",
+          "number": 3,
+          "sprint": 1,
+          "opponent": "",
+          "arena_id": "",
+          "outcome": "",
+          "resolved": false,
+          "waived": false
+        },
+        {
+          "id": "leg2_match4",
+          "number": 4,
+          "sprint": 1,
+          "opponent": "",
+          "arena_id": "",
+          "outcome": "",
+          "resolved": false,
+          "waived": false
+        },
+        {
+          "id": "leg2_match5",
+          "number": 5,
+          "sprint": 2,
+          "opponent": "",
+          "arena_id": "",
+          "outcome": "",
+          "resolved": false,
+          "waived": false
+        },
+        {
+          "id": "leg2_match6",
+          "number": 6,
+          "sprint": 2,
+          "opponent": "",
+          "arena_id": "",
+          "outcome": "",
+          "resolved": false,
+          "waived": false
+        },
+        {
+          "id": "leg2_match7",
+          "number": 7,
+          "sprint": 2,
+          "opponent": "",
+          "arena_id": "",
+          "outcome": "",
+          "resolved": false,
+          "waived": false
+        },
+        {
+          "id": "leg2_match8",
+          "number": 8,
+          "sprint": 2,
+          "opponent": "",
+          "arena_id": "",
+          "outcome": "",
+          "resolved": false,
+          "waived": false
+        }
+      ],
+      "league_rounds": [],
+      "league_excluded_teams": [],
+      "suvara_excluded_from_leg_pairings": false,
+      "league_pairing_generated": false,
+      "league_matches_finalized": false,
+      "league_rounds_by_tier": {}
+    }
+  ]
+}

@@ -1396,6 +1396,9 @@ def new_season_leg(leg_number):
             "waived": False
         } for match_number in range(1, MATCHES_PER_LEG + 1)],
         "league_rounds": [],
+        "league_rounds_by_tier": {},
+        "league_excluded_teams": [],
+        "suvara_excluded_from_leg_pairings": False,
         "league_pairing_generated": False,
         "league_matches_finalized": False
     }
@@ -1437,8 +1440,18 @@ def ensure_season_state(teams):
             state["legs"].append(leg)
         leg.setdefault("suvara_matches", new_season_leg(number)["suvara_matches"])
         leg.setdefault("league_rounds", [])
+        leg.setdefault("league_rounds_by_tier", {})
+        if not isinstance(leg["league_rounds_by_tier"], dict):
+            leg["league_rounds_by_tier"] = {}
+        leg.setdefault("league_excluded_teams", [])
+        leg.setdefault("suvara_excluded_from_leg_pairings", False)
         leg.setdefault("league_pairing_generated", bool(leg["league_rounds"]))
         leg.setdefault("league_matches_finalized", False)
+        for round_data in leg["league_rounds"]:
+            round_data.setdefault("finalized", bool(leg["league_matches_finalized"]))
+        for rounds in leg["league_rounds_by_tier"].values():
+            for round_data in rounds:
+                round_data.setdefault("finalized", False)
     state["legs"].sort(key=lambda leg: int(leg["number"]))
     st.session_state.season_state = state
     return state
@@ -1452,9 +1465,13 @@ def save_season_state(state=None):
     )
 
 
-def generate_league_rounds(opponents, suvara_opponents, leg_number):
+def generate_league_rounds(opponents, suvara_opponents, leg_number, pairing_group=""):
     used_pairs = set()
     rounds = []
+    round_prefix = f"leg{leg_number}"
+    if pairing_group:
+        group_slug = re.sub(r"[^a-z0-9]+", "_", pairing_group.casefold()).strip("_")
+        round_prefix = f"{round_prefix}_{group_slug}"
     for round_number, suvara_opponent in enumerate(suvara_opponents, start=1):
         available = [name for name in opponents if name != suvara_opponent]
         random.shuffle(available)
@@ -1473,7 +1490,7 @@ def generate_league_rounds(opponents, suvara_opponents, leg_number):
             pair_key = tuple(sorted((team_a, team_b), key=str.casefold))
             used_pairs.add(pair_key)
             round_pairs.append({
-                "id": f"leg{leg_number}_round{round_number}_pair{len(round_pairs) + 1}",
+                "id": f"{round_prefix}_round{round_number}_pair{len(round_pairs) + 1}",
                 "team_a": team_a,
                 "team_b": team_b,
                 "arena_id": "",
@@ -1485,7 +1502,8 @@ def generate_league_rounds(opponents, suvara_opponents, leg_number):
         rounds.append({
             "number": round_number,
             "matches": round_pairs,
-            "byes": byes
+            "byes": byes,
+            "finalized": False
         })
     return rounds
 
@@ -1516,6 +1534,26 @@ def set_sponsorship_status(offer_id, status):
     if not saved:
         offer["status"] = "pending"
         offer.pop("responded_at", None)
+    return saved
+
+
+def delete_sponsorship_offer(offer_id):
+    offers = st.session_state.sponsorship_offers
+    offer_index = next(
+        (index for index, item in enumerate(offers) if item.get("id") == offer_id),
+        None
+    )
+    if offer_index is None:
+        return False
+
+    deleted_offer = offers.pop(offer_index)
+    saved = save_management_data(
+        SPONSORSHIPS_FILE,
+        offers,
+        "sponsorship offers"
+    )
+    if not saved:
+        offers.insert(offer_index, deleted_offer)
     return saved
 
 
@@ -2336,10 +2374,7 @@ def format_season_final_results_message(summary):
     )
 
 
-def send_hype_or_salt_messages(webhook_url, match, avatar_url=None):
-    if not webhook_url:
-        return False, "No webhook configured for hype messages."
-
+def build_hype_or_salt_messages(match):
     winner = match["winner"]
     losing_teams = [team for team in match["participants"] if team != winner]
     pilot_rosters = {
@@ -2395,7 +2430,14 @@ def send_hype_or_salt_messages(webhook_url, match, avatar_url=None):
     total_count = random.randint(5, 10)
     chosen = personalized_messages + random.sample(HYPE_SALT_MESSAGES, total_count - len(personalized_messages))
     random.shuffle(chosen)
+    return chosen
 
+
+def send_hype_or_salt_messages(webhook_url, match, avatar_url=None):
+    if not webhook_url:
+        return False, "No webhook configured for hype messages."
+
+    chosen = build_hype_or_salt_messages(match)
     for msg in chosen:
         success, error = post_to_discord(
             webhook_url,
@@ -2867,6 +2909,34 @@ def get_arena_name(arena_id):
     return arena.get("name", "Unknown arena") if arena else "Unknown arena"
 
 
+RANDOM_ARENA_SELECTION = "__random_arena__"
+
+
+def assign_team_home_arenas(teams, arena_selections, arenas):
+    available_arenas = [
+        arena for arena in arenas
+        if arena.get("id") and arena.get("name")
+    ]
+    if not available_arenas:
+        return False, "Create at least one arena before assigning team home arenas."
+
+    arena_by_id = {str(arena["id"]): arena for arena in available_arenas}
+    assignments = []
+    for team in teams:
+        selected_arena_id = arena_selections.get(str(team["id"]), RANDOM_ARENA_SELECTION)
+        if selected_arena_id == RANDOM_ARENA_SELECTION:
+            selected_arena = random.choice(available_arenas)
+        else:
+            selected_arena = arena_by_id.get(str(selected_arena_id))
+            if not selected_arena:
+                return False, f"The selected arena for {team['name']} is no longer available."
+        assignments.append((team, selected_arena["id"]))
+
+    for team, arena_id in assignments:
+        team["home_arena_id"] = arena_id
+    return True, f"Assigned home arenas to {len(assignments)} team(s)."
+
+
 def create_scheduled_match_record(
     teams,
     participants,
@@ -3044,33 +3114,68 @@ def commit_scheduled_match(leg_number, slot, participants, winner, round_number,
     return True, "Scheduled match resolved and points awarded.", record
 
 
-def finalize_league_matches(leg_number):
+def finalize_league_matches(leg_number, round_number, tier=None):
     season_state = copy.deepcopy(st.session_state.season_state)
     teams = copy.deepcopy(st.session_state.teams)
     matches = copy.deepcopy(st.session_state.matches)
     social_data = copy.deepcopy(st.session_state.social_media)
     leg = get_season_leg(season_state, leg_number)
-    if not leg or not leg.get("league_pairing_generated"):
-        return False, "Pair the league teams for this leg before finalizing.", []
-    if leg.get("league_matches_finalized"):
-        return False, "League matches for this leg have already been finalized.", []
+    suvara = next(
+        (team for team in teams if team.get("name", "").casefold() == "suvara six"),
+        None
+    )
+    if not leg or not suvara:
+        return False, "The selected leg or Suvara Six team is unavailable.", []
+    selected_tier = tier or suvara.get("tier")
+    is_suvara_tier = selected_tier == suvara.get("tier")
+    if is_suvara_tier:
+        rounds = leg["league_rounds"]
+        if not leg.get("league_pairing_generated"):
+            return False, "Pair the league teams for this leg before finalizing.", []
+    else:
+        rounds = leg.get("league_rounds_by_tier", {}).get(selected_tier, [])
+        if not rounds:
+            return False, f"Set up pairings for {selected_tier} before finalizing.", []
 
-    if len(leg.get("league_rounds", [])) != MATCHES_PER_LEG:
+    if len(rounds) != MATCHES_PER_LEG:
         return False, f"Leg {leg_number} must have {MATCHES_PER_LEG} match rounds.", []
+    round_data = next(
+        (item for item in rounds if int(item.get("number", 0)) == int(round_number)),
+        None
+    )
+    if not round_data:
+        return False, "The selected match set does not exist.", []
+    if round_data.get("finalized"):
+        return False, f"{selected_tier} match set {round_number} has already been finalized.", []
 
     previous_pairs = set()
-    for round_data in leg["league_rounds"]:
-        round_number = int(round_data.get("number", 0))
-        if not 1 <= round_number <= MATCHES_PER_LEG:
+    excluded_teams = set(leg.get("league_excluded_teams", []))
+    eligible_teams = {
+        team["name"] for team in teams
+        if team.get("tier") == selected_tier
+        and team.get("name") != suvara.get("name")
+        and team.get("name") not in excluded_teams
+    }
+    for other_round in rounds:
+        other_round_number = int(other_round.get("number", 0))
+        if not 1 <= other_round_number <= MATCHES_PER_LEG:
             return False, "A league match round has an invalid number.", []
-        suvara_opponent = leg["suvara_matches"][round_number - 1].get("opponent", "")
+        suvara_opponent = ""
+        if is_suvara_tier and not leg.get("suvara_excluded_from_leg_pairings"):
+            suvara_opponent = leg["suvara_matches"][other_round_number - 1].get("opponent", "")
+            if suvara_opponent in excluded_teams:
+                return False, "An excluded team cannot play Suvara Six this leg.", []
         round_teams = set()
-        for slot in round_data.get("matches", []):
+        for slot in other_round.get("matches", []):
             team_a = slot.get("team_a", "")
             team_b = slot.get("team_b", "")
-            if not team_a or not team_b or team_a == team_b or not slot.get("arena_id"):
+            if not team_a or not team_b or team_a == team_b:
                 return False, "Every league match needs two distinct teams and an arena.", []
             pair = tuple(sorted((team_a, team_b), key=str.casefold))
+            if team_a in excluded_teams or team_b in excluded_teams:
+                return False, "An excluded team cannot appear in a league match.", []
+            if team_a not in eligible_teams or team_b not in eligible_teams:
+                return False, f"Every match must include two teams from {selected_tier}.", []
             if team_a == suvara_opponent or team_b == suvara_opponent:
                 return False, "Suvara Six's opponent cannot also play in that round's league matches.", []
             if team_a in round_teams or team_b in round_teams:
@@ -3080,18 +3185,19 @@ def finalize_league_matches(leg_number):
             round_teams.update((team_a, team_b))
             previous_pairs.add(pair)
 
+    if any(not slot.get("arena_id") for slot in round_data.get("matches", [])):
+        return False, "Every match in this set needs an arena.", []
+
     pending_matches = [
-        (round_data, slot)
-        for round_data in leg["league_rounds"]
-        for slot in round_data.get("matches", [])
+        slot for slot in round_data.get("matches", [])
         if not slot.get("resolved")
     ]
-    if not pending_matches:
+    if not pending_matches and round_data.get("matches"):
         return False, "There are no league matches to finalize.", []
 
     records = []
     try:
-        for round_data, slot in pending_matches:
+        for slot in pending_matches:
             participants = [slot.get("team_a", ""), slot.get("team_b", "")]
             if not all(participants) or participants[0] == participants[1] or not slot.get("arena_id"):
                 return False, "Every league match needs two distinct teams and an arena.", []
@@ -3119,6 +3225,9 @@ def finalize_league_matches(leg_number):
                 social_data
             )
             record["winner_randomized"] = winner_randomized
+            record["league_tier"] = selected_tier
+            record["discord_messages"] = build_scheduled_match_messages(record)
+            record["discord_messages_sent"] = 0
             slot["winner"] = winner
             slot["resolved"] = True
             slot["resolved_at"] = record["date"]
@@ -3130,7 +3239,16 @@ def finalize_league_matches(leg_number):
     except (KeyError, ValueError) as err:
         return False, str(err), []
 
-    leg["league_matches_finalized"] = True
+    round_data["finalized"] = True
+    if is_suvara_tier:
+        leg["league_matches_finalized"] = all(
+            item.get("finalized") for item in rounds
+        )
+    if not records:
+        if not save_season_state(season_state):
+            return False, "League schedule results could not be saved.", []
+        st.session_state.season_state = season_state
+        return True, f"Finalized {selected_tier} match set {round_number}; no matches were scheduled.", []
     if not save_teams_to_disk(teams):
         return False, "League results could not be saved to the team roster.", []
     if not save_matches_to_disk(matches):
@@ -3143,7 +3261,7 @@ def finalize_league_matches(leg_number):
     st.session_state.matches = matches
     st.session_state.season_state = season_state
     st.session_state.social_media = social_data
-    return True, f"Finalized {len(records)} league match(es).", records
+    return True, f"Finalized {len(records)} {selected_tier} match(es) in set {round_number}.", records
 
 
 def consume_season_capacity(season_state, team, matches, sprints, legs):
@@ -3275,22 +3393,40 @@ def build_scheduled_match_message(match):
     )
 
 
+def build_scheduled_match_messages(match):
+    return [
+        build_scheduled_match_message(match),
+        *build_hype_or_salt_messages(match)
+    ]
+
+
 def post_scheduled_match(match, webhook_url):
     if not webhook_url:
         return False, "Configure the match-results Discord webhook to post this result."
-    success, message = post_to_discord(
-        webhook_url,
-        build_scheduled_match_message(match),
-        username="Miyo",
-        avatar_url=st.session_state.get("match_results_avatar")
-    )
-    if not success:
-        return False, message
-    return send_hype_or_salt_messages(
-        webhook_url,
-        match,
-        avatar_url=st.session_state.get("match_results_avatar")
-    )
+    messages = match.get("discord_messages")
+    if not isinstance(messages, list):
+        messages = build_scheduled_match_messages(match)
+        match["discord_messages"] = messages
+
+    sent_count = min(max(int(match.get("discord_messages_sent", 0)), 0), len(messages))
+    for index in range(sent_count, len(messages)):
+        is_result = index == 0
+        success, message = post_to_discord(
+            webhook_url,
+            messages[index],
+            username="Miyo" if is_result else "chat",
+            avatar_url=(
+                st.session_state.get("match_results_avatar")
+                if is_result else DEFAULT_CHAT_AVATAR
+            )
+        )
+        if not success:
+            match["discord_messages_sent"] = index
+            prefix = "Match result" if is_result else "Hype/salt send"
+            return False, f"{prefix} failed: {message}"
+        match["discord_messages_sent"] = index + 1
+
+    return True, f"Posted the match result and {len(messages) - 1} hype/salt messages."
 
 
 def build_match_history_df(matches):
@@ -4256,6 +4392,244 @@ def render_league_highlights(leg_number, season_state):
         st.rerun()
 
 
+def render_league_round_discord_posts(round_data, season_number, tier):
+    slots = round_data.get("matches", [])
+    if round_data.get("byes"):
+        st.caption(f"Bye: {', '.join(round_data['byes'])}")
+    if not slots:
+        st.caption("No matches were scheduled in this set.")
+        return
+
+    webhook = st.session_state.get("match_results_webhook") or DEFAULT_MATCH_RESULTS_WEBHOOK
+    if not webhook:
+        st.caption("Configure the match-results webhook in admin settings before sending.")
+    for slot in slots:
+        record_id = f"season_{season_number}_{slot['id']}"
+        record = next(
+            (item for item in st.session_state.matches if item.get("id") == record_id),
+            None
+        )
+        if not record:
+            st.warning(f"Could not find the saved result for {' vs '.join((slot['team_a'], slot['team_b']))}.")
+            continue
+        if not isinstance(record.get("discord_messages"), list):
+            record["discord_messages"] = build_scheduled_match_messages(record)
+            record["discord_messages_sent"] = 0
+            if not save_matches_to_disk(st.session_state.matches):
+                st.error("Could not save the Discord post preview.")
+        messages = record["discord_messages"]
+        sent_count = min(
+            max(int(record.get("discord_messages_sent", 0)), 0),
+            len(messages)
+        )
+        with st.expander(
+            f"{tier} · Round {round_data['number']} · {slot['team_a']} vs {slot['team_b']}",
+            expanded=False
+        ):
+            st.code("\n\n---\n\n".join(messages))
+            st.caption(f"{sent_count} of {len(messages)} Discord posts sent.")
+            if record.get("discord_posted"):
+                st.success(record.get("discord_status", "Match and chat posts sent."))
+            else:
+                if record.get("discord_status"):
+                    st.error(record["discord_status"])
+                action = "Send remaining" if sent_count else "Send"
+                if st.button(
+                    f"{action} {slot['team_a']} vs {slot['team_b']} to Discord",
+                    key=f"send_league_match_{slot['id']}",
+                    disabled=not webhook
+                ):
+                    posted, message = post_scheduled_match(record, webhook)
+                    record["discord_posted"] = posted
+                    record["discord_status"] = message
+                    if not save_matches_to_disk(st.session_state.matches):
+                        st.error("Discord delivery status could not be saved.")
+                    elif posted:
+                        st.success(message)
+                    else:
+                        st.error(message)
+                    st.rerun()
+
+
+def render_league_pairing_round_editor(
+    leg_number,
+    season_number,
+    leg,
+    tier,
+    rounds,
+    eligible_teams,
+    arena_names,
+    arena_ids_by_name,
+    *,
+    suvara_opponents=None,
+    suvara_results_locked=False
+):
+    round_numbers = [int(item["number"]) for item in rounds]
+    if not round_numbers:
+        st.info(f"No match sets have been generated for {tier}.")
+        return
+
+    tier_slug = re.sub(r"[^a-z0-9]+", "_", tier.casefold()).strip("_")
+    round_number = st.selectbox(
+        f"{tier} match set",
+        round_numbers,
+        key=f"league_round_editor_{leg_number}_{tier_slug}"
+    )
+    round_data = next(item for item in rounds if int(item["number"]) == round_number)
+    if round_data.get("finalized"):
+        st.success(f"{tier} match set {round_number} has been finalized.")
+        render_league_round_discord_posts(round_data, season_number, tier)
+        return
+
+    suvara_opponent = (suvara_opponents or {}).get(round_number, "")
+    if suvara_opponent:
+        st.caption(
+            f"Suvara Six faces {suvara_opponent}; that team is excluded from this set's other matches."
+        )
+    elif round_data.get("byes"):
+        st.caption(f"Bye: {', '.join(round_data['byes'])}")
+
+    round_key = f"league_round_{leg_number}_{tier_slug}_{round_number}"
+    existing_pairs = {
+        tuple(sorted((slot.get("team_a", ""), slot.get("team_b", "")), key=str.casefold))
+        for other_round in rounds
+        if int(other_round["number"]) != round_number
+        for slot in other_round.get("matches", [])
+        if slot.get("team_a") and slot.get("team_b")
+    }
+    prior_pairs = set(existing_pairs)
+    used_teams = set()
+    round_edits = []
+    can_edit_round = not suvara_results_locked and not any(
+        item.get("resolved") for item in round_data.get("matches", [])
+    )
+    for index, slot in enumerate(round_data.get("matches", []), start=1):
+        team_a_key = f"{round_key}_team_a_{index}"
+        team_b_key = f"{round_key}_team_b_{index}"
+        arena_key = f"{round_key}_arena_{index}"
+        winner_key = f"{round_key}_winner_{index}"
+        available_team_names = [
+            name for name in eligible_teams
+            if name != suvara_opponent and name not in used_teams
+        ]
+        for key, stored in ((team_a_key, slot.get("team_a", "")), (team_b_key, slot.get("team_b", ""))):
+            if key not in st.session_state:
+                st.session_state[key] = stored if stored else "Choose team"
+            if st.session_state[key] not in available_team_names and st.session_state[key] != "Choose team":
+                st.session_state[key] = "Choose team"
+
+        match_cols = st.columns([1, 2, 2, 2, 2])
+        with match_cols[0]:
+            st.caption(f"Match {index}")
+        with match_cols[1]:
+            team_a = st.selectbox(
+                "Team A",
+                ["Choose team"] + available_team_names,
+                key=team_a_key,
+                label_visibility="collapsed",
+                disabled=not can_edit_round
+            )
+        if team_a != "Choose team":
+            used_teams.add(team_a)
+        available_team_b = [
+            name for name in eligible_teams
+            if name != suvara_opponent and name not in used_teams
+            and tuple(sorted((team_a, name), key=str.casefold)) not in prior_pairs
+        ] if team_a != "Choose team" else []
+        if st.session_state[team_b_key] not in available_team_b and st.session_state[team_b_key] != "Choose team":
+            st.session_state[team_b_key] = "Choose team"
+        with match_cols[2]:
+            team_b = st.selectbox(
+                "Team B",
+                ["Choose team"] + available_team_b,
+                key=team_b_key,
+                label_visibility="collapsed",
+                disabled=not can_edit_round or team_a == "Choose team"
+            )
+        if team_b != "Choose team":
+            used_teams.add(team_b)
+            prior_pairs.add(tuple(sorted((team_a, team_b), key=str.casefold)))
+
+        stored_arena = get_arena_name(slot.get("arena_id")) if slot.get("arena_id") else "Choose arena"
+        if arena_key not in st.session_state:
+            st.session_state[arena_key] = stored_arena if stored_arena in arena_names else "Choose arena"
+        if st.session_state[arena_key] not in ["Choose arena", *arena_names]:
+            st.session_state[arena_key] = "Choose arena"
+        with match_cols[3]:
+            selected_arena = st.selectbox(
+                "Arena",
+                ["Choose arena"] + arena_names,
+                key=arena_key,
+                label_visibility="collapsed",
+                disabled=not can_edit_round
+            )
+
+        winner_key = f"{round_key}_winner_{index}"
+        winner_options = ["Random at finalization", "Draw"]
+        if team_a != "Choose team" and team_b != "Choose team":
+            winner_options.extend([team_a, team_b])
+        if winner_key not in st.session_state:
+            st.session_state[winner_key] = slot.get("winner") or "Random at finalization"
+        if st.session_state[winner_key] not in winner_options:
+            st.session_state[winner_key] = "Random at finalization"
+        with match_cols[4]:
+            selected_winner = st.selectbox(
+                "Winner",
+                winner_options,
+                key=winner_key,
+                label_visibility="collapsed",
+                disabled=not can_edit_round
+            )
+        round_edits.append((slot, team_a, team_b, selected_arena, selected_winner))
+
+    if st.button(
+        f"Save {tier} match set {round_number}",
+        key=f"save_{round_key}",
+        disabled=not can_edit_round
+    ):
+        picks = [(team_a, team_b, arena) for _, team_a, team_b, arena, _ in round_edits]
+        pairs = [
+            tuple(sorted((team_a, team_b), key=str.casefold))
+            for team_a, team_b, _ in picks
+            if team_a != "Choose team" and team_b != "Choose team"
+        ]
+        if any(
+            team_a == "Choose team" or team_b == "Choose team"
+            or team_a == team_b or arena == "Choose arena"
+            for team_a, team_b, arena in picks
+        ):
+            st.error("Every match needs two distinct teams and an arena.")
+        elif len(set(team for pair in pairs for team in pair)) != len(pairs) * 2:
+            st.error("A team can only appear once in a match set.")
+        elif len(set(pairs)) != len(pairs) or any(pair in existing_pairs for pair in pairs):
+            st.error("A team matchup cannot be repeated during the same leg.")
+        else:
+            for slot, team_a, team_b, arena, selected_winner in round_edits:
+                slot["team_a"] = team_a
+                slot["team_b"] = team_b
+                slot["arena_id"] = arena_ids_by_name[arena]
+                slot["winner"] = "" if selected_winner == "Random at finalization" else selected_winner
+            if save_season_state():
+                st.success(f"Saved {tier}, match set {round_number}.")
+                st.rerun()
+
+    round_ready = all(
+        slot.get("team_a") and slot.get("team_b") and slot.get("arena_id")
+        for slot in round_data.get("matches", [])
+    )
+    if st.button(
+        f"Finalize {tier} match set {round_number}",
+        key=f"finalize_{round_key}",
+        disabled=not round_ready or not can_edit_round
+    ):
+        success, message, _ = finalize_league_matches(leg_number, round_number, tier)
+        if success:
+            st.success(message)
+            st.rerun()
+        else:
+            st.error(message)
+
+
 def render_season_management():
     st.header("Season Management")
     season_state = ensure_season_state(st.session_state.teams)
@@ -4267,16 +4641,18 @@ def render_season_management():
         st.error("Suvara Six is missing from teams.json.")
         return
 
-    opponents = [
+    all_opponents = [
         team["name"] for team in st.session_state.teams
         if team.get("tier") == suvara.get("tier") and team["name"] != suvara["name"]
     ]
-    opponents.sort(key=str.casefold)
-    if len(opponents) < MATCHES_PER_LEG:
-        st.warning(
-            f"Suvara Six needs {MATCHES_PER_LEG} distinct opponents from "
-            f"{suvara.get('tier')} to plan a leg. Only {len(opponents)} are currently available."
-        )
+    all_opponents.sort(key=str.casefold)
+    all_other_teams = sorted(
+        [
+            team["name"] for team in st.session_state.teams
+            if team["name"] != suvara["name"]
+        ],
+        key=str.casefold
+    )
     arena_names = [arena.get("name", "") for arena in st.session_state.maps if arena.get("name")]
     arena_ids_by_name = {
         arena.get("name"): arena.get("id")
@@ -4303,17 +4679,121 @@ def render_season_management():
         st.error("The selected leg could not be loaded.")
         return
 
-    plan_locked = leg.get("league_matches_finalized") or any(
+    suvara_results_locked = any(
         slot.get("resolved") for slot in leg["suvara_matches"]
     )
+    current_rounds_finalized = any(
+        round_data.get("finalized")
+        for round_data in leg.get("league_rounds", [])
+    )
+    other_rounds_finalized = any(
+        round_data.get("finalized")
+        for rounds in leg.get("league_rounds_by_tier", {}).values()
+        for round_data in rounds
+    )
+    plan_locked = (
+        leg.get("league_matches_finalized")
+        or suvara_results_locked
+        or current_rounds_finalized
+        or other_rounds_finalized
+    )
+    suvara_plan_locked = suvara_results_locked or current_rounds_finalized or leg.get("league_matches_finalized")
     if plan_locked:
-        st.info("This leg's schedule is locked because results have already been recorded.")
+        st.info("Leg exclusions are locked because results have already been recorded.")
 
-    st.subheader(f"Plan Suvara Six · Leg {leg_number}")
-    st.caption("Choose a unique current-league opponent and arena for each remaining Suvara Six match.")
+    exclusion_key = f"league_excluded_teams_leg_{leg_number}"
+    saved_exclusions = [
+        name for name in leg.get("league_excluded_teams", [])
+        if name in all_other_teams
+    ]
+    if exclusion_key not in st.session_state:
+        st.session_state[exclusion_key] = saved_exclusions
+    st.multiselect(
+        "Exclude teams from this leg (their players are excluded too)",
+        all_other_teams,
+        key=exclusion_key,
+        disabled=plan_locked,
+        help="Excluded teams will not be scheduled against Suvara Six or in the other league pairings."
+    )
+    suvara_exclusion_key = f"suvara_excluded_leg_pairings_{leg_number}"
+    if suvara_exclusion_key not in st.session_state:
+        st.session_state[suvara_exclusion_key] = bool(
+            leg.get("suvara_excluded_from_leg_pairings", False)
+        )
+    st.checkbox(
+        "Exclude Suvara Six from this leg and pair the rest of the league",
+        key=suvara_exclusion_key,
+        disabled=plan_locked,
+        help="Skips Suvara Six's leg schedule and pairs all other eligible teams against each other."
+    )
+    if st.button(
+        "Apply leg pairing exclusions",
+        key=f"apply_leg_exclusions_{leg_number}",
+        disabled=plan_locked
+    ):
+        selected_exclusions = sorted(
+            set(st.session_state[exclusion_key]),
+            key=str.casefold
+        )
+        current_exclusions = sorted(
+            set(leg.get("league_excluded_teams", [])),
+            key=str.casefold
+        )
+        selected_suvara_excluded = bool(st.session_state[suvara_exclusion_key])
+        current_suvara_excluded = bool(leg.get("suvara_excluded_from_leg_pairings", False))
+        if (
+            selected_exclusions != current_exclusions
+            or selected_suvara_excluded != current_suvara_excluded
+        ):
+            excluded_set = set(selected_exclusions)
+            invalidated_suvara_plan = selected_suvara_excluded != current_suvara_excluded
+            for slot in leg["suvara_matches"]:
+                if selected_suvara_excluded or slot.get("opponent") in excluded_set:
+                    slot["opponent"] = ""
+                    slot["arena_id"] = ""
+                    slot["outcome"] = ""
+                    invalidated_suvara_plan = True
+                    st.session_state.pop(
+                        f"suvara_opponent_leg{leg_number}_match{slot['number']}",
+                        None
+                    )
+                    st.session_state.pop(
+                        f"suvara_arena_leg{leg_number}_match{slot['number']}",
+                        None
+                    )
+            if invalidated_suvara_plan:
+                leg["suvara_plan_saved"] = False
+            leg["league_excluded_teams"] = selected_exclusions
+            leg["suvara_excluded_from_leg_pairings"] = selected_suvara_excluded
+            leg["league_rounds"] = []
+            leg["league_rounds_by_tier"] = {}
+            leg["league_pairing_generated"] = False
+            leg["league_matches_finalized"] = False
+            if save_season_state():
+                st.success("Applied leg pairing exclusions. Generate pairings again for the updated team pool.")
+                st.rerun()
+
+    excluded_teams = set(leg.get("league_excluded_teams", []))
+    suvara_excluded = bool(leg.get("suvara_excluded_from_leg_pairings", False))
+    opponents = [name for name in all_opponents if name not in excluded_teams]
+    if not suvara_excluded and len(opponents) < MATCHES_PER_LEG:
+        st.warning(
+            f"Suvara Six needs {MATCHES_PER_LEG} distinct opponents from "
+            f"{suvara.get('tier')} to plan a leg. Only {len(opponents)} are currently available "
+            f"after exclusions."
+        )
+
+    st.subheader(
+        f"Suvara Six excluded · Leg {leg_number}"
+        if suvara_excluded else f"Plan Suvara Six · Leg {leg_number}"
+    )
+    if suvara_excluded:
+        st.caption("No Suvara Six matches will be scheduled for this leg.")
+    else:
+        st.caption("Choose a unique current-league opponent and arena for each remaining Suvara Six match.")
     used_opponents = set()
     arena_display_names = ["Choose arena"] + arena_names
-    for sprint in (1, 2):
+    for sprint in (() if suvara_excluded else (1, 2)):
         with st.expander(f"Sprint {sprint} · {MATCHES_PER_SPRINT} matches", expanded=True):
             sprint_slots = [
                 slot for slot in leg["suvara_matches"] if int(slot["sprint"]) == sprint
@@ -4348,7 +4828,7 @@ def render_season_management():
                         opponent_options,
                         key=match_key,
                         label_visibility="collapsed",
-                        disabled=plan_locked
+                        disabled=suvara_plan_locked or suvara_excluded
                     )
                 with cols[2]:
                     if st.session_state[arena_key] not in arena_display_names:
@@ -4358,7 +4838,7 @@ def render_season_management():
                         arena_display_names,
                         key=arena_key,
                         label_visibility="collapsed",
-                        disabled=plan_locked
+                        disabled=suvara_plan_locked or suvara_excluded
                     )
                 if selected_opponent != "Choose opponent":
                     used_opponents.add(selected_opponent)
@@ -4366,7 +4846,7 @@ def render_season_management():
     if st.button(
         "Save Suvara Six Leg Plan",
         key=f"save_suvara_leg_{leg_number}",
-        disabled=plan_locked
+        disabled=suvara_plan_locked or suvara_excluded
     ):
         active_slots = [slot for slot in leg["suvara_matches"] if not slot.get("waived")]
         selected_opponents = [
@@ -4399,18 +4879,34 @@ def render_season_management():
                 st.success(f"Saved Suvara Six's Leg {leg_number} schedule.")
                 st.rerun()
 
-    suvara_plan_ready = bool(leg.get("suvara_plan_saved")) and all(
-        slot.get("waived") or (slot.get("opponent") in opponents and slot.get("arena_id"))
-        for slot in leg["suvara_matches"]
+    suvara_plan_ready = suvara_excluded or (
+        bool(leg.get("suvara_plan_saved")) and all(
+            slot.get("waived") or (slot.get("opponent") in opponents and slot.get("arena_id"))
+            for slot in leg["suvara_matches"]
+        )
     )
     if st.button(
-        f"Pair everyone else in the league for Leg {leg_number}",
+        (
+            f"Pair all other eligible league teams for Leg {leg_number}"
+            if suvara_excluded else f"Pair everyone else in the league for Leg {leg_number}"
+        ),
         key=f"pair_league_leg_{leg_number}",
-        disabled=not suvara_plan_ready or leg.get("league_matches_finalized")
+        disabled=(
+            not suvara_plan_ready
+            or leg.get("league_matches_finalized")
+            or current_rounds_finalized
+        )
     ):
         leg["league_rounds"] = generate_league_rounds(
             opponents,
-            [slot["opponent"] if not slot.get("waived") else "" for slot in leg["suvara_matches"]],
+            (
+                ["" for _ in leg["suvara_matches"]]
+                if suvara_excluded
+                else [
+                    slot["opponent"] if not slot.get("waived") else ""
+                    for slot in leg["suvara_matches"]
+                ]
+            ),
             leg_number
         )
         leg["league_pairing_generated"] = True
@@ -4420,8 +4916,12 @@ def render_season_management():
             st.rerun()
 
     st.markdown("---")
-    st.subheader(f"Resolve Suvara Six Matches · Leg {leg_number}")
-    for sprint in (1, 2):
+    st.subheader(
+        f"Resolve Suvara Six Matches · Leg {leg_number}"
+    )
+    if suvara_excluded:
+        st.info("Suvara Six is excluded from this leg, so there are no Suvara matches to resolve.")
+    for sprint in (() if suvara_excluded else (1, 2)):
         with st.expander(f"Sprint {sprint}", expanded=False):
             for slot in leg["suvara_matches"]:
                 if int(slot["sprint"]) != sprint:
@@ -4504,160 +5004,98 @@ def render_season_management():
                         st.rerun()
 
     st.markdown("---")
-    st.subheader(f"Pair Other League Matches · Leg {leg_number}")
+    st.subheader(f"Pair League Matches · Leg {leg_number}")
     if not leg.get("league_pairing_generated"):
-        st.info("Save Suvara Six's leg plan, then generate the rest of the league's pairings.")
-    elif leg.get("league_matches_finalized"):
-        st.success("All non-Suvara league matches for this leg have been finalized.")
+        if suvara_excluded:
+            st.info("Generate pairings for the other eligible teams in Suvara Six's rank.")
+        else:
+            st.info("Save Suvara Six's leg plan, then generate the pairings for its rank.")
     else:
-        round_numbers = [int(item["number"]) for item in leg["league_rounds"]]
-        round_number = st.selectbox(
-            "Match round",
-            round_numbers,
-            key=f"league_round_editor_{leg_number}"
-        )
-        round_data = next(item for item in leg["league_rounds"] if int(item["number"]) == round_number)
-        suvara_opponent = leg["suvara_matches"][round_number - 1].get("opponent", "")
-        round_key = f"league_round_{leg_number}_{round_number}"
-        st.caption(
-            f"Suvara Six faces {suvara_opponent}; that team is excluded from this round's other matches."
-        )
-        prior_pairs = {
-            tuple(sorted((slot.get("team_a", ""), slot.get("team_b", "")), key=str.casefold))
-            for other_round in leg["league_rounds"]
-            if int(other_round["number"]) != round_number
-            for slot in other_round.get("matches", [])
-            if slot.get("team_a") and slot.get("team_b")
-        }
-        previous_pairs = set(prior_pairs)
-        used_teams = set()
-        round_edits = []
-        can_edit_round = not plan_locked and not any(
-            item.get("resolved") for item in round_data.get("matches", [])
-        )
-        for index, slot in enumerate(round_data.get("matches", []), start=1):
-            team_a_key = f"{round_key}_team_a_{index}"
-            team_b_key = f"{round_key}_team_b_{index}"
-            arena_key = f"{round_key}_arena_{index}"
-            winner_key = f"{round_key}_winner_{index}"
-            available_teams = [name for name in opponents if name != suvara_opponent and name not in used_teams]
-            for key, stored in ((team_a_key, slot.get("team_a", "")), (team_b_key, slot.get("team_b", ""))):
-                if key not in st.session_state:
-                    st.session_state[key] = stored if stored else "Choose team"
-                if st.session_state[key] not in available_teams and st.session_state[key] != "Choose team":
-                    st.session_state[key] = "Choose team"
-
-            match_cols = st.columns([1, 2, 2, 2, 2])
-            with match_cols[0]:
-                st.caption(f"League match {index}")
-            with match_cols[1]:
-                team_a = st.selectbox(
-                    "Team A",
-                    ["Choose team"] + available_teams,
-                    key=team_a_key,
-                    label_visibility="collapsed",
-                    disabled=not can_edit_round
-                )
-            if team_a != "Choose team":
-                used_teams.add(team_a)
-            available_team_b = [
-                name for name in opponents
-                if name != suvara_opponent and name not in used_teams
-                and tuple(sorted((team_a, name), key=str.casefold)) not in previous_pairs
-            ] if team_a != "Choose team" else []
-            if st.session_state[team_b_key] not in available_team_b and st.session_state[team_b_key] != "Choose team":
-                st.session_state[team_b_key] = "Choose team"
-            with match_cols[2]:
-                team_b = st.selectbox(
-                    "Team B",
-                    ["Choose team"] + available_team_b,
-                    key=team_b_key,
-                    label_visibility="collapsed",
-                    disabled=not can_edit_round or team_a == "Choose team"
-                )
-            if team_b != "Choose team":
-                used_teams.add(team_b)
-                previous_pairs.add(tuple(sorted((team_a, team_b), key=str.casefold)))
-
-            stored_arena = get_arena_name(slot.get("arena_id")) if slot.get("arena_id") else "Choose arena"
-            if arena_key not in st.session_state:
-                st.session_state[arena_key] = stored_arena if stored_arena in arena_names else "Choose arena"
-            if st.session_state[arena_key] not in arena_display_names:
-                st.session_state[arena_key] = "Choose arena"
-            with match_cols[3]:
-                selected_arena = st.selectbox(
-                    "Arena",
-                    arena_display_names,
-                    key=arena_key,
-                    label_visibility="collapsed",
-                    disabled=not can_edit_round
-                )
-            winner_options = ["Random at finalization", "Draw"]
-            if team_a != "Choose team" and team_b != "Choose team":
-                winner_options.extend([team_a, team_b])
-            current_winner = slot.get("winner") or "Random at finalization"
-            if winner_key not in st.session_state:
-                st.session_state[winner_key] = current_winner
-            if st.session_state[winner_key] not in winner_options:
-                st.session_state[winner_key] = "Random at finalization"
-            with match_cols[4]:
-                selected_winner = st.selectbox(
-                    "Winner",
-                    winner_options,
-                    key=winner_key,
-                    label_visibility="collapsed",
-                    disabled=not can_edit_round
-                )
-            round_edits.append((slot, team_a, team_b, selected_arena, selected_winner))
-
-        if st.button("Save league match round", key=f"save_{round_key}", disabled=not can_edit_round):
-            picks = [
-                (team_a, team_b, arena)
-                for _, team_a, team_b, arena, _ in round_edits
-            ]
-            pairs = [
-                tuple(sorted((team_a, team_b), key=str.casefold))
-                for team_a, team_b, _ in picks
-                if team_a != "Choose team" and team_b != "Choose team"
-            ]
-            if any(
-                team_a == "Choose team" or team_b == "Choose team" or team_a == team_b or arena == "Choose arena"
-                for team_a, team_b, arena in picks
-            ):
-                st.error("Every league match needs two distinct teams and an arena.")
-            elif len(set(team for pair in pairs for team in pair)) != len(pairs) * 2:
-                st.error("A team can only appear in one non-Suvara match per round.")
-            elif len(set(pairs)) != len(pairs) or any(pair in prior_pairs for pair in pairs):
-                st.error("A team matchup cannot be repeated during the same leg.")
-            else:
-                for slot, team_a, team_b, arena, selected_winner in round_edits:
-                    slot["team_a"] = team_a
-                    slot["team_b"] = team_b
-                    slot["arena_id"] = arena_ids_by_name[arena]
-                    slot["winner"] = "" if selected_winner == "Random at finalization" else selected_winner
-                if save_season_state():
-                    st.success(f"Saved Leg {leg_number}, match round {round_number}.")
-                    st.rerun()
-
-        league_schedule_ready = (
-            len(leg["league_rounds"]) == MATCHES_PER_LEG
-            and all(
-                slot.get("team_a") and slot.get("team_b") and slot.get("arena_id")
+        if leg.get("league_matches_finalized"):
+            st.success(f"All match sets in {suvara.get('tier')} have been finalized.")
+        st.caption("Finalize one match set at a time. Review and send each match's Discord posts separately.")
+        suvara_opponents_by_round = {}
+        if not suvara_excluded:
+            suvara_opponents_by_round = {
+                int(round_data["number"]): leg["suvara_matches"][int(round_data["number"]) - 1].get("opponent", "")
                 for round_data in leg["league_rounds"]
-                for slot in round_data.get("matches", [])
-            )
+            }
+        render_league_pairing_round_editor(
+            leg_number,
+            season_state["season_number"],
+            leg,
+            suvara["tier"],
+            leg["league_rounds"],
+            opponents,
+            arena_names,
+            arena_ids_by_name,
+            suvara_opponents=suvara_opponents_by_round,
+            suvara_results_locked=suvara_results_locked
+        )
+
+    st.markdown("---")
+    st.subheader(f"Set Up Other League Ranks · Leg {leg_number}")
+    other_rank_tiers = [
+        tier for tier in DISPLAY_RANK_ORDER
+        if tier != suvara.get("tier")
+        and any(team.get("tier") == tier for team in st.session_state.teams)
+    ]
+    other_schedule_locked = any(
+        round_data.get("finalized")
+        for rounds in leg.get("league_rounds_by_tier", {}).values()
+        for round_data in rounds
+    )
+    if not other_rank_tiers:
+        st.info("There are no teams in ranks outside Suvara Six's rank.")
+    else:
+        st.caption(
+            "Generate a full leg of non-repeating pairings for every other rank, then edit and "
+            "finalize each rank's match sets separately."
         )
         if st.button(
-            "Finalize non-Suvara league matches for this leg",
-            key=f"finalize_league_leg_{leg_number}",
-            disabled=not league_schedule_ready
+            f"Set up all ranks Suvara Six isn't in for Leg {leg_number}",
+            key=f"setup_other_ranks_leg_{leg_number}",
+            disabled=other_schedule_locked
         ):
-            success, message, _ = finalize_league_matches(leg_number)
-            if success:
-                st.success(message)
+            leg["league_rounds_by_tier"] = {
+                tier: generate_league_rounds(
+                    [
+                        team["name"] for team in st.session_state.teams
+                        if team.get("tier") == tier and team["name"] not in excluded_teams
+                    ],
+                    ["" for _ in range(MATCHES_PER_LEG)],
+                    leg_number,
+                    pairing_group=tier
+                )
+                for tier in other_rank_tiers
+            }
+            if save_season_state():
+                st.success("Set up pairings for every rank outside Suvara Six's rank.")
                 st.rerun()
-            else:
-                st.error(message)
+        if other_schedule_locked:
+            st.info("Other-rank setups are locked because a match set has already been finalized.")
+
+        for tier in other_rank_tiers:
+            tier_rounds = leg.get("league_rounds_by_tier", {}).get(tier, [])
+            if not tier_rounds:
+                continue
+            finalized_sets = sum(bool(round_data.get("finalized")) for round_data in tier_rounds)
+            with st.expander(f"{tier} · {finalized_sets}/{len(tier_rounds)} match sets finalized"):
+                if finalized_sets == len(tier_rounds):
+                    st.success(f"All {tier} match sets for this leg are finalized.")
+                render_league_pairing_round_editor(
+                    leg_number,
+                    season_state["season_number"],
+                    leg,
+                    tier,
+                    tier_rounds,
+                    [
+                        team["name"] for team in st.session_state.teams
+                        if team.get("tier") == tier and team["name"] not in excluded_teams
+                    ],
+                    arena_names,
+                    arena_ids_by_name
+                )
 
     if leg.get("league_matches_finalized"):
         st.markdown("---")
@@ -4975,6 +5413,10 @@ if False:
         with metrics_col:
             st.subheader(selected_team)
             st.write(f"**Tier:** {team_data['tier']}")
+            home_arena_id = team_data.get("home_arena_id")
+            st.write(
+                f"**Home Arena:** {get_arena_name(home_arena_id) if home_arena_id else 'Not assigned'}"
+            )
             st.metric("Points", team_data["points"], delta="+10")
             st.metric("Wins", team_data["wins"])
             st.metric("Losses", team_data["losses"])
@@ -6430,6 +6872,77 @@ if is_admin and tab8.open:
                             del st.session_state.sponsorship_offers[-len(new_offers):]
 
             st.markdown("---")
+            st.subheader("Assign Team Home Arenas")
+            if st.session_state.pop("sync_team_home_arena_selections", False):
+                for team in st.session_state.teams:
+                    st.session_state[f"team_home_arena_{team['id']}"] = str(
+                        team.get("home_arena_id", RANDOM_ARENA_SELECTION)
+                    )
+            if team_arena_message := st.session_state.pop("team_home_arena_message", None):
+                st.success(team_arena_message)
+
+            available_team_arenas = {
+                str(arena["id"]): arena
+                for arena in st.session_state.maps
+                if arena.get("id") and arena.get("name")
+            }
+            if not st.session_state.teams:
+                st.info("Create teams before assigning home arenas.")
+            elif not available_team_arenas:
+                st.info("Create at least one arena in the Maps tab before assigning team home arenas.")
+            else:
+                st.caption(
+                    "Choose a home arena for each team, or leave Randomly assign selected to pick one at random."
+                )
+                team_arena_options = [RANDOM_ARENA_SELECTION, *available_team_arenas]
+                team_arena_columns = st.columns(3)
+                for index, team in enumerate(st.session_state.teams):
+                    widget_key = f"team_home_arena_{team['id']}"
+                    saved_arena_id = str(team.get("home_arena_id", ""))
+                    if widget_key not in st.session_state or st.session_state[widget_key] not in team_arena_options:
+                        st.session_state[widget_key] = (
+                            saved_arena_id if saved_arena_id in available_team_arenas
+                            else RANDOM_ARENA_SELECTION
+                        )
+                    with team_arena_columns[index % len(team_arena_columns)]:
+                        st.caption(
+                            f"{team['name']} · Currently assigned: "
+                            f"{get_arena_name(saved_arena_id) if saved_arena_id else 'None'}"
+                        )
+                        st.selectbox(
+                            f"Home arena for {team['name']}",
+                            team_arena_options,
+                            key=widget_key,
+                            format_func=lambda arena_id: (
+                                "Randomly assign"
+                                if arena_id == RANDOM_ARENA_SELECTION
+                                else available_team_arenas[arena_id]["name"]
+                            ),
+                            label_visibility="collapsed"
+                        )
+
+                if st.button("Assign arenas to all teams", key="assign_arenas_to_all_teams"):
+                    working_teams = copy.deepcopy(st.session_state.teams)
+                    arena_selections = {
+                        str(team["id"]): st.session_state[f"team_home_arena_{team['id']}"]
+                        for team in working_teams
+                    }
+                    assigned, message = assign_team_home_arenas(
+                        working_teams,
+                        arena_selections,
+                        list(available_team_arenas.values())
+                    )
+                    if not assigned:
+                        st.error(message)
+                    elif save_teams_to_disk(working_teams):
+                        st.session_state.teams = working_teams
+                        st.session_state["team_home_arena_message"] = message
+                        st.session_state["sync_team_home_arena_selections"] = True
+                        st.rerun()
+                    else:
+                        st.error("Team home arenas could not be saved.")
+
+            st.markdown("---")
             st.subheader("Assign Arena Access")
             if not pilot_usernames:
                 st.info("No pilot accounts are configured.")
@@ -6480,7 +6993,14 @@ if is_admin and tab8.open:
 
             st.markdown("---")
             st.subheader("Sponsorship Offer Status")
+            if deleted_offer_message := st.session_state.pop("deleted_sponsorship_offer_message", None):
+                st.success(deleted_offer_message)
             if st.session_state.sponsorship_offers:
+                sorted_offers = sorted(
+                    st.session_state.sponsorship_offers,
+                    key=lambda item: item.get("sent_at", ""),
+                    reverse=True
+                )
                 offers_df = pd.DataFrame([{
                     "Player": offer.get("pilot", offer.get("recipient", "")),
                     "Company": offer.get("company", ""),
@@ -6488,12 +7008,46 @@ if is_admin and tab8.open:
                     "Length": offer.get("length", ""),
                     "Status": offer.get("status", "pending").title(),
                     "Sent": offer.get("sent_at", "")[:10]
-                } for offer in sorted(
-                    st.session_state.sponsorship_offers,
-                    key=lambda item: item.get("sent_at", ""),
-                    reverse=True
-                )])
+                } for offer in sorted_offers])
                 st.dataframe(offers_df, use_container_width=True, hide_index=True)
+                st.subheader("Remove a Sponsorship Deal")
+                offer_by_id = {
+                    str(offer.get("id", "")): offer
+                    for offer in sorted_offers
+                    if offer.get("id")
+                }
+                if offer_by_id:
+                    selected_offer_id = st.selectbox(
+                        "Deal to remove",
+                        list(offer_by_id),
+                        format_func=lambda offer_id: (
+                            f"{offer_by_id[offer_id].get('pilot', offer_by_id[offer_id].get('recipient', 'Unknown player'))}"
+                            f" · {offer_by_id[offer_id].get('company', 'Unknown company')}"
+                            f" · {offer_by_id[offer_id].get('status', 'pending').title()}"
+                            f" · {offer_by_id[offer_id].get('sent_at', '')[:10]}"
+                            f" · {offer_id}"
+                        ),
+                        key="sponsorship_offer_to_delete"
+                    )
+                    selected_offer = offer_by_id[selected_offer_id]
+                    confirm_delete = st.checkbox(
+                        f"Confirm deleting {selected_offer.get('company', 'this deal')} "
+                        f"for {selected_offer.get('pilot', selected_offer.get('recipient', 'this player'))}",
+                        key=f"confirm_delete_sponsorship_{selected_offer_id}"
+                    )
+                    if st.button(
+                        "Delete selected deal",
+                        key="delete_selected_sponsorship_offer",
+                        disabled=not confirm_delete
+                    ):
+                        company = selected_offer.get("company", "Sponsorship")
+                        if delete_sponsorship_offer(selected_offer_id):
+                            st.session_state["deleted_sponsorship_offer_message"] = (
+                                f"Deleted the {company} deal."
+                            )
+                            st.rerun()
+                        else:
+                            st.error("The deal could not be deleted. It has been restored.")
             else:
                 st.caption("No sponsorship offers have been sent.")
 

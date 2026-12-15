@@ -47,8 +47,8 @@
     "id": "team_7",
     "name": "Pale Drifters",
     "tier": "Samyak-Dristi",
-    "points": 0,
-    "wins": 0,
+    "points": 10,
+    "wins": 1,
     "losses": 0,
     "created": "2026-07-09T16:17:05.833635",
     "players": [
@@ -76,7 +76,8 @@
       "Claud Pithoys": "Heretic"
     },
     "npc_mechs": [],
-    "avatar_url": ""
+    "avatar_url": "",
+    "points_change": 10
   },
   {
     "id": "team_8",
@@ -84,7 +85,7 @@
     "tier": "Samyak-Dristi",
     "points": 0,
     "wins": 0,
-    "losses": 0,
+    "losses": 1,
     "created": "2026-07-10T07:49:42.948705",
     "players": [
       "Kade Marron",
@@ -111,7 +112,8 @@
       "Sable Lunehart": "CashBash"
     },
     "npc_mechs": [],
-    "avatar_url": ""
+    "avatar_url": "",
+    "points_change": 0
   },
   {
     "id": "team_9",
@@ -119,7 +121,7 @@
     "tier": "Samyak-Dristi",
     "points": 0,
     "wins": 0,
-    "losses": 0,
+    "losses": 1,
     "created": "2026-07-10T07:51:40.812592",
     "players": [
       "Lio Varrin",
@@ -146,7 +148,8 @@
       "Nia Solenne": "Jackpot"
     },
     "npc_mechs": [],
-    "avatar_url": ""
+    "avatar_url": "",
+    "points_change": 0
   },
   {
     "id": "team_10",
@@ -154,7 +157,7 @@
     "tier": "Samyak-Dristi",
     "points": 0,
     "wins": 0,
-    "losses": 0,
+    "losses": 1,
     "created": "2026-07-10T08:39:57.480754",
     "players": [
       "Colt Arden",
@@ -181,13 +184,14 @@
       "Orren Vale": "Backscatter"
     },
     "npc_mechs": [],
-    "avatar_url": ""
+    "avatar_url": "",
+    "points_change": 0
   },
   {
     "id": "team_11",
     "name": "Neon Wasp Syndicate",
     "tier": "Samyak-Dristi",
-    "points": 0,
+    "points": 5,
     "wins": 0,
     "losses": 0,
     "created": "2026-07-10T08:41:28.720572",
@@ -213,7 +217,9 @@
       "Serae Dray": "AFKAngel"
     },
     "npc_mechs": [],
-    "avatar_url": ""
+    "avatar_url": "",
+    "draws": 1,
+    "points_change": 5
   },
   {
     "id": "team_12",
@@ -221,7 +227,7 @@
     "tier": "Samyak-Dristi",
     "points": 0,
     "wins": 0,
-    "losses": 0,
+    "losses": 1,
     "created": "2026-07-10T08:42:46.905303",
     "players": [
       "Venn Roul",
@@ -248,14 +254,15 @@
       "Nyra Pell": "Ghostweft"
     },
     "npc_mechs": [],
-    "avatar_url": ""
+    "avatar_url": "",
+    "points_change": 0
   },
   {
     "id": "team_76",
     "name": "Copper Tract",
     "tier": "Samyak-Dristi",
-    "points": 0,
-    "wins": 0,
+    "points": 10,
+    "wins": 1,
     "losses": 0,
     "created": "2026-12-11T14:46:00",
     "players": [
@@ -277,14 +284,15 @@
     },
     "npc_mechs": [],
     "avatar_url": "",
-    "brand": "Switchline Relay Co."
+    "brand": "Switchline Relay Co.",
+    "points_change": 10
   },
   {
     "id": "team_77",
     "name": "Crimson Orchid",
     "tier": "Samyak-Dristi",
-    "points": 0,
-    "wins": 0,
+    "points": 10,
+    "wins": 1,
     "losses": 0,
     "created": "2026-12-11T14:46:00",
     "players": [
@@ -306,13 +314,14 @@
     },
     "npc_mechs": [],
     "avatar_url": "",
-    "brand": "Stratum Aerodynamics"
+    "brand": "Stratum Aerodynamics",
+    "points_change": 10
   },
   {
     "id": "team_78",
     "name": "Emberline Rookies",
     "tier": "Samyak-Dristi",
-    "points": 0,
+    "points": 5,
     "wins": 0,
     "losses": 0,
     "created": "2026-12-11T14:46:00",
@@ -335,13 +344,15 @@
     "avatar_url": "",
     "brand": "Emberline",
     "prototype_suit": "Hades Beta",
-    "description": "A rookie roster backed by Emberline, a sports fashion house. Standout pilots may move on to Emberline-sponsored teams."
+    "description": "A rookie roster backed by Emberline, a sports fashion house. Standout pilots may move on to Emberline-sponsored teams.",
+    "draws": 1,
+    "points_change": 5
   },
   {
     "id": "team_79",
     "name": "Jade Sparks",
     "tier": "Samyak-Dristi",
-    "points": 0,
+    "points": 5,
     "wins": 0,
     "losses": 0,
     "created": "2026-12-11T14:46:00",
@@ -363,14 +374,16 @@
       "Ulla Maddox": "13th"
     },
     "npc_mechs": [],
-    "avatar_url": ""
+    "avatar_url": "",
+    "draws": 1,
+    "points_change": 5
   },
   {
     "id": "team_80",
     "name": "Rust Jackets",
     "tier": "Samyak-Dristi",
-    "points": 0,
-    "wins": 0,
+    "points": 10,
+    "wins": 1,
     "losses": 0,
     "created": "2026-12-11T14:46:00",
     "players": [
@@ -391,7 +404,8 @@
       "Tarin Rhymer": "StaticBolt"
     },
     "npc_mechs": [],
-    "avatar_url": ""
+    "avatar_url": "",
+    "points_change": 10
   },
   {
     "id": "team_81",
@@ -425,7 +439,7 @@
     "id": "team_82",
     "name": "Mud Rat Collective",
     "tier": "Samyak-Dristi",
-    "points": 0,
+    "points": 5,
     "wins": 0,
     "losses": 0,
     "created": "2026-12-11T14:46:00",
@@ -437,7 +451,9 @@
     "npc_mechs": [],
     "avatar_url": "",
     "other_pilot_count": 99,
-    "description": "Cynyc's hopefuls deploy large numbers of scrapped mechs in destruction-derby fights. Pilots who stand out can move on to established teams; others may burn out."
+    "description": "Cynyc's hopefuls deploy large numbers of scrapped mechs in destruction-derby fights. Pilots who stand out can move on to established teams; others may burn out.",
+    "draws": 1,
+    "points_change": 5
   },
   {
     "id": "team_14",
