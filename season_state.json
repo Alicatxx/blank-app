@@ -2,9 +2,9 @@
   "season_number": 1,
   "remaining": {
     "team_1": {
-      "matches": 8,
-      "sprints": 2,
-      "legs": 1
+      "matches": 16,
+      "sprints": 4,
+      "legs": 2
     },
     "team_7": {
       "matches": 16,
