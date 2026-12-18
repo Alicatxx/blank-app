@@ -4373,17 +4373,24 @@ def consume_season_capacity(season_state, team, matches, sprints, legs):
         return False, f"{team['name']} has only {remaining.get('legs', 0)} legs remaining."
 
     if team["name"].casefold() == "suvara six":
+        ordered_legs = sorted(
+            season_state["legs"],
+            key=lambda leg_data: int(leg_data.get("number", 0))
+        )
         pending_slots = [
             (leg, slot)
-            for leg in season_state["legs"]
-            for slot in leg["suvara_matches"]
+            for leg in ordered_legs
+            for slot in sorted(
+                leg["suvara_matches"],
+                key=lambda match_slot: int(match_slot.get("number", 0))
+            )
             if not slot.get("resolved") and not slot.get("waived")
         ]
         if len(pending_slots) < equivalent_matches:
             return False, "There are not enough unresolved Suvara Six match slots to remove that much season capacity."
 
         used_slots = set()
-        for leg_data in reversed(season_state["legs"]):
+        for leg_data in ordered_legs:
             if legs <= 0:
                 break
             if all(not item.get("resolved") and not item.get("waived") for item in leg_data["suvara_matches"]):
@@ -4398,11 +4405,17 @@ def consume_season_capacity(season_state, team, matches, sprints, legs):
         if legs:
             return False, "A whole leg can only be removed when all of its matches are still unresolved."
 
-        for leg_data in reversed(season_state["legs"]):
-            for sprint in (2, 1):
+        for leg_data in ordered_legs:
+            for sprint in (1, 2):
                 if sprints <= 0:
                     break
-                sprint_slots = [item for item in leg_data["suvara_matches"] if int(item["sprint"]) == sprint]
+                sprint_slots = sorted(
+                    (
+                        item for item in leg_data["suvara_matches"]
+                        if int(item["sprint"]) == sprint
+                    ),
+                    key=lambda match_slot: int(match_slot.get("number", 0))
+                )
                 if sprint in leg_data.get("completed_sprints", []):
                     continue
                 if all(not item.get("resolved") and not item.get("waived") for item in sprint_slots):
@@ -4417,7 +4430,7 @@ def consume_season_capacity(season_state, team, matches, sprints, legs):
             return False, "A sprint can only be removed when all four of its matches are unresolved."
 
         remaining_to_waive = equivalent_matches - len(used_slots)
-        for _, slot in reversed(pending_slots):
+        for _, slot in pending_slots:
             if remaining_to_waive <= 0:
                 break
             if slot["id"] not in used_slots:
@@ -4485,6 +4498,126 @@ def build_scheduled_match_messages(match):
         build_scheduled_match_message(match),
         *build_hype_or_salt_messages(match)
     ]
+
+
+def build_upcoming_pairing_announcement_messages(
+    season_number,
+    leg_number,
+    tier,
+    round_number,
+    slot
+):
+    team_a = slot["team_a"]
+    team_b = slot["team_b"]
+    arena_name = (
+        get_arena_name(slot.get("arena_id"))
+        if slot.get("arena_id")
+        else "To be announced"
+    )
+    update = (
+        "**New Season Update**\n"
+        f"Season {season_number} · Leg {leg_number} · {tier} · Match set {round_number}\n"
+        f"**Upcoming match:** {team_a} vs {team_b}\n"
+        f"Arena: {arena_name}"
+    )
+    crowd_hype = [
+        f"The crowd is already buzzing—everyone wants to see {team_a} take on {team_b}!",
+        f"You can feel the excitement building: {team_a} vs {team_b} is coming up!",
+        "Fans are on their feet already. Who will make the first big play?",
+        "The arena is alive with anticipation—this matchup could steal the show!",
+        "No result yet, just pure anticipation. The crowd can't wait for this one!",
+        f"All eyes are on {team_a} and {team_b}; the season's next big moment is almost here!",
+        "The roar is growing as the teams get ready to take the arena!",
+        "The stands are filling fast, and the crowd wants to see every moment!"
+    ]
+    return [
+        update,
+        *random.sample(crowd_hype, min(5, len(crowd_hype)))
+    ]
+
+
+def send_upcoming_pairing_announcement(
+    slot,
+    webhook_url,
+    season_number,
+    leg_number,
+    tier,
+    round_number
+):
+    if not webhook_url:
+        return False, "Configure MATCH_RESULTS_WEBHOOK to announce upcoming pairings.", True
+
+    messages = slot.get("pairing_announcement_messages")
+    if not isinstance(messages, list) or not messages:
+        messages = build_upcoming_pairing_announcement_messages(
+            season_number,
+            leg_number,
+            tier,
+            round_number,
+            slot
+        )
+        slot["pairing_announcement_messages"] = messages
+        slot["pairing_announcement_messages_sent"] = 0
+        if not save_season_state():
+            return (
+                False,
+                "The pairing announcement could not be saved; no Discord messages were sent.",
+                False
+            )
+
+    sent_count = min(
+        max(int(slot.get("pairing_announcement_messages_sent", 0)), 0),
+        len(messages)
+    )
+    for index in range(sent_count, len(messages)):
+        is_update = index == 0
+        posted, message = post_to_discord(
+            webhook_url,
+            messages[index],
+            username="Miyo" if is_update else "chat",
+            avatar_url=(
+                st.session_state.get("match_results_avatar")
+                if is_update else DEFAULT_CHAT_AVATAR
+            )
+        )
+        if not posted:
+            slot["pairing_announcement_messages_sent"] = index
+            slot["pairing_announcement_status"] = message
+            progress_saved = save_season_state()
+            if not progress_saved:
+                return (
+                    False,
+                    f"Discord delivery failed and announcement progress could not be saved: {message}",
+                    False
+                )
+            prefix = "Pairing announcement" if is_update else "Crowd-hype send"
+            return False, f"{prefix} failed: {message}", True
+
+        slot["pairing_announcement_messages_sent"] = index + 1
+        if not save_season_state():
+            return (
+                False,
+                f"Discord post {index + 1} was sent, but announcement progress could not be saved.",
+                False
+            )
+
+    slot["pairing_announcement_sent"] = True
+    slot["pairing_announcement_status"] = (
+        f"Sent the upcoming match announcement and {len(messages) - 1} crowd-hype messages."
+    )
+    if not save_season_state():
+        return False, "Discord posts were sent, but announcement completion could not be saved.", False
+    return True, slot["pairing_announcement_status"], True
+
+
+def has_pairing_announcement_activity(rounds):
+    return any(
+        slot.get("pairing_announcement_sent")
+        or int(slot.get("pairing_announcement_messages_sent", 0) or 0) > 0
+        or bool(slot.get("pairing_announcement_messages"))
+        for round_data in rounds
+        for slot in round_data.get("matches", [])
+    )
 
 
 def post_individual_match_result(match, webhook_url):
@@ -6260,7 +6393,7 @@ def render_league_round_discord_posts(round_data, season_number, tier):
         already_sent = record.get("discord_posted") or sent_count >= len(messages)
         if not already_sent:
             st.checkbox(
-                f"Select {slot['team_a']} vs {slot['team_b']} for Discord",
+                f"Select result post: {slot['team_a']} vs {slot['team_b']}",
                 key=selection_key
             )
             if st.session_state.get(selection_key):
@@ -6278,7 +6411,7 @@ def render_league_round_discord_posts(round_data, season_number, tier):
                     st.error(record["discord_status"])
                 action = "Send remaining" if sent_count else "Send"
                 if st.button(
-                    f"{action} {slot['team_a']} vs {slot['team_b']} to Discord",
+                    f"{action} result and hype for {slot['team_a']} vs {slot['team_b']}",
                     key=f"send_league_match_{slot['id']}",
                     disabled=not webhook
                 ):
@@ -6295,11 +6428,11 @@ def render_league_round_discord_posts(round_data, season_number, tier):
 
     if selected_records:
         st.caption(
-            f"{len(selected_records)} pairing(s) selected. Each sends its match result "
-            "followed by its hype/salt messages."
+            f"{len(selected_records)} result post(s) selected. Each sends the finalized result "
+            "followed by post-match hype/salt messages."
         )
     if st.button(
-        f"Send {len(selected_records)} selected pairing(s) to Discord",
+        f"Send {len(selected_records)} selected match result(s) to Discord",
         key=f"send_selected_league_pairings_{season_number}_{slots[0]['id']}",
         disabled=not selected_records or not webhook
     ):
@@ -6360,7 +6493,7 @@ def render_league_pairing_round_editor(
             or int(record.get("discord_messages_sent", 0) or 0) > 0
             or record.get("highlight_posted")
             for record in round_records
-        )
+        ) or has_pairing_announcement_activity([round_data])
         if st.button("Undo finalized match set", key=f"start_{undo_key}"):
             st.session_state[undo_key] = True
             st.rerun()
@@ -6415,6 +6548,13 @@ def render_league_pairing_round_editor(
     can_edit_round = not suvara_results_locked and not any(
         item.get("resolved") for item in round_data.get("matches", [])
     )
+    pairing_announcement_started = has_pairing_announcement_activity([round_data])
+    can_edit_pairings = can_edit_round and not pairing_announcement_started
+    if pairing_announcement_started:
+        st.info(
+            "Pairings are locked because a Discord announcement has started or been sent. "
+            "You can still set or update winners before finalizing."
+        )
     for index, slot in enumerate(round_data.get("matches", []), start=1):
         team_a_key = f"{round_key}_team_a_{index}"
         team_b_key = f"{round_key}_team_b_{index}"
@@ -6439,7 +6579,7 @@ def render_league_pairing_round_editor(
                 ["Choose team"] + available_team_names,
                 key=team_a_key,
                 label_visibility="collapsed",
-                disabled=not can_edit_round
+                disabled=not can_edit_pairings
             )
         if team_a != "Choose team":
             used_teams.add(team_a)
@@ -6456,7 +6596,7 @@ def render_league_pairing_round_editor(
                 ["Choose team"] + available_team_b,
                 key=team_b_key,
                 label_visibility="collapsed",
-                disabled=not can_edit_round or team_a == "Choose team"
+                disabled=not can_edit_pairings or team_a == "Choose team"
             )
         if team_b != "Choose team":
             used_teams.add(team_b)
@@ -6483,7 +6623,7 @@ def render_league_pairing_round_editor(
                 arena_options,
                 key=arena_key,
                 label_visibility="collapsed",
-                disabled=not can_edit_round
+                disabled=not can_edit_pairings
             )
 
         winner_key = f"{round_key}_winner_{index}"
@@ -6549,6 +6689,82 @@ def render_league_pairing_round_editor(
             if save_season_state():
                 st.success(f"Saved {tier}, match set {round_number}.")
                 st.rerun()
+
+    pairings_saved = bool(round_edits) and all(
+        team_a != "Choose team"
+        and team_b != "Choose team"
+        and slot.get("team_a") == team_a
+        and slot.get("team_b") == team_b
+        and str(slot.get("arena_id") or "") == (
+            ""
+            if arena == RANDOM_MATCH_ARENA_LABEL
+            else str(arena_ids_by_name.get(arena, ""))
+        )
+        for slot, team_a, team_b, arena, _ in round_edits
+    )
+    st.subheader("Announce Upcoming Pairings")
+    selected_announcement_slots = []
+    if not pairings_saved:
+        st.caption("Save a complete pairing set before announcing it.")
+    else:
+        st.caption(
+            "Select any upcoming matchups to post a New Season Update and crowd-hype messages. "
+            "This does not publish winners or points."
+        )
+        if not DEFAULT_MATCH_RESULTS_WEBHOOK:
+            st.caption("Configure MATCH_RESULTS_WEBHOOK in Streamlit secrets to send announcements.")
+        for slot, team_a, team_b, _, _ in round_edits:
+            already_announced = bool(slot.get("pairing_announcement_sent"))
+            selection_key = (
+                f"announce_upcoming_{season_number}_{slot['id']}_{team_a}_{team_b}"
+            )
+            st.checkbox(
+                f"Announce {team_a} vs {team_b}",
+                key=selection_key,
+                disabled=not can_edit_round or already_announced
+            )
+            if slot.get("pairing_announcement_status"):
+                if already_announced:
+                    st.success(slot["pairing_announcement_status"])
+                else:
+                    st.warning(slot["pairing_announcement_status"])
+            if (
+                not already_announced
+                and can_edit_round
+                and st.session_state.get(selection_key)
+            ):
+                selected_announcement_slots.append(slot)
+
+    if st.button(
+        f"Send {len(selected_announcement_slots)} selected upcoming pairing(s)",
+        key=f"send_upcoming_pairings_{round_key}",
+        disabled=(
+            not selected_announcement_slots
+            or not can_edit_round
+            or not DEFAULT_MATCH_RESULTS_WEBHOOK
+        )
+    ):
+        progress_saved = True
+        for slot in selected_announcement_slots:
+            sent, status, saved = send_upcoming_pairing_announcement(
+                slot,
+                DEFAULT_MATCH_RESULTS_WEBHOOK,
+                season_number,
+                leg_number,
+                tier,
+                round_number
+            )
+            if sent:
+                st.success(f"{slot['team_a']} vs {slot['team_b']}: {status}")
+            else:
+                st.error(f"{slot['team_a']} vs {slot['team_b']}: {status}")
+            if not saved:
+                progress_saved = False
+                break
+            if not sent:
+                break
+        if progress_saved:
+            st.rerun()
 
     round_ready = all(
         slot.get("team_a") and slot.get("team_b")
@@ -6636,15 +6852,29 @@ def render_season_management():
         for rounds in leg.get("league_rounds_by_tier", {}).values()
         for round_data in rounds
     )
+    current_pairing_announcements = has_pairing_announcement_activity(
+        leg.get("league_rounds", [])
+    )
+    other_pairing_announcements = any(
+        has_pairing_announcement_activity(rounds)
+        for rounds in leg.get("league_rounds_by_tier", {}).values()
+    )
     plan_locked = (
         leg.get("league_matches_finalized")
         or suvara_results_locked
         or current_rounds_finalized
         or other_rounds_finalized
+        or current_pairing_announcements
+        or other_pairing_announcements
     )
-    suvara_plan_locked = suvara_results_locked or current_rounds_finalized or leg.get("league_matches_finalized")
+    suvara_plan_locked = (
+        suvara_results_locked
+        or current_rounds_finalized
+        or leg.get("league_matches_finalized")
+        or current_pairing_announcements
+    )
     if plan_locked:
-        st.info("Leg exclusions are locked because results have already been recorded.")
+        st.info("Leg exclusions are locked because pairings were announced or results were recorded.")
 
     exclusion_key = f"league_excluded_teams_leg_{leg_number}"
     saved_exclusions = [
@@ -6856,6 +7086,7 @@ def render_season_management():
             not suvara_plan_ready
             or leg.get("league_matches_finalized")
             or current_rounds_finalized
+            or current_pairing_announcements
         )
     ):
         leg["league_rounds"] = generate_league_rounds(
@@ -6975,8 +7206,8 @@ def render_season_management():
         if leg.get("league_matches_finalized"):
             st.success(f"All match sets in {suvara.get('tier')} have been finalized.")
         st.caption(
-            "Finalize one match set at a time. Select any pairings to send their match results "
-            "and hype/salt posts together, or send them individually."
+            "Save pairings to announce upcoming matchups with crowd hype before finalizing. "
+            "After finalization, send their results and post-match hype separately."
         )
         suvara_opponents_by_round = {}
         if not suvara_excluded:
@@ -7009,7 +7240,7 @@ def render_season_management():
         round_data.get("finalized")
         for rounds in leg.get("league_rounds_by_tier", {}).values()
         for round_data in rounds
-    )
+    ) or other_pairing_announcements
     if not other_rank_tiers:
         st.info("There are no teams in ranks outside Suvara Six's rank.")
     else:
@@ -7038,7 +7269,9 @@ def render_season_management():
                 st.success("Set up pairings for every rank outside Suvara Six's rank.")
                 st.rerun()
         if other_schedule_locked:
-            st.info("Other-rank setups are locked because a match set has already been finalized.")
+            st.info(
+                "Other-rank setups are locked because a match set was announced or finalized."
+            )
 
         for tier in other_rank_tiers:
             tier_rounds = leg.get("league_rounds_by_tier", {}).get(tier, [])
@@ -8833,7 +9066,10 @@ if is_admin and tab7.open:
                     pilot_points = st.number_input("League Points Per Pilot", value=0, step=1, key="security_pilot_points")
 
                 st.markdown("**Season capacity adjustment**")
-                st.caption("Removing season capacity awards 10 points per match-equivalent to Suvara Six.")
+                st.caption(
+                    "Removing season capacity awards 10 points per match-equivalent to Suvara Six. "
+                    "Capacity is removed from the earliest eligible unplayed slots first."
+                )
                 season_credit_target = st.selectbox(
                     "Team receiving season credit",
                     season_credit_options,
