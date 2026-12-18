@@ -16,20 +16,20 @@
       {
         "team": "Suvara Six",
         "points": 80,
-        "new_points": 240
+        "new_points": 80
       },
       {
         "team": "Suvara Six",
         "points": 80,
-        "new_points": 240,
+        "new_points": 80,
         "source": "season_capacity"
       }
     ],
     "pilot_updates": [],
     "season_adjustment": {
-      "matches_removed": 8,
-      "sprints_removed": 2,
-      "legs_removed": 1,
+      "matches_removed": 0,
+      "sprints_removed": 0,
+      "legs_removed": 0,
       "points_awarded": 80
     }
   }
