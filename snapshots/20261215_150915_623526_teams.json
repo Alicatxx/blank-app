@@ -1,0 +1,1661 @@
+{
+  "kind": "teams",
+  "created_at": "2026-12-15T15:09:15.623570",
+  "payload": [
+    {
+      "id": "team_1",
+      "name": "Suvara Six",
+      "tier": "Samyak-Dristi",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-07-09T13:19:39.838596",
+      "players": [
+        "Nancy Nekoichi",
+        "Vic",
+        "Zen",
+        "Dr Melissa Tuluxo",
+        "Elsie Ranfaing",
+        "Ld Evelyn Blackwood"
+      ],
+      "player_mechs": {
+        "Nancy Nekoichi": "GMS Chomolungma",
+        "Vic": "GMS Everest",
+        "Zen": "GMS Everest",
+        "Dr Melissa Tuluxo": "GMS Chomolungma",
+        "Elsie Ranfaing": "GMS Sagarmatha",
+        "Ld Evelyn Blackwood": "GMS Everest"
+      },
+      "player_callsigns": {
+        "Nancy Nekoichi": "Neko",
+        "Vic": "Candevata",
+        "Zen": "Canis",
+        "Dr Melissa Tuluxo": "Doc",
+        "Elsie Ranfaing": "Box Cars",
+        "Ld Evelyn Blackwood": "Poppet"
+      },
+      "npc_mechs": [],
+      "avatar_url": "",
+      "points_change": 0,
+      "player_mech_names": {
+        "Nancy Nekoichi": "Cheshire",
+        "Vic": "Kharpara",
+        "Zen": "Fenrir",
+        "Dr Melissa Tuluxo": "EMT-2",
+        "Elsie Ranfaing": "Ironbird mk2 Hard Six configuration",
+        "Ld Evelyn Blackwood": "Lunarch"
+      }
+    },
+    {
+      "id": "team_7",
+      "name": "Pale Drifters",
+      "tier": "Samyak-Dristi",
+      "points": 10,
+      "wins": 1,
+      "losses": 0,
+      "created": "2026-07-09T16:17:05.833635",
+      "players": [
+        "Marik Remaire",
+        "Seri Ashley",
+        "Meara Tryna",
+        "John Lancer",
+        "Tyra McArla",
+        "Claud Pithoys"
+      ],
+      "player_mechs": {
+        "Marik Remaire": "Archer",
+        "Seri Ashley": "Archer",
+        "Meara Tryna": "Archer",
+        "John Lancer": "Archer",
+        "Tyra McArla": "Archer",
+        "Claud Pithoys": "Archer"
+      },
+      "player_callsigns": {
+        "Marik Remaire": "Revolver",
+        "Seri Ashley": "GlitzMek",
+        "Meara Tryna": "DreadMuse",
+        "John Lancer": "PingLord",
+        "Tyra McArla": "FrenzyPop",
+        "Claud Pithoys": "Heretic"
+      },
+      "npc_mechs": [],
+      "avatar_url": "",
+      "points_change": 10,
+      "player_mech_names": {
+        "Marik Remaire": "",
+        "Seri Ashley": "",
+        "Meara Tryna": "",
+        "John Lancer": "",
+        "Tyra McArla": "",
+        "Claud Pithoys": ""
+      },
+      "home_arena_id": "map_22"
+    },
+    {
+      "id": "team_8",
+      "name": "Blue Ember Union",
+      "tier": "Samyak-Dristi",
+      "points": 0,
+      "wins": 0,
+      "losses": 1,
+      "created": "2026-07-10T07:49:42.948705",
+      "players": [
+        "Kade Marron",
+        "Rhea Solari",
+        "Riven Verren",
+        "Marlow Pell",
+        "Tovin Arclen",
+        "Sable Lunehart"
+      ],
+      "player_mechs": {
+        "Kade Marron": "Archer",
+        "Rhea Solari": "Archer",
+        "Riven Verren": "Archer",
+        "Marlow Pell": "Archer",
+        "Tovin Arclen": "Archer",
+        "Sable Lunehart": "Archer"
+      },
+      "player_callsigns": {
+        "Kade Marron": "Swipe Right",
+        "Rhea Solari": "Balance Due",
+        "Riven Verren": "Tap to Pay",
+        "Marlow Pell": "CreditLimit",
+        "Tovin Arclen": "Late Fee",
+        "Sable Lunehart": "CashBash"
+      },
+      "npc_mechs": [],
+      "avatar_url": "",
+      "points_change": 0
+    },
+    {
+      "id": "team_9",
+      "name": "Gutterlight Saints",
+      "tier": "Samyak-Dristi",
+      "points": 0,
+      "wins": 0,
+      "losses": 1,
+      "created": "2026-07-10T07:51:40.812592",
+      "players": [
+        "Lio Varrin",
+        "Tessa Marn",
+        "Orin Pellos",
+        "Vexa Rhyll",
+        "Joren Halvek",
+        "Nia Solenne"
+      ],
+      "player_mechs": {
+        "Lio Varrin": "Archer",
+        "Tessa Marn": "Archer",
+        "Orin Pellos": "Archer",
+        "Vexa Rhyll": "Archer",
+        "Joren Halvek": "Archer",
+        "Nia Solenne": "Archer"
+      },
+      "player_callsigns": {
+        "Lio Varrin": "LuckyBreak",
+        "Tessa Marn": "Short Stack",
+        "Orin Pellos": "ColdDice",
+        "Vexa Rhyll": "Double Down",
+        "Joren Halvek": "BadBeat",
+        "Nia Solenne": "Jackpot"
+      },
+      "npc_mechs": [],
+      "avatar_url": "",
+      "points_change": 0
+    },
+    {
+      "id": "team_10",
+      "name": "Iron Orchid",
+      "tier": "Samyak-Dristi",
+      "points": 0,
+      "wins": 0,
+      "losses": 1,
+      "created": "2026-07-10T08:39:57.480754",
+      "players": [
+        "Colt Arden",
+        "Risa Vant",
+        "Dane Korrin",
+        "Veyra Esten",
+        "Kerr Tellen",
+        "Orren Vale"
+      ],
+      "player_mechs": {
+        "Colt Arden": "Archer",
+        "Risa Vant": "Archer",
+        "Dane Korrin": "Archer",
+        "Veyra Esten": "Archer",
+        "Kerr Tellen": "Archer",
+        "Orren Vale": "Archer"
+      },
+      "player_callsigns": {
+        "Colt Arden": "Thresh",
+        "Risa Vant": "Harrow",
+        "Dane Korrin": "Ironseed",
+        "Veyra Esten": "ColdFurrow",
+        "Kerr Tellen": "Grainlock",
+        "Orren Vale": "Backscatter"
+      },
+      "npc_mechs": [],
+      "avatar_url": "",
+      "points_change": 0
+    },
+    {
+      "id": "team_11",
+      "name": "Neon Wasp Syndicate",
+      "tier": "Samyak-Dristi",
+      "points": 5,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-07-10T08:41:28.720572",
+      "players": [
+        "Vex Halden",
+        "Mirae Solvyr",
+        "Jaxen Roul",
+        "Kira Mino",
+        "Dante Serrin",
+        "Nova Yessir",
+        "Rho Talvek",
+        "Serae Dray"
+      ],
+      "player_mechs": {},
+      "player_callsigns": {
+        "Vex Halden": "Overclock",
+        "Mirae Solvyr": "PatchNotes",
+        "Jaxen Roul": "Spamclick",
+        "Kira Mino": "LagSwitch",
+        "Dante Serrin": "On Tilt",
+        "Nova Yessir": "Clip Farm",
+        "Rho Talvek": "Keybind",
+        "Serae Dray": "AFKAngel"
+      },
+      "npc_mechs": [],
+      "avatar_url": "",
+      "draws": 1,
+      "points_change": 5
+    },
+    {
+      "id": "team_12",
+      "name": "Pattern Breakers",
+      "tier": "Samyak-Dristi",
+      "points": 0,
+      "wins": 0,
+      "losses": 1,
+      "created": "2026-07-10T08:42:46.905303",
+      "players": [
+        "Venn Roul",
+        "Irie solenne",
+        "Vale Varrin",
+        "Lune Kess",
+        "Bran Dreyl",
+        "Nyra Pell"
+      ],
+      "player_mechs": {
+        "Venn Roul": "Archer",
+        "Irie solenne": "Archer",
+        "Vale Varrin": "Archer",
+        "Lune Kess": "Archer",
+        "Bran Dreyl": "Archer",
+        "Nyra Pell": "Archer"
+      },
+      "player_callsigns": {
+        "Venn Roul": "Crossfade",
+        "Irie solenne": "Threadkill",
+        "Vale Varrin": "Backstitch",
+        "Lune Kess": "DropNeedle",
+        "Bran Dreyl": "Hemlock",
+        "Nyra Pell": "Ghostweft"
+      },
+      "npc_mechs": [],
+      "avatar_url": "",
+      "points_change": 0
+    },
+    {
+      "id": "team_76",
+      "name": "Copper Tract",
+      "tier": "Samyak-Dristi",
+      "points": 10,
+      "wins": 1,
+      "losses": 0,
+      "created": "2026-12-11T14:46:00",
+      "players": [
+        "Bray Hesk",
+        "Elyss Renn",
+        "Hale Mercer",
+        "Orric Tren",
+        "Rinna Vale",
+        "Siv Dallen"
+      ],
+      "player_mechs": {},
+      "player_callsigns": {
+        "Bray Hesk": "copperlin",
+        "Elyss Renn": "Crosstalker",
+        "Hale Mercer": "Dialtone",
+        "Orric Tren": "Busy",
+        "Rinna Vale": "Patch",
+        "Siv Dallen": "switcher"
+      },
+      "npc_mechs": [],
+      "avatar_url": "",
+      "brand": "Switchline Relay Co.",
+      "points_change": 10
+    },
+    {
+      "id": "team_77",
+      "name": "Crimson Orchid",
+      "tier": "Samyak-Dristi",
+      "points": 10,
+      "wins": 1,
+      "losses": 0,
+      "created": "2026-12-11T14:46:00",
+      "players": [
+        "Kael Arvess",
+        "Lysa Seralyn",
+        "Nyss Rhymer",
+        "Sira Veylan",
+        "Varric Dreyl",
+        "Orren Halvek"
+      ],
+      "player_mechs": {},
+      "player_callsigns": {
+        "Kael Arvess": "slipstream",
+        "Lysa Seralyn": "bloomline",
+        "Nyss Rhymer": "skyglass",
+        "Sira Veylan": "petalcut",
+        "Varric Dreyl": "coldpetal",
+        "Orren Halvek": "redshift"
+      },
+      "npc_mechs": [],
+      "avatar_url": "",
+      "brand": "Stratum Aerodynamics",
+      "points_change": 10
+    },
+    {
+      "id": "team_78",
+      "name": "Emberline Rookies",
+      "tier": "Samyak-Dristi",
+      "points": 5,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-12-11T14:46:00",
+      "players": [
+        "Ezra Breton",
+        "Lo Hsi",
+        "Gari Melai",
+        "Lyuba Kova",
+        "Fox Vangelos"
+      ],
+      "player_mechs": {},
+      "player_callsigns": {
+        "Ezra Breton": "Pluto",
+        "Lo Hsi": "Neko Nova",
+        "Gari Melai": "Citizen Razor",
+        "Lyuba Kova": "Prime Bunny",
+        "Fox Vangelos": "Comrad Renagade"
+      },
+      "npc_mechs": [],
+      "avatar_url": "",
+      "brand": "Emberline",
+      "prototype_suit": "Hades Beta",
+      "description": "A rookie roster backed by Emberline, a sports fashion house. Standout pilots may move on to Emberline-sponsored teams.",
+      "draws": 1,
+      "points_change": 5
+    },
+    {
+      "id": "team_79",
+      "name": "Jade Sparks",
+      "tier": "Samyak-Dristi",
+      "points": 5,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-12-11T14:46:00",
+      "players": [
+        "Ethan Lockley",
+        "Yavin Dewitt",
+        "Jareth Hames",
+        "Nolan Maddox",
+        "Xeno Reade",
+        "Ulla Maddox"
+      ],
+      "player_mechs": {},
+      "player_callsigns": {
+        "Ethan Lockley": "Northside",
+        "Yavin Dewitt": "Moonlight Ramble",
+        "Jareth Hames": "Machismo",
+        "Nolan Maddox": "after hours",
+        "Xeno Reade": "six of clubs",
+        "Ulla Maddox": "13th"
+      },
+      "npc_mechs": [],
+      "avatar_url": "",
+      "draws": 1,
+      "points_change": 5
+    },
+    {
+      "id": "team_80",
+      "name": "Rust Jackets",
+      "tier": "Samyak-Dristi",
+      "points": 10,
+      "wins": 1,
+      "losses": 0,
+      "created": "2026-12-11T14:46:00",
+      "players": [
+        "Aaron Varrik",
+        "Gigi Kisses",
+        "Jaya Kay",
+        "Juno Kess",
+        "Selene Ardynn",
+        "Tarin Rhymer"
+      ],
+      "player_mechs": {},
+      "player_callsigns": {
+        "Aaron Varrik": "Rattlejacket",
+        "Gigi Kisses": "PulseGrid",
+        "Jaya Kay": "BoomBaby",
+        "Juno Kess": "Redstep",
+        "Selene Ardynn": "Sable",
+        "Tarin Rhymer": "StaticBolt"
+      },
+      "npc_mechs": [],
+      "avatar_url": "",
+      "points_change": 10
+    },
+    {
+      "id": "team_81",
+      "name": "Silver Sprout",
+      "tier": "Samyak-Dristi",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-12-11T14:46:00",
+      "players": [
+        "Jynlo Harress",
+        "Lunet Arvale",
+        "Mirae Kessyl",
+        "Selya Drevan",
+        "Tivren Solvyr",
+        "Veylo Vellin"
+      ],
+      "player_mechs": {},
+      "player_callsigns": {
+        "Jynlo Harress": "Spinwave",
+        "Lunet Arvale": "Flashbyte",
+        "Mirae Kessyl": "Shiftglow",
+        "Selya Drevan": "Silvertrace",
+        "Tivren Solvyr": "Softline",
+        "Veylo Vellin": "Slipturn"
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_82",
+      "name": "Mud Rat Collective",
+      "tier": "Samyak-Dristi",
+      "points": 5,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-12-11T14:46:00",
+      "players": [
+        "Major Flavour"
+      ],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": "",
+      "other_pilot_count": 99,
+      "description": "Cynyc's hopefuls deploy large numbers of scrapped mechs in destruction-derby fights. Pilots who stand out can move on to established teams; others may burn out.",
+      "draws": 1,
+      "points_change": 5
+    },
+    {
+      "id": "team_14",
+      "name": "Breakwater Down",
+      "tier": "Samyak-Samkalpa",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Kess Prynn",
+        "Talyn Rhysae",
+        "Vexa Solirae",
+        "Garru Stravirae",
+        "Zyralis Quelluneae",
+        "Coru Hollorynys"
+      ],
+      "player_mechs": {
+        "Kess Prynn": "Archer",
+        "Talyn Rhysae": "Archer",
+        "Vexa Solirae": "Archer",
+        "Garru Stravirae": "Archer",
+        "Zyralis Quelluneae": "Archer",
+        "Coru Hollorynys": "Archer"
+      },
+      "player_callsigns": {
+        "Kess Prynn": "Null flux",
+        "Talyn Rhysae": "Breakerline",
+        "Vexa Solirae": "Sunrunner",
+        "Garru Stravirae": "Skyforge",
+        "Zyralis Quelluneae": "Pulse‑Sage",
+        "Coru Hollorynys": "Grimrift"
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_15",
+      "name": "Eightfold Blades",
+      "tier": "SampaJanna",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_16",
+      "name": "Guilded Wheel",
+      "tier": "SampaJanna",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_17",
+      "name": "Mirrored Path",
+      "tier": "SampaJanna",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_18",
+      "name": "Radient Paralax",
+      "tier": "SampaJanna",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_19",
+      "name": "Violet Acsendants",
+      "tier": "SampaJanna",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_20",
+      "name": "Halcyon Verge",
+      "tier": "SampaJanna",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Khyro Vale",
+        "Seris Dawnfall"
+      ],
+      "player_mechs": {
+        "Khyro Vale": "Archer",
+        "Seris Dawnfall": "Archer"
+      },
+      "player_callsigns": {
+        "Khyro Vale": "",
+        "Seris Dawnfall": ""
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_21",
+      "name": "Sovereign Line",
+      "tier": "SampaJanna",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Ionis Crest",
+        "Veyla Marrow"
+      ],
+      "player_mechs": {
+        "Ionis Crest": "Archer",
+        "Veyla Marrow": "Archer"
+      },
+      "player_callsigns": {
+        "Ionis Crest": "",
+        "Veyla Marrow": ""
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_22",
+      "name": "Violet Acsendants",
+      "tier": "SampaJanna",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Astra Nyx",
+        "Luman Arctos"
+      ],
+      "player_mechs": {
+        "Astra Nyx": "Archer",
+        "Luman Arctos": "Archer"
+      },
+      "player_callsigns": {
+        "Astra Nyx": "Celestial",
+        "Luman Arctos": "Guiding Bear"
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_23",
+      "name": "Apex Shatterers",
+      "tier": "Samyag-Vyāyāma",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_24",
+      "name": "Iron Runner",
+      "tier": "Samyag-Vyāyāma",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_25",
+      "name": "Paradox Unit",
+      "tier": "Samyag-Vyāyāma",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_26",
+      "name": "Reciters",
+      "tier": "Samyag-Vyāyāma",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_27",
+      "name": "Shifting Sprinters",
+      "tier": "Samyag-Vyāyāma",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_28",
+      "name": "The Loom",
+      "tier": "Samyag-Vyāyāma",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_29",
+      "name": "Thorns Obsidian",
+      "tier": "Samyag-Vyāyāma",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_30",
+      "name": "Thunder Brigade",
+      "tier": "Samyag-Vyāyāma",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_31",
+      "name": "Legal Limit",
+      "tier": "Samyag-Vyāyāma",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Cassian Rho",
+        "Voxie Vee",
+        "Jade Halloway"
+      ],
+      "player_mechs": {
+        "Cassian Rho": "Archer",
+        "Voxie Vee": "Archer",
+        "Jade Halloway": "Archer"
+      },
+      "player_callsigns": {
+        "Cassian Rho": "Dawn",
+        "Voxie Vee": "VV",
+        "Jade Halloway": "Just Jade"
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_32",
+      "name": "Violence Array",
+      "tier": "Samyag-Ájīva",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_33",
+      "name": "Verdance",
+      "tier": "Samyag-Ájīva",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_33",
+      "name": "Wake",
+      "tier": "Samyag-Ájīva",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_34",
+      "name": "Golden Circuit",
+      "tier": "Samyag-Ájīva",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_35",
+      "name": "Pale Halo",
+      "tier": "Samyag-Ájīva",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_36",
+      "name": "Emerald Wake",
+      "tier": "Samyag-Ájīva",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Raxen Holt",
+        "Tavaa Solenne",
+        "Jett Corvo"
+      ],
+      "player_mechs": {
+        "Raxen Holt": "Archer",
+        "Tavaa Solenne": "Archer",
+        "Jett Corvo": "Archer"
+      },
+      "player_callsigns": {
+        "Raxen Holt": "",
+        "Tavaa Solenne": "",
+        "Jett Corvo": ""
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_37",
+      "name": "Pulse Teather",
+      "tier": "Samyag-Ájīva",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Thalia Rhyss",
+        "Oren Pike"
+      ],
+      "player_mechs": {
+        "Thalia Rhyss": "Archer",
+        "Oren Pike": "Archer"
+      },
+      "player_callsigns": {
+        "Thalia Rhyss": "",
+        "Oren Pike": ""
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_38",
+      "name": "Fault Point",
+      "tier": "Samyag-Ájīva",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Dima Rell",
+        "Kess Arlow",
+        "Soren Pike"
+      ],
+      "player_mechs": {
+        "Dima Rell": "Archer",
+        "Kess Arlow": "Archer",
+        "Soren Pike": "Archer"
+      },
+      "player_callsigns": {
+        "Dima Rell": "",
+        "Kess Arlow": "",
+        "Soren Pike": ""
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_39",
+      "name": "Night Glass",
+      "tier": "Samyag-Ájīva",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Rion Emerlane",
+        "Vesper Bloom"
+      ],
+      "player_mechs": {
+        "Rion Emerlane": "Archer",
+        "Vesper Bloom": "Archer"
+      },
+      "player_callsigns": {
+        "Rion Emerlane": "",
+        "Vesper Bloom": "Mystery"
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_40",
+      "name": "Radian Fruit",
+      "tier": "Samyag-Ájīva",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Corin Stray",
+        "Lyssia Vale"
+      ],
+      "player_mechs": {
+        "Corin Stray": "Archer",
+        "Lyssia Vale": "Archer"
+      },
+      "player_callsigns": {
+        "Corin Stray": "",
+        "Lyssia Vale": ""
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_41",
+      "name": "Circuitular Logic",
+      "tier": "Samyak-Karmānta",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_42",
+      "name": "Cold Fronting",
+      "tier": "Samyak-Karmānta",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_43",
+      "name": "EmberPack",
+      "tier": "Samyak-Karmānta",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_44",
+      "name": "StarLynx",
+      "tier": "Samyak-Karmānta",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_45",
+      "name": "Steel Fracture",
+      "tier": "Samyak-Karmānta",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_46",
+      "name": "Sundown Scions",
+      "tier": "Samyak-Karmānta",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_47",
+      "name": "Wolf Cadets",
+      "tier": "Samyak-Karmānta",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_48",
+      "name": "Echo Husks",
+      "tier": "Samyak-Karmānta",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Halden Pryce",
+        "Kari Vale",
+        "Serin Lune"
+      ],
+      "player_mechs": {
+        "Halden Pryce": "Archer",
+        "Kari Vale": "Archer",
+        "Serin Lune": "Archer"
+      },
+      "player_callsigns": {
+        "Halden Pryce": "",
+        "Kari Vale": "",
+        "Serin Lune": ""
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_49",
+      "name": "Static Bloom",
+      "tier": "Samyak-Karmānta",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Jax Loom",
+        "Peony Prism"
+      ],
+      "player_mechs": {
+        "Jax Loom": "Archer",
+        "Peony Prism": "Archer"
+      },
+      "player_callsigns": {
+        "Jax Loom": "Slip",
+        "Peony Prism": "Rhyme"
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_50",
+      "name": "Variant Feather",
+      "tier": "Samyak-Karmānta",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Brinn Oxe",
+        "Lira Quey"
+      ],
+      "player_mechs": {
+        "Brinn Oxe": "Archer",
+        "Lira Quey": "Archer"
+      },
+      "player_callsigns": {
+        "Brinn Oxe": "",
+        "Lira Quey": ""
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_51",
+      "name": "Wreath Orchard",
+      "tier": "Samyak-Karmānta",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Juno Kestral",
+        "Tarek Morrow"
+      ],
+      "player_mechs": {
+        "Juno Kestral": "Archer",
+        "Tarek Morrow": "Archer"
+      },
+      "player_callsigns": {
+        "Juno Kestral": "Free flight",
+        "Tarek Morrow": ""
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_52",
+      "name": "Abismalout",
+      "tier": "Samyag-Vāc",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_53",
+      "name": "Cained In Command",
+      "tier": "Samyag-Vāc",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_54",
+      "name": "Dawn's Dusk",
+      "tier": "Samyag-Vāc",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_55",
+      "name": "Hatchlings on a Wire",
+      "tier": "Samyag-Vāc",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_56",
+      "name": "Love Letter",
+      "tier": "Samyag-Vāc",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_57",
+      "name": "Noble Spacers",
+      "tier": "Samyag-Vāc",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_58",
+      "name": "Pathling",
+      "tier": "Samyag-Vāc",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_59",
+      "name": "Static Chior",
+      "tier": "Samyag-Vāc",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_60",
+      "name": "Veil Jumping",
+      "tier": "Samyag-Vāc",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_61",
+      "name": "Drift Pilgrim",
+      "tier": "Samyag-Vāc",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Nira Pell",
+        "Varri Sol"
+      ],
+      "player_mechs": {
+        "Nira Pell": "Archer",
+        "Varri Sol": "Archer"
+      },
+      "player_callsigns": {
+        "Nira Pell": "Canvas",
+        "Varri Sol": ""
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_62",
+      "name": "Frostlink",
+      "tier": "Samyag-Vāc",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Nox Ardent",
+        "Sylvi Keene"
+      ],
+      "player_mechs": {
+        "Nox Ardent": "Archer",
+        "Sylvi Keene": "Archer"
+      },
+      "player_callsigns": {
+        "Nox Ardent": "",
+        "Sylvi Keene": ""
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_63",
+      "name": "Guage on Fumes",
+      "tier": "Samyag-Vāc",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Miri Thorn",
+        "Orren Vale"
+      ],
+      "player_mechs": {
+        "Miri Thorn": "Archer",
+        "Orren Vale": "Archer"
+      },
+      "player_callsigns": {
+        "Miri Thorn": "",
+        "Orren Vale": ""
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_64",
+      "name": "Dawn Crest",
+      "tier": "Samyak-Samkalpa",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Re Ogawa",
+        "Adilaide Palmer",
+        "Benjamin Sawyer",
+        "Tat Grigoriev",
+        "Sol Sinclair",
+        "Sage Nelson"
+      ],
+      "player_mechs": {
+        "Re Ogawa": "Archer",
+        "Adilaide Palmer": "Archer",
+        "Benjamin Sawyer": "Archer",
+        "Tat Grigoriev": "Archer",
+        "Sol Sinclair": "Archer",
+        "Sage Nelson": "Archer"
+      },
+      "player_callsigns": {
+        "Re Ogawa": "",
+        "Adilaide Palmer": "",
+        "Benjamin Sawyer": "",
+        "Tat Grigoriev": "",
+        "Sol Sinclair": "",
+        "Sage Nelson": ""
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_65",
+      "name": "Drift Wake",
+      "tier": "Samyak-Samkalpa",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Camilla Ferrara",
+        "Corin Vale",
+        "Liam Sterling",
+        "Nina Solenne",
+        "Quinn Callahan",
+        "Viktor Romanov"
+      ],
+      "player_mechs": {
+        "Camilla Ferrara": "Archer",
+        "Corin Vale": "Archer",
+        "Liam Sterling": "Archer",
+        "Nina Solenne": "Archer",
+        "Quinn Callahan": "Archer",
+        "Viktor Romanov": "Archer"
+      },
+      "player_callsigns": {
+        "Camilla Ferrara": "",
+        "Corin Vale": "",
+        "Liam Sterling": "",
+        "Nina Solenne": "",
+        "Quinn Callahan": "",
+        "Viktor Romanov": ""
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_66",
+      "name": "Dust Wield",
+      "tier": "Samyak-Samkalpa",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_67",
+      "name": "Erysimum",
+      "tier": "Samyak-Samkalpa",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Dr Julian K Hellyer",
+        "||++redacted++||",
+        "Melissa Kommi",
+        "Johnny The Vagabond",
+        "Buntline of burden and sacrifice",
+        "James Mason"
+      ],
+      "player_mechs": {
+        "Dr Julian K Hellyer": "Archer",
+        "||++redacted++||": "Archer",
+        "Melissa Kommi": "Archer",
+        "Johnny The Vagabond": "Archer",
+        "Buntline of burden and sacrifice": "Archer",
+        "James Mason": "Archer"
+      },
+      "player_callsigns": {
+        "Dr Julian K Hellyer": "BadBoy",
+        "||++redacted++||": "Bunny",
+        "Melissa Kommi": "Lizzy Bee",
+        "Johnny The Vagabond": "Gunslinger",
+        "Buntline of burden and sacrifice": "Gravemaker",
+        "James Mason": "Erysimum-6"
+      },
+      "npc_mechs": [
+        {
+          "name": "Tindalos",
+          "mech": ""
+        },
+        {
+          "name": "Bigtop",
+          "mech": ""
+        },
+        {
+          "name": "Pop that Pretty 30 PTP30",
+          "mech": ""
+        },
+        {
+          "name": "Highness",
+          "mech": ""
+        },
+        {
+          "name": "Smith",
+          "mech": ""
+        },
+        {
+          "name": "Wessen",
+          "mech": ""
+        },
+        {
+          "name": "Oubliette",
+          "mech": ""
+        }
+      ],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_68",
+      "name": "Latern Fall",
+      "tier": "Samyak-Samkalpa",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_69",
+      "name": "Pastel Mantra",
+      "tier": "Samyak-Samkalpa",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_70",
+      "name": "Star Hollow",
+      "tier": "Samyak-Samkalpa",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_71",
+      "name": "The Rusted Horizon",
+      "tier": "Samyak-Samkalpa",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [],
+      "player_mechs": {},
+      "player_callsigns": {},
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_72",
+      "name": "Low Born Royals",
+      "tier": "Samyak-Samkalpa",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Cassia Drehl",
+        "Garron Pike"
+      ],
+      "player_mechs": {
+        "Cassia Drehl": "Archer",
+        "Garron Pike": "Archer"
+      },
+      "player_callsigns": {
+        "Cassia Drehl": "",
+        "Garron Pike": ""
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_73",
+      "name": "Scrap Light",
+      "tier": "Samyak-Samkalpa",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Dima Crest",
+        "Rook Pell"
+      ],
+      "player_mechs": {
+        "Dima Crest": "Archer",
+        "Rook Pell": "Archer"
+      },
+      "player_callsigns": {
+        "Dima Crest": "",
+        "Rook Pell": ""
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_74",
+      "name": "Signal Dancer",
+      "tier": "Samyak-Samkalpa",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Kella Jarrow",
+        "Velvet Turrer"
+      ],
+      "player_mechs": {
+        "Kella Jarrow": "Archer",
+        "Velvet Turrer": "Archer"
+      },
+      "player_callsigns": {
+        "Kella Jarrow": "Gear Gremlin",
+        "Velvet Turrer": ""
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    },
+    {
+      "id": "team_75",
+      "name": "Sluice Star",
+      "tier": "Samyak-Samkalpa",
+      "points": 0,
+      "wins": 0,
+      "losses": 0,
+      "created": "2026-08-03T09:54:09.198797",
+      "players": [
+        "Jex Holloway",
+        "Ryn Kade",
+        "Lysa Calder"
+      ],
+      "player_mechs": {
+        "Jex Holloway": "Archer",
+        "Ryn Kade": "Archer",
+        "Lysa Calder": "Archer"
+      },
+      "player_callsigns": {
+        "Jex Holloway": "",
+        "Ryn Kade": "Matchsticks",
+        "Lysa Calder": ""
+      },
+      "npc_mechs": [],
+      "avatar_url": ""
+    }
+  ]
+}

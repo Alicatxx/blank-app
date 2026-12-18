@@ -1,0 +1,43 @@
+[
+  {
+    "id": "challenge_20261218110323123814",
+    "from_team_id": "team_1",
+    "from_team_name": "Suvara Six",
+    "to_team_id": "team_7",
+    "to_team_name": "Pale Drifters",
+    "league": "Samyak-Dristi",
+    "created_by": "Zen@sutra.su",
+    "created_at": "2026-12-18T11:03:23.123842",
+    "status": "arena_selection",
+    "votes": {},
+    "decision_by": "admin",
+    "decision_at": "2026-12-18T11:03:44.479235",
+    "decision_source": "admin",
+    "season_number": 1,
+    "leg": 2,
+    "sprint": 1,
+    "match": 1,
+    "match_number": 1,
+    "suvara_slot_id": "leg2_match1",
+    "coin_caller_team_name": "Suvara Six",
+    "coin_call": "Heads",
+    "coin_result": "Tails",
+    "arena_picker_team_name": "Pale Drifters",
+    "coin_flipped_at": "2026-12-18T11:04:12.701275"
+  },
+  {
+    "id": "challenge_20261218110441921611",
+    "from_team_id": "team_1",
+    "from_team_name": "Suvara Six",
+    "to_team_id": "team_80",
+    "to_team_name": "Rust Jackets",
+    "league": "Samyak-Dristi",
+    "created_by": "admin",
+    "created_at": "2026-12-18T11:04:41.921641",
+    "status": "rejected",
+    "votes": {},
+    "decision_by": "admin",
+    "decision_at": "2026-12-18T11:20:47.222341",
+    "decision_source": "admin"
+  }
+]

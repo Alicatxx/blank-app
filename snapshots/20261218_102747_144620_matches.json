@@ -1,0 +1,781 @@
+{
+  "kind": "matches",
+  "created_at": "2026-12-18T10:27:47.144662",
+  "payload": [
+    {
+      "id": "season_1_leg1_round1_pair1",
+      "date": "2026-12-14T16:52:10.664011",
+      "participants": [
+        "Crimson Orchid",
+        "Pattern Breakers"
+      ],
+      "winner": "Crimson Orchid",
+      "outcome": "Win",
+      "map": "Emberline Novadome",
+      "arena_id": "map_1",
+      "mission": "",
+      "win_points": 10,
+      "loss_points": 0,
+      "draw_points": 5,
+      "points_awarded": {
+        "Crimson Orchid": 10,
+        "Pattern Breakers": 0
+      },
+      "team_results": {
+        "Crimson Orchid": "Win",
+        "Pattern Breakers": "Loss"
+      },
+      "notes": "",
+      "updated_teams": [
+        {
+          "name": "Crimson Orchid",
+          "points": 10,
+          "tier": "Samyak-Dristi",
+          "result": "Win",
+          "points_awarded": 10
+        },
+        {
+          "name": "Pattern Breakers",
+          "points": 0,
+          "tier": "Samyak-Dristi",
+          "result": "Loss",
+          "points_awarded": 0
+        }
+      ],
+      "participant_pilots": [
+        {
+          "team": "Crimson Orchid",
+          "pilots": [
+            {
+              "name": "Kael Arvess",
+              "callsign": "slipstream",
+              "mech": ""
+            },
+            {
+              "name": "Lysa Seralyn",
+              "callsign": "bloomline",
+              "mech": ""
+            },
+            {
+              "name": "Nyss Rhymer",
+              "callsign": "skyglass",
+              "mech": ""
+            },
+            {
+              "name": "Sira Veylan",
+              "callsign": "petalcut",
+              "mech": ""
+            },
+            {
+              "name": "Varric Dreyl",
+              "callsign": "coldpetal",
+              "mech": ""
+            },
+            {
+              "name": "Orren Halvek",
+              "callsign": "redshift",
+              "mech": ""
+            }
+          ]
+        },
+        {
+          "team": "Pattern Breakers",
+          "pilots": [
+            {
+              "name": "Venn Roul",
+              "callsign": "Crossfade",
+              "mech": "Archer"
+            },
+            {
+              "name": "Irie solenne",
+              "callsign": "Threadkill",
+              "mech": "Archer"
+            },
+            {
+              "name": "Vale Varrin",
+              "callsign": "Backstitch",
+              "mech": "Archer"
+            },
+            {
+              "name": "Lune Kess",
+              "callsign": "DropNeedle",
+              "mech": "Archer"
+            },
+            {
+              "name": "Bran Dreyl",
+              "callsign": "Hemlock",
+              "mech": "Archer"
+            },
+            {
+              "name": "Nyra Pell",
+              "callsign": "Ghostweft",
+              "mech": "Archer"
+            }
+          ]
+        }
+      ],
+      "season_number": 1,
+      "leg": 1,
+      "sprint": 1,
+      "match_number": 1,
+      "suvara_match": false,
+      "social_media_awards": {},
+      "winner_randomized": false,
+      "league_tier": "Samyak-Dristi",
+      "discord_messages": [
+        "**Miyo Match Result**\nSeason 1 · Leg 1 · Sprint 1 · Match 1\nCrimson Orchid vs Pattern Breakers\nArena: Emberline Novadome\nResult: Crimson Orchid wins\nCrimson Orchid: +10 pts, Pattern Breakers: +0 pts",
+        "Lysa Seralyn (bloomline) takes the glory this round. Somebody's tactics were on point!",
+        "The arena is still buzzing from that last showdown!",
+        "Today's rivals are tomorrow's rematch legends.",
+        "Victory tastes sweet; the rematch is going to taste even sweeter.",
+        "Sympathy for Pattern Breakers; tough rounds happen to everyone.",
+        "Winners be flexing, losers be studying tapes."
+      ],
+      "discord_messages_sent": 0
+    },
+    {
+      "id": "season_1_leg1_round1_pair2",
+      "date": "2026-12-14T16:52:10.664264",
+      "participants": [
+        "Emberline Rookies",
+        "Mud Rat Collective"
+      ],
+      "winner": "Draw",
+      "outcome": "Draw",
+      "map": "Emberline Novadome",
+      "arena_id": "map_1",
+      "mission": "",
+      "win_points": 10,
+      "loss_points": 0,
+      "draw_points": 5,
+      "points_awarded": {
+        "Emberline Rookies": 5,
+        "Mud Rat Collective": 5
+      },
+      "team_results": {
+        "Emberline Rookies": "Draw",
+        "Mud Rat Collective": "Draw"
+      },
+      "notes": "",
+      "updated_teams": [
+        {
+          "name": "Emberline Rookies",
+          "points": 5,
+          "tier": "Samyak-Dristi",
+          "result": "Draw",
+          "points_awarded": 5
+        },
+        {
+          "name": "Mud Rat Collective",
+          "points": 5,
+          "tier": "Samyak-Dristi",
+          "result": "Draw",
+          "points_awarded": 5
+        }
+      ],
+      "participant_pilots": [
+        {
+          "team": "Emberline Rookies",
+          "pilots": [
+            {
+              "name": "Ezra Breton",
+              "callsign": "Pluto",
+              "mech": ""
+            },
+            {
+              "name": "Lo Hsi",
+              "callsign": "Neko Nova",
+              "mech": ""
+            },
+            {
+              "name": "Gari Melai",
+              "callsign": "Citizen Razor",
+              "mech": ""
+            },
+            {
+              "name": "Lyuba Kova",
+              "callsign": "Prime Bunny",
+              "mech": ""
+            },
+            {
+              "name": "Fox Vangelos",
+              "callsign": "Comrad Renagade",
+              "mech": ""
+            }
+          ]
+        },
+        {
+          "team": "Mud Rat Collective",
+          "pilots": [
+            {
+              "name": "Major Flavour",
+              "callsign": "",
+              "mech": ""
+            }
+          ]
+        }
+      ],
+      "season_number": 1,
+      "leg": 1,
+      "sprint": 1,
+      "match_number": 1,
+      "suvara_match": false,
+      "social_media_awards": {},
+      "winner_randomized": false,
+      "league_tier": "Samyak-Dristi",
+      "discord_messages": [
+        "**Miyo Match Result**\nSeason 1 · Leg 1 · Sprint 1 · Match 1\nEmberline Rookies vs Mud Rat Collective\nArena: Emberline Novadome\nResult: Draw\nEmberline Rookies: +5 pts, Mud Rat Collective: +5 pts",
+        "Next season is going to be legendary after that!",
+        "The fight was fierce; may the best pilots rise!",
+        "Neither side blinked: Emberline Rookies and Major Flavour leave with five points apiece.",
+        "The clutch plays were real; the salt is merely a seasoning.",
+        "Promotion dreams are alive; time to prove them on the battlefield.",
+        "Reset, regroup, and bring the thunder next round.",
+        "Emberline Rookies held the line against Major Flavour; call it even and queue the rematch!",
+        "May your tactics be sharp and your rematches even sharper."
+      ],
+      "discord_messages_sent": 0
+    },
+    {
+      "id": "season_1_leg1_round1_pair3",
+      "date": "2026-12-14T16:52:10.664362",
+      "participants": [
+        "Gutterlight Saints",
+        "Pale Drifters"
+      ],
+      "winner": "Pale Drifters",
+      "outcome": "Win",
+      "map": "Emberline Novadome",
+      "arena_id": "map_1",
+      "mission": "",
+      "win_points": 10,
+      "loss_points": 0,
+      "draw_points": 5,
+      "points_awarded": {
+        "Gutterlight Saints": 0,
+        "Pale Drifters": 10
+      },
+      "team_results": {
+        "Gutterlight Saints": "Loss",
+        "Pale Drifters": "Win"
+      },
+      "notes": "",
+      "updated_teams": [
+        {
+          "name": "Gutterlight Saints",
+          "points": 0,
+          "tier": "Samyak-Dristi",
+          "result": "Loss",
+          "points_awarded": 0
+        },
+        {
+          "name": "Pale Drifters",
+          "points": 10,
+          "tier": "Samyak-Dristi",
+          "result": "Win",
+          "points_awarded": 10
+        }
+      ],
+      "participant_pilots": [
+        {
+          "team": "Gutterlight Saints",
+          "pilots": [
+            {
+              "name": "Lio Varrin",
+              "callsign": "LuckyBreak",
+              "mech": "Archer"
+            },
+            {
+              "name": "Tessa Marn",
+              "callsign": "Short Stack",
+              "mech": "Archer"
+            },
+            {
+              "name": "Orin Pellos",
+              "callsign": "ColdDice",
+              "mech": "Archer"
+            },
+            {
+              "name": "Vexa Rhyll",
+              "callsign": "Double Down",
+              "mech": "Archer"
+            },
+            {
+              "name": "Joren Halvek",
+              "callsign": "BadBeat",
+              "mech": "Archer"
+            },
+            {
+              "name": "Nia Solenne",
+              "callsign": "Jackpot",
+              "mech": "Archer"
+            }
+          ]
+        },
+        {
+          "team": "Pale Drifters",
+          "pilots": [
+            {
+              "name": "Marik Remaire",
+              "callsign": "Revolver",
+              "mech": "Archer"
+            },
+            {
+              "name": "Seri Ashley",
+              "callsign": "GlitzMek",
+              "mech": "Archer"
+            },
+            {
+              "name": "Meara Tryna",
+              "callsign": "DreadMuse",
+              "mech": "Archer"
+            },
+            {
+              "name": "John Lancer",
+              "callsign": "PingLord",
+              "mech": "Archer"
+            },
+            {
+              "name": "Tyra McArla",
+              "callsign": "FrenzyPop",
+              "mech": "Archer"
+            },
+            {
+              "name": "Claud Pithoys",
+              "callsign": "Heretic",
+              "mech": "Archer"
+            }
+          ]
+        }
+      ],
+      "season_number": 1,
+      "leg": 1,
+      "sprint": 1,
+      "match_number": 1,
+      "suvara_match": false,
+      "social_media_awards": {},
+      "winner_randomized": false,
+      "league_tier": "Samyak-Dristi",
+      "discord_messages": [
+        "**Miyo Match Result**\nSeason 1 · Leg 1 · Sprint 1 · Match 1\nGutterlight Saints vs Pale Drifters\nArena: Emberline Novadome\nResult: Pale Drifters wins\nGutterlight Saints: +0 pts, Pale Drifters: +10 pts",
+        "Victory tastes sweet; the rematch is going to taste even sweeter.",
+        "Winners be flexing, losers be studying tapes.",
+        "Feel for Gutterlight Saints—a rough round, but the comeback starts now.",
+        "Fresh season, fresh rivalries, and plenty of room for an upset.",
+        "That was brutal — the arena is still smoking!",
+        "That loss stings now; the comeback story starts here.",
+        "Oh, of course Pale Drifters had to show off again. We get it, you won!",
+        "Today's rivals are tomorrow's rematch legends."
+      ],
+      "discord_messages_sent": 0
+    },
+    {
+      "id": "season_1_leg1_round1_pair4",
+      "date": "2026-12-14T16:52:10.664499",
+      "participants": [
+        "Iron Orchid",
+        "Rust Jackets"
+      ],
+      "winner": "Rust Jackets",
+      "outcome": "Win",
+      "map": "Emberline Novadome",
+      "arena_id": "map_1",
+      "mission": "",
+      "win_points": 10,
+      "loss_points": 0,
+      "draw_points": 5,
+      "points_awarded": {
+        "Iron Orchid": 0,
+        "Rust Jackets": 10
+      },
+      "team_results": {
+        "Iron Orchid": "Loss",
+        "Rust Jackets": "Win"
+      },
+      "notes": "",
+      "updated_teams": [
+        {
+          "name": "Iron Orchid",
+          "points": 0,
+          "tier": "Samyak-Dristi",
+          "result": "Loss",
+          "points_awarded": 0
+        },
+        {
+          "name": "Rust Jackets",
+          "points": 10,
+          "tier": "Samyak-Dristi",
+          "result": "Win",
+          "points_awarded": 10
+        }
+      ],
+      "participant_pilots": [
+        {
+          "team": "Iron Orchid",
+          "pilots": [
+            {
+              "name": "Colt Arden",
+              "callsign": "Thresh",
+              "mech": "Archer"
+            },
+            {
+              "name": "Risa Vant",
+              "callsign": "Harrow",
+              "mech": "Archer"
+            },
+            {
+              "name": "Dane Korrin",
+              "callsign": "Ironseed",
+              "mech": "Archer"
+            },
+            {
+              "name": "Veyra Esten",
+              "callsign": "ColdFurrow",
+              "mech": "Archer"
+            },
+            {
+              "name": "Kerr Tellen",
+              "callsign": "Grainlock",
+              "mech": "Archer"
+            },
+            {
+              "name": "Orren Vale",
+              "callsign": "Backscatter",
+              "mech": "Archer"
+            }
+          ]
+        },
+        {
+          "team": "Rust Jackets",
+          "pilots": [
+            {
+              "name": "Aaron Varrik",
+              "callsign": "Rattlejacket",
+              "mech": ""
+            },
+            {
+              "name": "Gigi Kisses",
+              "callsign": "PulseGrid",
+              "mech": ""
+            },
+            {
+              "name": "Jaya Kay",
+              "callsign": "BoomBaby",
+              "mech": ""
+            },
+            {
+              "name": "Juno Kess",
+              "callsign": "Redstep",
+              "mech": ""
+            },
+            {
+              "name": "Selene Ardynn",
+              "callsign": "Sable",
+              "mech": ""
+            },
+            {
+              "name": "Tarin Rhymer",
+              "callsign": "StaticBolt",
+              "mech": ""
+            }
+          ]
+        }
+      ],
+      "season_number": 1,
+      "leg": 1,
+      "sprint": 1,
+      "match_number": 1,
+      "suvara_match": false,
+      "social_media_awards": {},
+      "winner_randomized": false,
+      "league_tier": "Samyak-Dristi",
+      "discord_messages": [
+        "**Miyo Match Result**\nSeason 1 · Leg 1 · Sprint 1 · Match 1\nIron Orchid vs Rust Jackets\nArena: Emberline Novadome\nResult: Rust Jackets wins\nIron Orchid: +0 pts, Rust Jackets: +10 pts",
+        "Feel for Iron Orchid—a rough round, but the comeback starts now.",
+        "Every rank is up for grabs; make every move count.",
+        "That loss stings now; the comeback story starts here.",
+        "New season, fresh ladder, same unstoppable energy.",
+        "Next season is going to be legendary after that!",
+        "The energy is real — this league is wild!",
+        "Raise the banners for Gigi Kisses (PulseGrid)—the victor brought the heat!"
+      ],
+      "discord_messages_sent": 0
+    },
+    {
+      "id": "season_1_leg1_round1_pair5",
+      "date": "2026-12-14T16:52:10.664629",
+      "participants": [
+        "Copper Tract",
+        "Blue Ember Union"
+      ],
+      "winner": "Copper Tract",
+      "outcome": "Win",
+      "map": "Emberline Novadome",
+      "arena_id": "map_1",
+      "mission": "",
+      "win_points": 10,
+      "loss_points": 0,
+      "draw_points": 5,
+      "points_awarded": {
+        "Copper Tract": 10,
+        "Blue Ember Union": 0
+      },
+      "team_results": {
+        "Copper Tract": "Win",
+        "Blue Ember Union": "Loss"
+      },
+      "notes": "",
+      "updated_teams": [
+        {
+          "name": "Copper Tract",
+          "points": 10,
+          "tier": "Samyak-Dristi",
+          "result": "Win",
+          "points_awarded": 10
+        },
+        {
+          "name": "Blue Ember Union",
+          "points": 0,
+          "tier": "Samyak-Dristi",
+          "result": "Loss",
+          "points_awarded": 0
+        }
+      ],
+      "participant_pilots": [
+        {
+          "team": "Copper Tract",
+          "pilots": [
+            {
+              "name": "Bray Hesk",
+              "callsign": "copperlin",
+              "mech": ""
+            },
+            {
+              "name": "Elyss Renn",
+              "callsign": "Crosstalker",
+              "mech": ""
+            },
+            {
+              "name": "Hale Mercer",
+              "callsign": "Dialtone",
+              "mech": ""
+            },
+            {
+              "name": "Orric Tren",
+              "callsign": "Busy",
+              "mech": ""
+            },
+            {
+              "name": "Rinna Vale",
+              "callsign": "Patch",
+              "mech": ""
+            },
+            {
+              "name": "Siv Dallen",
+              "callsign": "switcher",
+              "mech": ""
+            }
+          ]
+        },
+        {
+          "team": "Blue Ember Union",
+          "pilots": [
+            {
+              "name": "Kade Marron",
+              "callsign": "Swipe Right",
+              "mech": "Archer"
+            },
+            {
+              "name": "Rhea Solari",
+              "callsign": "Balance Due",
+              "mech": "Archer"
+            },
+            {
+              "name": "Riven Verren",
+              "callsign": "Tap to Pay",
+              "mech": "Archer"
+            },
+            {
+              "name": "Marlow Pell",
+              "callsign": "CreditLimit",
+              "mech": "Archer"
+            },
+            {
+              "name": "Tovin Arclen",
+              "callsign": "Late Fee",
+              "mech": "Archer"
+            },
+            {
+              "name": "Sable Lunehart",
+              "callsign": "CashBash",
+              "mech": "Archer"
+            }
+          ]
+        }
+      ],
+      "season_number": 1,
+      "leg": 1,
+      "sprint": 1,
+      "match_number": 1,
+      "suvara_match": false,
+      "social_media_awards": {},
+      "winner_randomized": false,
+      "league_tier": "Samyak-Dristi",
+      "discord_messages": [
+        "**Miyo Match Result**\nSeason 1 · Leg 1 · Sprint 1 · Match 1\nCopper Tract vs Blue Ember Union\nArena: Emberline Novadome\nResult: Copper Tract wins\nCopper Tract: +10 pts, Blue Ember Union: +0 pts",
+        "Somebody’s got to bounce back after that!",
+        "The clutch plays were real; the salt is merely a seasoning.",
+        "Fresh season, fresh rivalries, and plenty of room for an upset.",
+        "That loss stings now; the comeback story starts here.",
+        "Did you feel that? That was icy competition!",
+        "Someone check Siv Dallen (switcher) for a horseshoe—how are they this lucky?",
+        "The fight was fierce; may the best pilots rise!",
+        "Tovin Arclen (Late Fee), that strategy needs a post-match debrief!"
+      ],
+      "discord_messages_sent": 0
+    },
+    {
+      "id": "season_1_leg1_round1_pair6",
+      "date": "2026-12-14T16:52:10.664752",
+      "participants": [
+        "Jade Sparks",
+        "Neon Wasp Syndicate"
+      ],
+      "winner": "Draw",
+      "outcome": "Draw",
+      "map": "Emberline Novadome",
+      "arena_id": "map_1",
+      "mission": "",
+      "win_points": 10,
+      "loss_points": 0,
+      "draw_points": 5,
+      "points_awarded": {
+        "Jade Sparks": 5,
+        "Neon Wasp Syndicate": 5
+      },
+      "team_results": {
+        "Jade Sparks": "Draw",
+        "Neon Wasp Syndicate": "Draw"
+      },
+      "notes": "",
+      "updated_teams": [
+        {
+          "name": "Jade Sparks",
+          "points": 5,
+          "tier": "Samyak-Dristi",
+          "result": "Draw",
+          "points_awarded": 5
+        },
+        {
+          "name": "Neon Wasp Syndicate",
+          "points": 5,
+          "tier": "Samyak-Dristi",
+          "result": "Draw",
+          "points_awarded": 5
+        }
+      ],
+      "participant_pilots": [
+        {
+          "team": "Jade Sparks",
+          "pilots": [
+            {
+              "name": "Ethan Lockley",
+              "callsign": "Northside",
+              "mech": ""
+            },
+            {
+              "name": "Yavin Dewitt",
+              "callsign": "Moonlight Ramble",
+              "mech": ""
+            },
+            {
+              "name": "Jareth Hames",
+              "callsign": "Machismo",
+              "mech": ""
+            },
+            {
+              "name": "Nolan Maddox",
+              "callsign": "after hours",
+              "mech": ""
+            },
+            {
+              "name": "Xeno Reade",
+              "callsign": "six of clubs",
+              "mech": ""
+            },
+            {
+              "name": "Ulla Maddox",
+              "callsign": "13th",
+              "mech": ""
+            }
+          ]
+        },
+        {
+          "team": "Neon Wasp Syndicate",
+          "pilots": [
+            {
+              "name": "Vex Halden",
+              "callsign": "Overclock",
+              "mech": ""
+            },
+            {
+              "name": "Mirae Solvyr",
+              "callsign": "PatchNotes",
+              "mech": ""
+            },
+            {
+              "name": "Jaxen Roul",
+              "callsign": "Spamclick",
+              "mech": ""
+            },
+            {
+              "name": "Kira Mino",
+              "callsign": "LagSwitch",
+              "mech": ""
+            },
+            {
+              "name": "Dante Serrin",
+              "callsign": "On Tilt",
+              "mech": ""
+            },
+            {
+              "name": "Nova Yessir",
+              "callsign": "Clip Farm",
+              "mech": ""
+            },
+            {
+              "name": "Rho Talvek",
+              "callsign": "Keybind",
+              "mech": ""
+            },
+            {
+              "name": "Serae Dray",
+              "callsign": "AFKAngel",
+              "mech": ""
+            }
+          ]
+        }
+      ],
+      "season_number": 1,
+      "leg": 1,
+      "sprint": 1,
+      "match_number": 1,
+      "suvara_match": false,
+      "social_media_awards": {},
+      "winner_randomized": false,
+      "league_tier": "Samyak-Dristi",
+      "discord_messages": [
+        "**Miyo Match Result**\nSeason 1 · Leg 1 · Sprint 1 · Match 1\nJade Sparks vs Neon Wasp Syndicate\nArena: Emberline Novadome\nResult: Draw\nJade Sparks: +5 pts, Neon Wasp Syndicate: +5 pts",
+        "Neither side blinked: Jade Sparks and Neon Wasp Syndicate leave with five points apiece.",
+        "Jade Sparks and Neon Wasp Syndicate fought to a draw—nobody is leaving the arena quietly!",
+        "The fight was fierce; may the best pilots rise!",
+        "That was less a match and more a fireworks display.",
+        "Climb together, compete fiercely, and give the crowd a show.",
+        "Today's rivals are tomorrow's rematch legends.",
+        "GGs were exchanged; rivalries were upgraded.",
+        "The energy is real — this league is wild!"
+      ],
+      "discord_messages_sent": 0
+    }
+  ]
+}

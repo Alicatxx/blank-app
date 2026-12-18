@@ -9,6 +9,618 @@
     "id": "soapblade",
     "name": "Soapblade",
     "logo_url": "",
+    "description": "Heath and beauty brand catering to a military aesthetic"
+  },
+  {
+    "id": "coronex",
+    "name": "Coronex",
+    "logo_url": "",
+    "description": "Colonial aquisition Hedgefund"
+  },
+  {
+    "id": "crown-cipher",
+    "name": "Crown & Cipher",
+    "logo_url": "",
+    "description": "Legal group focused on Suvaran business legislation"
+  },
+  {
+    "id": "equinox-arbitration-bureau",
+    "name": "Equinox Arbitration Bureau",
+    "logo_url": "",
+    "description": "Legal Bureau that resolves mech pilot disputes"
+  },
+  {
+    "id": "gold-source",
+    "name": "Gold Source",
+    "logo_url": "",
+    "description": "Banking and investment group focused on market share"
+  },
+  {
+    "id": "pinnacle-ledger-holdings",
+    "name": "Pinnacle Ledger Holdings",
+    "logo_url": "",
+    "description": "Streaming service focused on investment and growth of viewers"
+  },
+  {
+    "id": "primsic",
+    "name": "Primsic",
+    "logo_url": "",
+    "description": "housing and realestate invesment firm"
+  },
+  {
+    "id": "samsara-insurance-group",
+    "name": "Samsara insurance group",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "glow-kitten",
+    "name": "Glow Kitten",
+    "logo_url": "",
+    "description": "AR makeup brand for NHP, robots and digital beings"
+  },
+  {
+    "id": "jaseng",
+    "name": "Jaseng",
+    "logo_url": "",
+    "description": "Modern K beauty brand, fronted currently by Ha-Rin"
+  },
+  {
+    "id": "quiet-core-natural-wellness",
+    "name": "Quiet Core Natural wellness",
+    "logo_url": "",
+    "description": "Naturalistic brand of makeup minimising synthetic parts of the process"
+  },
+  {
+    "id": "sugar-halo",
+    "name": "Sugar Halo",
+    "logo_url": "",
+    "description": "Hyper cute Mech themed makeup brand, focused on stars, and space aesthetics with their candy charms"
+  },
+  {
+    "id": "a-vow-in-silk",
+    "name": "A vow in silk",
+    "logo_url": "",
+    "description": "High level fashion Atelier"
+  },
+  {
+    "id": "blackthread-pilotwear",
+    "name": "Blackthread Pilotwear",
+    "logo_url": "",
+    "description": "grungy and underground streetwear"
+  },
+  {
+    "id": "chromepetal-asthetic",
+    "name": "ChromePetal Asthetic",
+    "logo_url": "",
+    "description": "A Beauty and underwear brand famous for the chrome petal"
+  },
+  {
+    "id": "gossimer-thread-atlier",
+    "name": "Gossimer thread Atlier",
+    "logo_url": "",
+    "description": "A high end fashion house, work with impossibly delicate work"
+  },
+  {
+    "id": "lit-lantern-couture",
+    "name": "Lit & lantern couture",
+    "logo_url": "",
+    "description": "a fashion house stlist working with Celebrities"
+  },
+  {
+    "id": "piller-and-oath",
+    "name": "Piller and Oath",
+    "logo_url": "",
+    "description": "Justice and copcore fashion brand"
+  },
+  {
+    "id": "rustline",
+    "name": "Rustline",
+    "logo_url": "",
+    "description": "fontiercore fashion"
+  },
+  {
+    "id": "bloomcell-bio-nutrition",
+    "name": "Bloomcell Bio-Nutrition",
+    "logo_url": "",
+    "description": "natural wellness"
+  },
+  {
+    "id": "cynyc",
+    "name": "Cynyc",
+    "logo_url": "",
+    "description": "Energy drink company"
+  },
+  {
+    "id": "giga-noodles",
+    "name": "Giga Noodles",
+    "logo_url": "",
+    "description": "Comedy noodle brand"
+  },
+  {
+    "id": "gravelmouth",
+    "name": "Gravelmouth",
+    "logo_url": "",
+    "description": "Military branded coffee company"
+  },
+  {
+    "id": "road-juice",
+    "name": "Road Juice",
+    "logo_url": "",
+    "description": "synth wave branded juice and smoothie company"
+  },
+  {
+    "id": "starview",
+    "name": "Starview",
+    "logo_url": "",
+    "description": "Boba tea shop chain made popular by Ha-rin"
+  },
+  {
+    "id": "stratabloom",
+    "name": "Stratabloom",
+    "logo_url": "",
+    "description": "parent company of Cynyc and road juice.\nsoda companhy"
+  },
+  {
+    "id": "latter-bead-fabrication",
+    "name": "Latter Bead Fabrication",
+    "logo_url": "",
+    "description": "High class printing fabricators wearing high bead appearence"
+  },
+  {
+    "id": "furn-ce",
+    "name": "Furnáce",
+    "logo_url": "",
+    "description": "forge star prestiege crafters that work out of the Nichiren\nOwned by Toma"
+  },
+  {
+    "id": "cassaria-natural-spring-water",
+    "name": "Cassaria Natural Spring water",
+    "logo_url": "",
+    "description": "imported Comet ice water"
+  },
+  {
+    "id": "zeal",
+    "name": "Zeal",
+    "logo_url": "",
+    "description": "Meal suppliment subsidery of Starbloom"
+  },
+  {
+    "id": "collaborating-cores",
+    "name": "Collaborating Cores",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "purple-wave",
+    "name": "Purple Wave",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "built-core",
+    "name": "Built Core",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "v-c-a",
+    "name": "V.C.A",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "rebelmatrix",
+    "name": "RebelMatrix",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "finality",
+    "name": "Finality",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "fragment-deconstruction",
+    "name": "Fragment Deconstruction",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "riptide-energy",
+    "name": "RIPTIDE ENERGY",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "avercell",
+    "name": "Avercell",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "catcam",
+    "name": "CatCam",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "float-free-travel",
+    "name": "Float Free Travel",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "joy-time-toys",
+    "name": "Joy Time Toys",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "mid-star-motors",
+    "name": "Mid Star Motors",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "neonpit",
+    "name": "NeonPit",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "paw-pilot-pet-drone",
+    "name": "Paw Pilot Pet Drone",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "pixel-ghost",
+    "name": "PIXEL\\\\Ghost",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "pilgrim-circular",
+    "name": "Pilgrim Circular",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "seven-heavvens",
+    "name": "Seven Heavvens",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "telelink",
+    "name": "Telelink",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "trophic",
+    "name": "Trophic",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "chant-chronicle",
+    "name": "Chant Chronicle",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "idyllic",
+    "name": "Idyllic",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "limited-luxury",
+    "name": "Limited Luxury",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "neonakano",
+    "name": "NeoNakano",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "alder-varder",
+    "name": "Alder Varder",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "black-orchard-systems",
+    "name": "BLACK ORCHARD SYSTEMS",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "helion-strategic",
+    "name": "Helion Strategic",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "truesight-optics",
+    "name": "Truesight Optics",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "vantage-dynamic",
+    "name": "Vantage Dynamic",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "wcsma",
+    "name": "WCSMA",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "aedem",
+    "name": "AEDEM",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "dichotomy",
+    "name": "Dichotomy",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "ptrs",
+    "name": "PTRS",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "twilati",
+    "name": "Twilati",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "atelier-web-design",
+    "name": "Atelier Web Design",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "blossoming",
+    "name": "Blossoming",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "mirror-image-pr-solutions",
+    "name": "Mirror Image PR solutions",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "parallel-group",
+    "name": "Parallel Group",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "star-brave-talent-agency",
+    "name": "Star Brave Talent Agency",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "starling-solutions",
+    "name": "Starling Solutions",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "s-i-s",
+    "name": "S.I.S",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "sutra",
+    "name": "Sutra",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "holomuse-talent",
+    "name": "HoloMuse Talent",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "echoverse-vr-worlds",
+    "name": "Echoverse VR Worlds",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "manta",
+    "name": "Manta",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "nimbus",
+    "name": "Nimbus",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "starpulse-streaming",
+    "name": "StarPulse Streaming",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "orbital-crossover-co",
+    "name": "Orbital Crossover Co.",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "vyrp",
+    "name": "VYRP",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "ascleius-life-science",
+    "name": "Ascleius Life Science",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "brahma",
+    "name": "Brahma",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "indra-innovation",
+    "name": "Indra Innovation",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "neurohelix",
+    "name": "NeuroHelix",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "vitapulse",
+    "name": "VitaPulse",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "youniqueco",
+    "name": "Youniqueco",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "arctic-venting",
+    "name": "Arctic Venting",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "artificial-adaptive",
+    "name": "Artificial Adaptive",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "axiom-frameworks",
+    "name": "Axiom Frameworks",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "hereafter-codenamyc",
+    "name": "Hereafter CodeNamyc",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "iron-chord",
+    "name": "Iron Chord",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "mephite-propulsion",
+    "name": "Mephite Propulsion",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "noctis-velvet",
+    "name": "Noctis Velvet",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "pulsevector",
+    "name": "PulseVector",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "redline-reactor-co",
+    "name": "Redline Reactor Co.",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "skiris-tech",
+    "name": "Skiris Tech",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "stillwater-sleep-labs",
+    "name": "Stillwater Sleep Labs",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "stratum-aerodynamic",
+    "name": "Stratum Aerodynamic",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "royalis",
+    "name": "Royalis",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "skyspan-transit",
+    "name": "SkySpan Transit",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "sub-karraki-trade-group",
+    "name": "Sub Karraki Trade Group",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "suvara-hauling-ltd",
+    "name": "Suvara Hauling LTD",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "mindful-energy",
+    "name": "Mindful Energy",
+    "logo_url": "",
+    "description": ""
+  },
+  {
+    "id": "nakshatra-signals",
+    "name": "Nakshatra Signals",
+    "logo_url": "",
     "description": ""
   }
 ]

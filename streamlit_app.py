@@ -11,10 +11,17 @@ import re
 import os
 import html
 import hmac
+import hashlib
 import copy
 from pathlib import Path
 from io import BytesIO
 from PIL import Image, ImageOps, UnidentifiedImageError
+try:
+    import extra_streamlit_components as stx
+except ModuleNotFoundError as error:
+    if error.name != "extra_streamlit_components":
+        raise
+    stx = None
 
 # Page configuration
 LOTUS_ICON_PATH = Path(__file__).resolve().parent / "ui_assets" / "sutra-lotus-icon.png"
@@ -700,6 +707,7 @@ BRANDS_FILE = DATA_DIR / "brands.json"
 ARENA_ASSIGNMENTS_FILE = DATA_DIR / "arena_assignments.json"
 SEASON_STATE_FILE = DATA_DIR / "season_state.json"
 SOCIAL_MEDIA_FILE = DATA_DIR / "social_media.json"
+TEAM_CHALLENGES_FILE = DATA_DIR / "team_challenges.json"
 DELETED_TEAMS_FILE = DATA_DIR / "deleted_teams.json"
 SNAPSHOTS_DIR = DATA_DIR / "snapshots"
 MAX_SNAPSHOTS_PER_KIND = 120
@@ -1976,6 +1984,11 @@ def get_promotion_pairings(teams, pair_count=3):
 
 def apply_end_of_season_results(pairings, winners):
     summary = []
+    previous_tiers = {}
+    if st.session_state.season_state.get("pending_promotion_results"):
+        st.error("Send the pending promotion results before applying another promotion round.")
+        return summary
+
     for pair in pairings:
         winner = winners.get(pair["pair_id"])
         if winner not in (pair["lower_team"], pair["higher_team"]):
@@ -1984,6 +1997,8 @@ def apply_end_of_season_results(pairings, winners):
         higher_team = get_team_by_name(pair["higher_team"])
         if not lower_team or not higher_team:
             continue
+        previous_tiers.setdefault(lower_team["name"], lower_team.get("tier", ""))
+        previous_tiers.setdefault(higher_team["name"], higher_team.get("tier", ""))
         if winner == pair["lower_team"]:
             lower_team["tier"] = pair["higher_rank"]
             higher_team["tier"] = pair["lower_rank"]
@@ -1992,9 +2007,60 @@ def apply_end_of_season_results(pairings, winners):
             lower_team["tier"] = pair["lower_rank"]
             higher_team["tier"] = pair["higher_rank"]
             summary.append(f"{higher_team['name']} remains in {pair['higher_rank']} and {lower_team['name']} remains in {pair['lower_rank']}")
-    save_teams_to_disk(st.session_state.teams)
+    if summary:
+        pending_results = {
+            "summary": summary,
+            "previous_tiers": previous_tiers,
+            "message": format_season_final_results_message(summary),
+            "discord_result_sent": False
+        }
+        season_state = copy.deepcopy(st.session_state.season_state)
+        season_state["pending_promotion_results"] = pending_results
+        if not save_teams_to_disk(st.session_state.teams):
+            for team in st.session_state.teams:
+                if team["name"] in previous_tiers:
+                    team["tier"] = previous_tiers[team["name"]]
+            return []
+        if not save_season_state(season_state):
+            for team in st.session_state.teams:
+                if team["name"] in previous_tiers:
+                    team["tier"] = previous_tiers[team["name"]]
+            save_teams_to_disk(st.session_state.teams)
+            return []
+        st.session_state.season_state = season_state
     st.session_state.promotion_pairings = []
     return summary
+
+
+def publish_pending_promotion_results(webhook_url):
+    season_state = copy.deepcopy(st.session_state.season_state)
+    pending_results = season_state.get("pending_promotion_results")
+    if not isinstance(pending_results, dict):
+        return False, "There are no pending promotion results."
+
+    if not pending_results.get("discord_result_sent"):
+        if not webhook_url:
+            return False, "Configure MATCH_RESULTS_WEBHOOK in Streamlit secrets to send the promotion results."
+        posted, message = post_to_discord(
+            webhook_url,
+            pending_results["message"],
+            username="Miyo",
+            avatar_url=st.session_state.get("match_results_avatar")
+        )
+        if not posted:
+            return False, message
+        pending_results["discord_result_sent"] = True
+        if not save_season_state(season_state):
+            st.session_state.season_state = season_state
+            return False, "Promotion results were sent, but their delivery status could not be saved."
+        st.session_state.season_state = season_state
+
+    season_state.pop("pending_promotion_results", None)
+    if not save_season_state(season_state):
+        st.session_state.season_state = season_state
+        return False, "Promotion results were sent, but the pending state could not be cleared."
+    st.session_state.season_state = season_state
+    return True, "Promotion results posted and released to the leaderboard."
 
 
 def reset_season():
@@ -2061,7 +2127,7 @@ def generate_match_history(count=10):
             "Date": datetime.now() - timedelta(days=random.randint(0, 30)),
             "Result": result,
             "Opponent": f"Pilot_{random.choice(['Omega', 'Zeta', 'Eta', 'Theta'])}_{random.randint(1, 100)}",
-            "Map": random.choice(MAPS),
+            "Arena": random.choice(MAPS),
             "Mech Used": random.choice(MECHS),
             "Rating Change": f"{rating_change:+d}",
             "Duration": f"{random.randint(5, 15)} min"
@@ -2113,7 +2179,7 @@ def generate_player_match_history(username, count=8):
             "Date": datetime.now() - timedelta(days=rng.randint(0, 30)),
             "Result": result,
             "Opponent": f"Pilot_{rng.choice(['Omega', 'Zeta', 'Eta', 'Theta'])}_{rng.randint(1, 100)}",
-            "Map": rng.choice(MAPS),
+            "Arena": rng.choice(MAPS),
             "Mech Used": rng.choice(MECHS),
             "Rating Change": f"{rating_change:+d}",
             "Duration": f"{rng.randint(5, 15)} min"
@@ -2131,7 +2197,7 @@ def format_discord_match_result(match):
         f"**Miyo Match Report**\n"
         f"Result: {match['Result']}\n"
         f"Opponent: {match['Opponent']}\n"
-        f"Map: {match['Map']}\n"
+        f"Arena: {match['Arena']}\n"
         f"Mech: {match['Mech Used']}\n"
         f"Rating Change: {match['Rating Change']}\n"
         f"Duration: {match['Duration']}\n"
@@ -2165,7 +2231,7 @@ def format_match_result_message(match):
     return (
         f"**Miyo Match Result**\n"
         f"Winner: {match['winner']}\n"
-        f"Map: {match.get('map', 'Unknown')}\n"
+        f"Arena: {match.get('map', 'Unknown')}\n"
         f"Mission: {match.get('mission', 'Unknown')}\n"
         f"Participants: {participants}\n"
         f"Pilots:\n{pilot_roster}\n"
@@ -2175,6 +2241,7 @@ def format_match_result_message(match):
 
 
 def format_security_work_message(entry):
+    tupperbox_prefix = str(entry.get("tupperbox_prefix", "")).strip()
     teams = ", ".join(entry.get("teams", [])) if entry.get("teams") else "None"
     pilots = ", ".join(entry.get("pilots", [])) if entry.get("pilots") else "None"
 
@@ -2206,7 +2273,7 @@ def format_security_work_message(entry):
         )
 
     detail_text = "\n\n".join(details) if details else "No league points awarded."
-    return (
+    report = (
         "**Miyo Security Work Report**\n"
         f"Mission: {entry.get('mission', 'Unknown')}\n"
         f"Description: {entry.get('description', '')}\n"
@@ -2215,6 +2282,7 @@ def format_security_work_message(entry):
         f"Pilots Involved: {pilots}\n\n"
         f"{detail_text}"
     )
+    return f"{tupperbox_prefix}\n{report}" if tupperbox_prefix else report
 
 
 def normalize_discord_webhook_url(raw_url):
@@ -2274,15 +2342,16 @@ def post_to_discord(webhook_url, content, username="Miyo", avatar_url=None):
 DEFAULT_AVATAR_URL = "https://imgup.uk/i/5Q1amHsg.png"
 
 
-def get_default_match_results_webhook():
-    fallback = os.environ.get("MATCH_RESULTS_WEBHOOK", "")
+def get_webhook_secret(name):
     try:
-        return st.secrets.get("MATCH_RESULTS_WEBHOOK", fallback)
+        return str(st.secrets.get(name, "")).strip()
     except FileNotFoundError:
-        return fallback
+        return ""
 
 
-DEFAULT_MATCH_RESULTS_WEBHOOK = get_default_match_results_webhook()
+DEFAULT_MATCH_RESULTS_WEBHOOK = get_webhook_secret("MATCH_RESULTS_WEBHOOK")
+DEFAULT_SECURITY_WORK_WEBHOOK = get_webhook_secret("SECURITY_WORK_WEBHOOK")
+DEFAULT_MATCH_REQUESTS_WEBHOOK = get_webhook_secret("MATCH_REQUESTS_WEBHOOK")
 
 HYPE_SALT_MESSAGES = [
     "What a fight! Next season is heating up!",
@@ -2602,14 +2671,89 @@ def authenticate_account(accounts, username, password):
             continue
         expected_password = str(account.get("password", ""))
         if expected_password and hmac.compare_digest(expected_password, password):
-            return {
-                "username": str(account_key),
-                "role": account.get("role", "pilot"),
-                "pilot": account.get("pilot", ""),
-                "roster_name": account.get("roster_name", account.get("pilot", "")),
-                "team": account.get("team", "")
-            }
+            return account_session_details(account_key, account)
     return None
+
+
+def account_session_details(account_key, account):
+    return {
+        "username": str(account_key),
+        "role": account.get("role", "pilot"),
+        "pilot": account.get("pilot", ""),
+        "roster_name": account.get("roster_name", account.get("pilot", "")),
+        "team": account.get("team", "")
+    }
+
+
+def create_remembered_login_token(account, accounts, secret):
+    account_record = accounts.get(account["username"])
+    if not secret or not account_record:
+        return None
+    payload = {
+        "username": account["username"],
+        "credential_digest": hashlib.sha256(
+            str(account_record.get("password", "")).encode("utf-8")
+        ).hexdigest(),
+        "expires_at": int((datetime.now() + timedelta(days=30)).timestamp())
+    }
+    encoded_payload = base64.urlsafe_b64encode(
+        json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    ).decode("ascii").rstrip("=")
+    signature = hmac.new(
+        secret.encode("utf-8"),
+        encoded_payload.encode("ascii"),
+        hashlib.sha256
+    ).hexdigest()
+    return f"{encoded_payload}.{signature}"
+
+
+def account_from_remembered_login(accounts, token, secret):
+    if not token or not secret:
+        return None
+    try:
+        encoded_payload, signature = token.rsplit(".", 1)
+        expected_signature = hmac.new(
+            secret.encode("utf-8"),
+            encoded_payload.encode("ascii"),
+            hashlib.sha256
+        ).hexdigest()
+        if not hmac.compare_digest(expected_signature, signature):
+            return None
+        payload_bytes = base64.urlsafe_b64decode(
+            encoded_payload + "=" * (-len(encoded_payload) % 4)
+        )
+        payload = json.loads(payload_bytes)
+    except (ValueError, UnicodeDecodeError, TypeError):
+        return None
+
+    if not isinstance(payload, dict):
+        return None
+    expires_at = payload.get("expires_at")
+    if not isinstance(expires_at, (int, float)) or expires_at <= datetime.now().timestamp():
+        return None
+    username = payload.get("username")
+    if not isinstance(username, str):
+        return None
+    account_entry = next(
+        (
+            (account_key, account)
+            for account_key, account in accounts.items()
+            if str(account_key) == username
+        ),
+        None
+    )
+    if not account_entry:
+        return None
+    account_key, account = account_entry
+    credential_digest = hashlib.sha256(
+        str(account.get("password", "")).encode("utf-8")
+    ).hexdigest()
+    if not hmac.compare_digest(
+        credential_digest,
+        str(payload.get("credential_digest", ""))
+    ):
+        return None
+    return account_session_details(account_key, account)
 
 
 def add_team(
@@ -2689,7 +2833,8 @@ def update_team(
     player_mechs=None,
     player_callsigns=None,
     npc_mechs=None,
-    player_mech_names=None
+    player_mech_names=None,
+    home_arena_id=None
 ):
     team = next((t for t in st.session_state.teams if t.get("id") == team_id), None)
     if not team:
@@ -2748,8 +2893,9 @@ def update_team(
     # update npc mechs if provided
     if npc_mechs is not None:
         team["npc_mechs"] = npc_mechs
-    save_teams_to_disk(st.session_state.teams)
-    return True
+    if home_arena_id is not None:
+        team["home_arena_id"] = str(home_arena_id)
+    return save_teams_to_disk(st.session_state.teams)
 
 
 def delete_team(team_id):
@@ -2857,6 +3003,10 @@ def apply_match_result(participant_names, winner_name, win_points=20, loss_point
         "date": now.isoformat(),
         "participants": participant_names,
         "winner": winner_name,
+        "points_awarded": {
+            team_name: int(win_points) if team_name == winner_name else int(loss_points)
+            for team_name in participant_names
+        },
         "map": map_name,
         "mission": mission_name,
         "win_points": int(win_points),
@@ -2864,14 +3014,17 @@ def apply_match_result(participant_names, winner_name, win_points=20, loss_point
         "notes": notes,
         "updated_teams": updated_teams,
         "participant_pilots": participant_pilots,
-        "social_media_awards": social_awards
+        "social_media_awards": social_awards,
+        "discord_result_sent": False,
+        "leaderboard_released": False
     }
+    match_record["discord_result_message"] = format_match_result_message(match_record)
     st.session_state.matches.append(match_record)
     save_matches_to_disk(st.session_state.matches)
     if not save_social_media_data(social_data):
         return False, "Match result saved, but social media growth could not be saved."
     st.session_state.social_media = social_data
-    return True, "Match result saved and team points updated."
+    return True, "Match result recorded."
 
 
 def get_player_mech(team, name):
@@ -2907,6 +3060,732 @@ def get_arena_name(arena_id):
         None
     )
     return arena.get("name", "Unknown arena") if arena else "Unknown arena"
+
+
+def get_team_accessible_arena_ids(team, arena_assignments, accounts):
+    arena_ids = set()
+    home_arena_id = team.get("home_arena_id")
+    if home_arena_id:
+        arena_ids.add(str(home_arena_id))
+
+    team_pilots = {
+        str(name).strip().casefold()
+        for name in team.get("players", []) or []
+        if str(name).strip()
+    }
+    if not team_pilots:
+        return arena_ids
+
+    for username, account in accounts.items():
+        if account.get("role") != "pilot":
+            continue
+        account_pilots = {
+            str(account.get(name, "")).strip().casefold()
+            for name in ("pilot", "roster_name")
+            if str(account.get(name, "")).strip()
+        }
+        if not team_pilots.intersection(account_pilots):
+            continue
+
+        assigned_ids = arena_assignments.get(str(username).casefold(), [])
+        if isinstance(assigned_ids, (list, tuple, set)):
+            arena_ids.update(str(arena_id) for arena_id in assigned_ids if arena_id)
+    return arena_ids
+
+
+def get_arenas_available_to_teams(
+    team_names,
+    arena_names,
+    arena_ids_by_name,
+    arena_ids_by_team
+):
+    accessible_ids = set()
+    for team_name in team_names:
+        accessible_ids.update(arena_ids_by_team.get(team_name, set()))
+    return [
+        arena_name for arena_name in arena_names
+        if str(arena_ids_by_name.get(arena_name, "")) in accessible_ids
+    ]
+
+
+def get_team_accounts(team, accounts):
+    roster = {
+        str(name).strip().casefold()
+        for name in team.get("players", []) or []
+        if str(name).strip()
+    }
+    team_name = str(team.get("name", "")).strip().casefold()
+    team_accounts = []
+    for username, account in accounts.items():
+        if account.get("role") != "pilot":
+            continue
+        account_names = {
+            str(account.get(name, "")).strip().casefold()
+            for name in ("pilot", "roster_name")
+            if str(account.get(name, "")).strip()
+        }
+        account_team = str(account.get("team", "")).strip().casefold()
+        if roster.intersection(account_names) or account_team == team_name:
+            team_accounts.append((username, account))
+    return team_accounts
+
+
+def get_team_challenge_voting_team(challenge):
+    suvara = next(
+        (
+            team for team in st.session_state.teams
+            if str(team.get("name", "")).casefold() == "suvara six"
+        ),
+        None
+    )
+    participant_ids = {
+        str(challenge.get("from_team_id", "")),
+        str(challenge.get("to_team_id", ""))
+    }
+    participant_names = {
+        challenge.get("from_team_name"),
+        challenge.get("to_team_name")
+    }
+    if suvara and (
+        str(suvara.get("id", "")) in participant_ids
+        or suvara.get("name") in participant_names
+    ):
+        return suvara
+    return next(
+        (
+            team for team in st.session_state.teams
+            if (
+                str(team.get("id", "")) == str(challenge.get("to_team_id", ""))
+                or team.get("name") == challenge.get("to_team_name")
+            )
+        ),
+        None
+    )
+
+
+def get_team_challenge_voters(challenge, accounts):
+    voting_team = get_team_challenge_voting_team(challenge)
+    if not voting_team:
+        return []
+    return get_team_accounts(voting_team, accounts)
+
+
+def get_team_challenge_vote_summary(challenge, accounts):
+    voters = get_team_challenge_voters(challenge, accounts)
+    eligible_usernames = {
+        str(username).strip().casefold()
+        for username, _ in voters
+    }
+    valid_votes = {}
+    for username, vote in challenge.get("votes", {}).items():
+        username_key = str(username).strip().casefold()
+        if username_key in eligible_usernames and vote in {"accept", "reject"}:
+            valid_votes[username_key] = vote
+    voting_team = get_team_challenge_voting_team(challenge)
+    is_suvara_vote = bool(
+        voting_team
+        and str(voting_team.get("name", "")).casefold() == "suvara six"
+    )
+    required_votes = 6 if is_suvara_vote else len(eligible_usernames)
+    return {
+        "accept": sum(vote == "accept" for vote in valid_votes.values()),
+        "reject": sum(vote == "reject" for vote in valid_votes.values()),
+        "submitted": len(valid_votes),
+        "required": required_votes,
+        "eligible": eligible_usernames
+    }
+
+
+def get_team_challenge_accessible_arena_ids(challenge, accounts):
+    participant_names = {
+        challenge.get("from_team_name"),
+        challenge.get("to_team_name")
+    }
+    participant_teams = [
+        team for team in st.session_state.teams
+        if team.get("name") in participant_names
+    ]
+    if len(participant_names) != 2 or len(participant_teams) != 2:
+        return set()
+    return set().union(*(
+        get_team_accessible_arena_ids(
+            team,
+            st.session_state.arena_assignments,
+            accounts
+        )
+        for team in participant_teams
+    ))
+
+
+def get_team_social_totals(team, accounts, social_data):
+    totals = {service: 0 for service in SOCIAL_MEDIA_SERVICES}
+    for username, _ in get_team_accounts(team, accounts):
+        profile = social_data.get("players", {}).get(str(username).strip().casefold(), {})
+        for service in SOCIAL_MEDIA_SERVICES:
+            totals[service] += int(profile.get("following", {}).get(service, 0) or 0)
+    return totals
+
+
+def get_team_sponsorships(team, sponsorships):
+    team_id = str(team.get("id", ""))
+    team_name = str(team.get("name", "")).strip().casefold()
+    return [
+        offer for offer in sponsorships
+        if offer.get("recipient_type") == "team"
+        and (
+            str(offer.get("team_id", "")) == team_id
+            or str(offer.get("team_name", "")).strip().casefold() == team_name
+        )
+    ]
+
+
+def save_team_challenges(challenges):
+    return save_management_data(
+        TEAM_CHALLENGES_FILE,
+        challenges,
+        "team match requests"
+    )
+
+
+def create_team_challenge(challenger, target, created_by):
+    if str(challenger.get("id")) == str(target.get("id")):
+        return None, "A team cannot challenge itself."
+    if challenger.get("tier") != target.get("tier"):
+        return None, "Challenges must be sent to a team in the same league."
+    active_statuses = {
+        "pending", "accepted", "awaiting_toss", "arena_selection", "scheduled"
+    }
+    if any(
+        item.get("status") in active_statuses
+        and {
+            str(item.get("from_team_id", "")),
+            str(item.get("to_team_id", ""))
+        } == {str(challenger.get("id")), str(target.get("id"))}
+        for item in st.session_state.team_challenges
+    ):
+        return None, "There is already an active match request between these teams."
+
+    challenge = {
+        "id": f"challenge_{datetime.now().strftime('%Y%m%d%H%M%S%f')}",
+        "from_team_id": str(challenger.get("id", "")),
+        "from_team_name": str(challenger.get("name", "")),
+        "to_team_id": str(target.get("id", "")),
+        "to_team_name": str(target.get("name", "")),
+        "league": str(challenger.get("tier", "")),
+        "created_by": str(created_by),
+        "created_at": datetime.now().isoformat(),
+        "status": "pending",
+        "votes": {}
+    }
+    return challenge, ""
+
+
+def send_team_challenge_notification(challenge):
+    if not DEFAULT_MATCH_REQUESTS_WEBHOOK:
+        return False, "Set MATCH_REQUESTS_WEBHOOK in Streamlit secrets to notify Discord."
+    content = (
+        f"<si: **Match request** — {challenge['from_team_name']} challenges "
+        f"{challenge['to_team_name']} in {challenge['league']}.>"
+    )
+    return post_to_discord(
+        DEFAULT_MATCH_REQUESTS_WEBHOOK,
+        content,
+        username="Sister"
+    )
+
+
+def get_available_team_match_slots(challenge, season_state, matches, challenges):
+    participants = [challenge.get("from_team_name", ""), challenge.get("to_team_name", "")]
+    teams_by_name = {
+        team.get("name", ""): team
+        for team in st.session_state.teams
+    }
+    if any(name not in teams_by_name for name in participants):
+        return []
+
+    season_number = int(season_state.get("season_number", 1))
+    challenge_id = str(challenge.get("id", ""))
+    reserved_statuses = {"awaiting_toss", "arena_selection", "scheduled"}
+    for name in participants:
+        team = teams_by_name[name]
+        remaining = season_state.get("remaining", {}).get(str(team.get("id", "")), {})
+        active_reservations = sum(
+            1 for other in challenges
+            if str(other.get("id", "")) != challenge_id
+            and other.get("status") in reserved_statuses
+            and name in (other.get("from_team_name"), other.get("to_team_name"))
+        )
+        if int(remaining.get("matches", MATCHES_PER_SEASON)) <= active_reservations:
+            return []
+
+    occupied_slots = set()
+    for record in matches:
+        if int(record.get("season_number", season_number) or season_number) != season_number:
+            continue
+        if not record.get("leg") or not record.get("match_number"):
+            continue
+        for name in participants:
+            if name in record.get("participants", []):
+                occupied_slots.add((
+                    name,
+                    int(record["leg"]),
+                    int(record["match_number"])
+                ))
+
+    for other in challenges:
+        if str(other.get("id", "")) == challenge_id or other.get("status") not in reserved_statuses:
+            continue
+        if not other.get("leg") or not other.get("match_number"):
+            continue
+        for name in participants:
+            if name in (other.get("from_team_name"), other.get("to_team_name")):
+                occupied_slots.add((
+                    name,
+                    int(other["leg"]),
+                    int(other["match_number"])
+                ))
+
+    slots = []
+    suvara_name = next(
+        (
+            team["name"] for team in teams_by_name.values()
+            if team.get("name", "").casefold() == "suvara six"
+        ),
+        ""
+    )
+    for leg_data in season_state.get("legs", []):
+        leg_number = int(leg_data.get("number", 0))
+        for sprint in range(1, SPRINTS_PER_LEG + 1):
+            for match in range(1, MATCHES_PER_SPRINT + 1):
+                match_number = (sprint - 1) * MATCHES_PER_SPRINT + match
+                if any(
+                    (name, leg_number, match_number) in occupied_slots
+                    for name in participants
+                ):
+                    continue
+
+                suvara_slot_id = ""
+                if suvara_name in participants:
+                    suvara_slot = next(
+                        (
+                            item for item in leg_data.get("suvara_matches", [])
+                            if int(item.get("number", 0)) == match_number
+                        ),
+                        None
+                    )
+                    if (
+                        not suvara_slot
+                        or suvara_slot.get("waived")
+                        or suvara_slot.get("resolved")
+                        or (
+                            suvara_slot.get("opponent")
+                            and suvara_slot.get("challenge_id") != challenge_id
+                        )
+                    ):
+                        continue
+                    suvara_slot_id = str(suvara_slot.get("id", ""))
+
+                if any(
+                    team_name in participants
+                    and challenge_slot_is_occupied(
+                        leg_data,
+                        match_number,
+                        team_name,
+                        suvara_name
+                    )
+                    for team_name in participants
+                ):
+                    continue
+
+                slots.append({
+                    "leg": leg_number,
+                    "sprint": sprint,
+                    "match": match,
+                    "match_number": match_number,
+                    "suvara_slot_id": suvara_slot_id
+                })
+    return slots
+
+
+def challenge_slot_is_occupied(leg_data, match_number, team_name, suvara_name):
+    if team_name == suvara_name:
+        return False
+    if any(
+        int(slot.get("number", 0)) == match_number
+        and slot.get("opponent") == team_name
+        and not slot.get("waived")
+        for slot in leg_data.get("suvara_matches", [])
+    ):
+        return True
+    round_groups = [leg_data.get("league_rounds", [])]
+    round_groups.extend(leg_data.get("league_rounds_by_tier", {}).values())
+    return any(
+        int(round_data.get("number", 0)) == match_number
+        and any(
+            team_name in (slot.get("team_a"), slot.get("team_b"))
+            for slot in round_data.get("matches", [])
+        )
+        for rounds in round_groups
+        for round_data in rounds
+    )
+
+
+def cast_team_challenge_vote(challenge_id, username, vote, accounts):
+    if vote not in ("accept", "reject"):
+        return False, "Choose accept or reject."
+    challenges = copy.deepcopy(st.session_state.team_challenges)
+    challenge = next(
+        (item for item in challenges if item.get("id") == challenge_id),
+        None
+    )
+    if not challenge or challenge.get("status") != "pending":
+        return False, "This match request is no longer accepting votes."
+    username_key = str(username).strip().casefold()
+    vote_summary = get_team_challenge_vote_summary(challenge, accounts)
+    if username_key not in vote_summary["eligible"]:
+        return False, "This login is not eligible to vote on this match request."
+    challenge.setdefault("votes", {})[username_key] = vote
+    if not save_team_challenges(challenges):
+        return False, "The vote could not be saved."
+    st.session_state.team_challenges = challenges
+    return True, "Your vote was recorded."
+
+
+def close_team_challenge_vote(challenge_id, decision, admin_name, accounts):
+    if decision not in ("votes", "accept", "reject"):
+        return False, "Choose how to close the vote."
+    challenges = copy.deepcopy(st.session_state.team_challenges)
+    challenge = next(
+        (item for item in challenges if item.get("id") == challenge_id),
+        None
+    )
+    if not challenge or challenge.get("status") != "pending":
+        return False, "This match request is no longer pending."
+    decided_by_votes = decision == "votes"
+    if decision == "votes":
+        vote_summary = get_team_challenge_vote_summary(challenge, accounts)
+        decision = (
+            "accept"
+            if vote_summary["accept"] > vote_summary["reject"]
+            else "reject"
+        )
+    challenge["status"] = "accepted" if decision == "accept" else "rejected"
+    challenge["decision_by"] = str(admin_name)
+    challenge["decision_at"] = datetime.now().isoformat()
+    challenge["decision_source"] = "vote" if decided_by_votes else "admin"
+    if not save_team_challenges(challenges):
+        return False, "The match request decision could not be saved."
+    st.session_state.team_challenges = challenges
+    return True, f"Match request {challenge['status']}."
+
+
+def delete_team_challenge(challenge_id):
+    challenges = copy.deepcopy(st.session_state.team_challenges)
+    challenge = next(
+        (item for item in challenges if item.get("id") == challenge_id),
+        None
+    )
+    if not challenge:
+        return False, "The match request no longer exists."
+    if challenge.get("status") != "pending":
+        return False, "Only pending match requests can be deleted."
+    challenges.remove(challenge)
+    if not save_team_challenges(challenges):
+        return False, "The match request could not be deleted."
+    st.session_state.team_challenges = challenges
+    return True, "The pending match request was deleted."
+
+
+def assign_team_challenge_slot(challenge_id, slot, accepting_team_name):
+    challenges = copy.deepcopy(st.session_state.team_challenges)
+    challenge = next(
+        (item for item in challenges if item.get("id") == challenge_id),
+        None
+    )
+    if not challenge or challenge.get("status") != "accepted":
+        return False, "This match request is not ready to be scheduled."
+    if accepting_team_name != challenge.get("to_team_name"):
+        return False, "Only the team receiving the request can choose its match slot."
+
+    available_slots = get_available_team_match_slots(
+        challenge,
+        st.session_state.season_state,
+        st.session_state.matches,
+        challenges
+    )
+    selected_slot = next(
+        (
+            candidate for candidate in available_slots
+            if (
+                int(candidate["leg"]) == int(slot.get("leg", 0))
+                and int(candidate["sprint"]) == int(slot.get("sprint", 0))
+                and int(candidate["match"]) == int(slot.get("match", 0))
+            )
+        ),
+        None
+    )
+    if not selected_slot:
+        return False, "That match slot is no longer available to both teams."
+
+    season_state = copy.deepcopy(st.session_state.season_state)
+    challenge["season_number"] = int(season_state.get("season_number", 1))
+    challenge["leg"] = selected_slot["leg"]
+    challenge["sprint"] = selected_slot["sprint"]
+    challenge["match"] = selected_slot["match"]
+    challenge["match_number"] = selected_slot["match_number"]
+    challenge["suvara_slot_id"] = selected_slot["suvara_slot_id"]
+    challenge["status"] = "awaiting_toss"
+    challenger_name = challenge["from_team_name"]
+    target_name = challenge["to_team_name"]
+    suvara = next(
+        (
+            team for team in st.session_state.teams
+            if team.get("name", "").casefold() == "suvara six"
+        ),
+        None
+    )
+    participant_names = {challenger_name, target_name}
+    caller_team_name = (
+        suvara["name"]
+        if suvara and suvara["name"] in participant_names
+        else challenger_name
+    )
+    challenge["coin_caller_team_name"] = caller_team_name
+
+    if selected_slot["suvara_slot_id"]:
+        leg_data = get_season_leg(season_state, selected_slot["leg"])
+        suvara_slot = next(
+            (
+                item for item in leg_data.get("suvara_matches", [])
+                if item.get("id") == selected_slot["suvara_slot_id"]
+            ),
+            None
+        ) if leg_data else None
+        if (
+            not suvara_slot
+            or suvara_slot.get("opponent")
+            or suvara_slot.get("resolved")
+            or suvara_slot.get("waived")
+        ):
+            return False, "That Suvara Six match slot is no longer free."
+        suvara_slot["opponent"] = (
+            target_name if challenger_name == suvara["name"] else challenger_name
+        )
+        suvara_slot["challenge_id"] = challenge_id
+        if not save_season_state(season_state):
+            return False, "The Suvara Six schedule could not be updated."
+
+    if not save_team_challenges(challenges):
+        if selected_slot["suvara_slot_id"]:
+            save_season_state(st.session_state.season_state)
+        return False, "The match request could not be scheduled."
+    if selected_slot["suvara_slot_id"]:
+        st.session_state.season_state = season_state
+    st.session_state.team_challenges = challenges
+    return True, "The match slot is reserved. Suvara Six can now call the coin toss."
+
+
+def flip_team_challenge_coin(challenge_id, caller_team_name, call):
+    if call not in ("Heads", "Tails"):
+        return False, "Call heads or tails before flipping."
+    challenges = copy.deepcopy(st.session_state.team_challenges)
+    challenge = next(
+        (item for item in challenges if item.get("id") == challenge_id),
+        None
+    )
+    if (
+        not challenge
+        or challenge.get("status") != "awaiting_toss"
+        or challenge.get("coin_caller_team_name") != caller_team_name
+    ):
+        return False, "This team cannot call the toss for the selected request."
+    result = random.choice(("Heads", "Tails"))
+    other_team = (
+        challenge["to_team_name"]
+        if caller_team_name == challenge["from_team_name"]
+        else challenge["from_team_name"]
+    )
+    challenge["coin_call"] = call
+    challenge["coin_result"] = result
+    challenge["arena_picker_team_name"] = (
+        caller_team_name if call == result else other_team
+    )
+    challenge["status"] = "arena_selection"
+    challenge["coin_flipped_at"] = datetime.now().isoformat()
+    if not save_team_challenges(challenges):
+        return False, "The coin toss result could not be saved."
+    st.session_state.team_challenges = challenges
+    return True, f"The coin landed {result}. {challenge['arena_picker_team_name']} chooses the arena."
+
+
+def select_team_challenge_arena(challenge_id, arena_id, accounts):
+    challenges = copy.deepcopy(st.session_state.team_challenges)
+    challenge = next(
+        (item for item in challenges if item.get("id") == challenge_id),
+        None
+    )
+    if not challenge or challenge.get("status") != "arena_selection":
+        return False, "This match request is not waiting for an arena."
+    arena_picker = next(
+        (
+            team for team in st.session_state.teams
+            if team.get("name") == challenge.get("arena_picker_team_name")
+        ),
+        None
+    )
+    arena = next(
+        (
+            item for item in st.session_state.maps
+            if str(item.get("id", "")) == str(arena_id)
+            and item.get("name")
+        ),
+        None
+    )
+    if not arena_picker or not arena:
+        return False, "The arena or team selecting it is no longer available."
+    accessible_ids = get_team_challenge_accessible_arena_ids(
+        challenge,
+        accounts
+    )
+    if str(arena.get("id")) not in accessible_ids:
+        return False, "That arena is not available to either team."
+
+    season_state = copy.deepcopy(st.session_state.season_state)
+    if challenge.get("suvara_slot_id"):
+        leg_data = get_season_leg(season_state, challenge["leg"])
+        suvara_slot = next(
+            (
+                item for item in leg_data.get("suvara_matches", [])
+                if item.get("id") == challenge["suvara_slot_id"]
+                and item.get("challenge_id") == challenge_id
+            ),
+            None
+        ) if leg_data else None
+        if not suvara_slot:
+            return False, "The reserved Suvara Six match slot could not be found."
+        suvara_slot["arena_id"] = arena["id"]
+
+    challenge["arena_id"] = arena["id"]
+    challenge["arena_name"] = arena["name"]
+    challenge["status"] = "scheduled"
+    challenge["scheduled_at"] = datetime.now().isoformat()
+    if challenge.get("suvara_slot_id") and not save_season_state(season_state):
+        return False, "The selected arena could not be saved to the Suvara Six schedule."
+    if not save_team_challenges(challenges):
+        if challenge.get("suvara_slot_id"):
+            save_season_state(st.session_state.season_state)
+        return False, "The selected arena could not be saved to the match request."
+    if challenge.get("suvara_slot_id"):
+        st.session_state.season_state = season_state
+    st.session_state.team_challenges = challenges
+    return True, f"{arena['name']} is set for the scheduled match."
+
+
+def resolve_team_challenge(challenge_id, winner):
+    challenge = next(
+        (
+            item for item in st.session_state.team_challenges
+            if item.get("id") == challenge_id
+        ),
+        None
+    )
+    if not challenge or challenge.get("status") != "scheduled":
+        return False, "This match request is not scheduled.", None
+    if int(challenge.get("season_number", st.session_state.season_state.get("season_number", 1))) != int(
+        st.session_state.season_state.get("season_number", 1)
+    ):
+        return False, "This match was scheduled in a previous season and cannot be recorded in the current season.", None
+    participants = [challenge["from_team_name"], challenge["to_team_name"]]
+    if winner != "Draw" and winner not in participants:
+        return False, "Choose one of the teams or a draw.", None
+
+    if challenge.get("suvara_slot_id"):
+        slot = next(
+            (
+                item for leg_data in st.session_state.season_state.get("legs", [])
+                for item in leg_data.get("suvara_matches", [])
+                if item.get("id") == challenge["suvara_slot_id"]
+                and item.get("challenge_id") == challenge_id
+            ),
+            None
+        )
+        if not slot:
+            return False, "The scheduled Suvara Six match slot could not be found.", None
+        success, message, record = commit_scheduled_match(
+            challenge["leg"],
+            slot,
+            participants,
+            winner,
+            challenge["match_number"],
+            True
+        )
+        if not success:
+            return False, message, None
+    else:
+        season_state = copy.deepcopy(st.session_state.season_state)
+        teams = copy.deepcopy(st.session_state.teams)
+        matches = copy.deepcopy(st.session_state.matches)
+        social_data = copy.deepcopy(st.session_state.social_media)
+        team_by_name = {team.get("name"): team for team in teams}
+        if any(name not in team_by_name for name in participants):
+            return False, "A participating team no longer exists.", None
+        try:
+            record = create_scheduled_match_record(
+                teams,
+                participants,
+                winner,
+                challenge["arena_id"],
+                {
+                    "schedule_id": challenge["id"],
+                    "leg": challenge["leg"],
+                    "sprint": challenge["sprint"],
+                    "match_number": challenge["match_number"],
+                    "suvara_match": False
+                },
+                season_state,
+                social_data
+            )
+        except (KeyError, ValueError) as err:
+            return False, str(err), None
+        for team in teams:
+            if team["name"] in participants:
+                update_remaining_for_match(season_state, team)
+        record["team_challenge_id"] = challenge_id
+        record["discord_messages"] = build_scheduled_match_messages(record)
+        record["discord_messages_sent"] = 0
+        matches.append(record)
+        if not save_teams_to_disk(teams):
+            return False, "The match result could not be saved to the team roster.", None
+        if not save_matches_to_disk(matches):
+            return False, "Team stats were saved, but match history could not be updated.", None
+        if not save_season_state(season_state):
+            return False, "Team stats and match history were saved, but season progress could not be updated.", None
+        if not save_social_media_data(social_data):
+            return False, "The result was saved, but social-media growth could not be saved.", None
+        st.session_state.teams = teams
+        st.session_state.matches = matches
+        st.session_state.season_state = season_state
+        st.session_state.social_media = social_data
+
+    updated_challenges = copy.deepcopy(st.session_state.team_challenges)
+    updated_challenge = next(
+        item for item in updated_challenges
+        if item.get("id") == challenge_id
+    )
+    updated_challenge["status"] = "completed"
+    updated_challenge["winner"] = winner
+    updated_challenge["result_record_id"] = record["id"]
+    updated_challenge["completed_at"] = datetime.now().isoformat()
+    record["team_challenge_id"] = challenge_id
+    if not save_matches_to_disk(st.session_state.matches):
+        return False, "The result was saved, but its challenge link could not be saved.", record
+    if not save_team_challenges(updated_challenges):
+        return False, "The result was saved, but the challenge status could not be updated.", record
+    st.session_state.team_challenges = updated_challenges
+    return True, "The match result was recorded.", record
+
+
+RANDOM_MATCH_ARENA_LABEL = "Random at finalization"
 
 
 RANDOM_ARENA_SELECTION = "__random_arena__"
@@ -3024,7 +3903,9 @@ def create_scheduled_match_record(
         "sprint": schedule_details["sprint"],
         "match_number": schedule_details["match_number"],
         "suvara_match": schedule_details["suvara_match"],
-        "social_media_awards": social_awards
+        "social_media_awards": social_awards,
+        "discord_result_sent": False,
+        "leaderboard_released": False
     }
     return record
 
@@ -3119,6 +4000,25 @@ def finalize_league_matches(leg_number, round_number, tier=None):
     teams = copy.deepcopy(st.session_state.teams)
     matches = copy.deepcopy(st.session_state.matches)
     social_data = copy.deepcopy(st.session_state.social_media)
+    arena_names = [
+        arena.get("name", "")
+        for arena in st.session_state.maps
+        if arena.get("name") and arena.get("id")
+    ]
+    arena_ids_by_name = {
+        arena.get("name"): arena.get("id")
+        for arena in st.session_state.maps
+        if arena.get("name") and arena.get("id")
+    }
+    accounts = st.secrets.get("accounts", {})
+    arena_ids_by_team = {
+        team["name"]: get_team_accessible_arena_ids(
+            team,
+            st.session_state.arena_assignments,
+            accounts
+        )
+        for team in teams
+    }
     leg = get_season_leg(season_state, leg_number)
     suvara = next(
         (team for team in teams if team.get("name", "").casefold() == "suvara six"),
@@ -3185,9 +4085,6 @@ def finalize_league_matches(leg_number, round_number, tier=None):
             round_teams.update((team_a, team_b))
             previous_pairs.add(pair)
 
-    if any(not slot.get("arena_id") for slot in round_data.get("matches", [])):
-        return False, "Every match in this set needs an arena.", []
-
     pending_matches = [
         slot for slot in round_data.get("matches", [])
         if not slot.get("resolved")
@@ -3199,8 +4096,28 @@ def finalize_league_matches(leg_number, round_number, tier=None):
     try:
         for slot in pending_matches:
             participants = [slot.get("team_a", ""), slot.get("team_b", "")]
-            if not all(participants) or participants[0] == participants[1] or not slot.get("arena_id"):
+            if not all(participants) or participants[0] == participants[1]:
                 return False, "Every league match needs two distinct teams and an arena.", []
+            available_arena_names = get_arenas_available_to_teams(
+                participants,
+                arena_names,
+                arena_ids_by_name,
+                arena_ids_by_team
+            )
+            available_arena_ids = [
+                arena_ids_by_name[name]
+                for name in available_arena_names
+            ]
+            selected_arena_id = slot.get("arena_id")
+            if selected_arena_id:
+                if str(selected_arena_id) not in {
+                    str(arena_id) for arena_id in available_arena_ids
+                }:
+                    return False, "The selected arena is no longer available to either team.", []
+            elif available_arena_ids:
+                slot["arena_id"] = random.choice(available_arena_ids)
+            else:
+                return False, "No arenas are available to either team for this match.", []
             winner = slot.get("winner", "")
             winner_randomized = not winner
             if winner_randomized:
@@ -3262,6 +4179,151 @@ def finalize_league_matches(leg_number, round_number, tier=None):
     st.session_state.season_state = season_state
     st.session_state.social_media = social_data
     return True, f"Finalized {len(records)} {selected_tier} match(es) in set {round_number}.", records
+
+
+def undo_social_media_match_awards(social_data, match_record):
+    match_id = str(match_record.get("id", ""))
+    season_number = int(match_record.get("season_number", 0) or 0)
+    awards_by_username = {
+        str(username).strip().casefold(): award
+        for username, award in match_record.get("social_media_awards", {}).items()
+    }
+    for username, profile in social_data.get("players", {}).items():
+        matching_events = [
+            event for event in profile.get("activity", [])
+            if event.get("type") == "match_win"
+            and str(event.get("match_id", "")) == match_id
+        ]
+        award = awards_by_username.get(str(username).strip().casefold(), {})
+        service_awards = award.get("services", {})
+        if not service_awards and matching_events:
+            service_awards = matching_events[0].get("services", {})
+
+        for service, service_award in service_awards.items():
+            added = max(0, int(service_award.get("added", 0) or 0))
+            following = profile.setdefault("following", {})
+            following[service] = max(
+                0,
+                int(following.get(service, 0) or 0) - added
+            )
+            if int(profile.get("season_number", 0) or 0) == season_number:
+                season_growth = profile.setdefault("season_growth", {})
+                season_growth[service] = max(
+                    0,
+                    int(season_growth.get(service, 0) or 0) - added
+                )
+
+        retained_activity = []
+        for event in profile.get("activity", []):
+            if event.get("type") == "match_win" and str(event.get("match_id", "")) == match_id:
+                continue
+            retained_activity.append(event)
+        profile["activity"] = retained_activity
+
+
+def undo_finalized_league_match_set(leg_number, round_number, tier=None):
+    season_state = copy.deepcopy(st.session_state.season_state)
+    teams = copy.deepcopy(st.session_state.teams)
+    matches = copy.deepcopy(st.session_state.matches)
+    social_data = copy.deepcopy(st.session_state.social_media)
+    leg = get_season_leg(season_state, leg_number)
+    suvara = next(
+        (team for team in teams if team.get("name", "").casefold() == "suvara six"),
+        None
+    )
+    if not leg or not suvara:
+        return False, "The selected leg or Suvara Six team is unavailable."
+
+    selected_tier = tier or suvara.get("tier")
+    rounds = (
+        leg.get("league_rounds", [])
+        if selected_tier == suvara.get("tier")
+        else leg.get("league_rounds_by_tier", {}).get(selected_tier, [])
+    )
+    round_data = next(
+        (item for item in rounds if int(item.get("number", 0)) == int(round_number)),
+        None
+    )
+    if not round_data or not round_data.get("finalized"):
+        return False, "The selected match set is not finalized."
+
+    season_number = int(season_state.get("season_number", 1))
+    records_by_id = {
+        str(record.get("id", "")): record
+        for record in matches
+    }
+    undo_items = []
+    team_by_name = {team.get("name", ""): team for team in teams}
+    for slot in round_data.get("matches", []):
+        record_id = f"season_{season_number}_{slot.get('id', '')}"
+        record = records_by_id.get(record_id)
+        if not record:
+            return False, f"Could not find the saved result for {slot.get('id', 'a match')}."
+        participants = record.get("participants", [])
+        if set(participants) != {slot.get("team_a"), slot.get("team_b")}:
+            return False, f"The saved result for {slot.get('id', 'a match')} no longer matches its teams."
+        if any(name not in team_by_name for name in participants):
+            return False, f"A team from {slot.get('id', 'a match')} no longer exists."
+        undo_items.append((slot, record))
+
+    for slot, record in undo_items:
+        team_results = record.get("team_results", {})
+        points_awarded = record.get("points_awarded", {})
+        for team_name in record.get("participants", []):
+            team = team_by_name[team_name]
+            result = team_results.get(team_name)
+            if result == "Win":
+                team["wins"] = max(0, int(team.get("wins", 0)) - 1)
+            elif result == "Loss":
+                team["losses"] = max(0, int(team.get("losses", 0)) - 1)
+            elif result == "Draw":
+                team["draws"] = max(0, int(team.get("draws", 0)) - 1)
+
+            points = int(points_awarded.get(team_name, 0) or 0)
+            team["points"] = int(team.get("points", 0)) - points
+            team["points_change"] = int(team.get("points_change", 0)) - points
+
+            remaining = season_state.setdefault("remaining", {}).setdefault(
+                str(team["id"]),
+                {
+                    "matches": MATCHES_PER_SEASON,
+                    "sprints": SEASON_LEGS * SPRINTS_PER_LEG,
+                    "legs": SEASON_LEGS
+                }
+            )
+            remaining["matches"] = int(remaining.get("matches", 0)) + 1
+
+        undo_social_media_match_awards(social_data, record)
+        slot["resolved"] = False
+        slot.pop("resolved_at", None)
+        slot["winner"] = "" if record.get("winner_randomized") else record.get("winner", "")
+        slot["outcome"] = ""
+
+    removed_record_ids = {str(record.get("id", "")) for _, record in undo_items}
+    matches = [
+        record for record in matches
+        if str(record.get("id", "")) not in removed_record_ids
+    ]
+    round_data["finalized"] = False
+    if selected_tier == suvara.get("tier"):
+        leg["league_matches_finalized"] = bool(rounds) and all(
+            item.get("finalized") for item in rounds
+        )
+
+    if not save_teams_to_disk(teams):
+        return False, "Match results could not be removed from the team roster."
+    if not save_matches_to_disk(matches):
+        return False, "Team stats were reverted, but match history could not be updated."
+    if not save_season_state(season_state):
+        return False, "Team stats and match history were updated, but season progress could not be saved."
+    if not save_social_media_data(social_data):
+        return False, "Match results and season progress were updated, but social media could not be reverted."
+
+    st.session_state.teams = teams
+    st.session_state.matches = matches
+    st.session_state.season_state = season_state
+    st.session_state.social_media = social_data
+    return True, f"Undid {len(undo_items)} match result(s) in {selected_tier} set {round_number}."
 
 
 def consume_season_capacity(season_state, team, matches, sprints, legs):
@@ -3400,6 +4462,28 @@ def build_scheduled_match_messages(match):
     ]
 
 
+def post_individual_match_result(match, webhook_url):
+    if not webhook_url:
+        message = "Configure MATCH_RESULTS_WEBHOOK in Streamlit secrets to send this result."
+        match["discord_result_sent"] = False
+        match["leaderboard_released"] = False
+        match["discord_result_status"] = message
+        return False, message
+
+    content = match.get("discord_result_message") or format_match_result_message(match)
+    match["discord_result_message"] = content
+    success, message = post_to_discord(
+        webhook_url,
+        content,
+        username="Miyo",
+        avatar_url=st.session_state.get("match_results_avatar")
+    )
+    match["discord_result_sent"] = success
+    match["leaderboard_released"] = success
+    match["discord_result_status"] = message
+    return success, message
+
+
 def post_scheduled_match(match, webhook_url):
     if not webhook_url:
         return False, "Configure the match-results Discord webhook to post this result."
@@ -3409,6 +4493,9 @@ def post_scheduled_match(match, webhook_url):
         match["discord_messages"] = messages
 
     sent_count = min(max(int(match.get("discord_messages_sent", 0)), 0), len(messages))
+    if sent_count:
+        match["discord_result_sent"] = True
+        match["leaderboard_released"] = True
     for index in range(sent_count, len(messages)):
         is_result = index == 0
         success, message = post_to_discord(
@@ -3425,22 +4512,25 @@ def post_scheduled_match(match, webhook_url):
             prefix = "Match result" if is_result else "Hype/salt send"
             return False, f"{prefix} failed: {message}"
         match["discord_messages_sent"] = index + 1
+        if is_result:
+            match["discord_result_sent"] = True
+            match["leaderboard_released"] = True
 
     return True, f"Posted the match result and {len(messages) - 1} hype/salt messages."
 
 
 def build_match_history_df(matches):
     if not matches:
-        return pd.DataFrame(columns=["Date", "Winner", "Map", "Mission", "Participants", "Win Points", "Loss Points", "Notes"])
+        return pd.DataFrame(columns=["Date", "Winner", "Arena", "Mission", "Participants", "Win Points", "Loss Points", "Notes"])
     df = pd.DataFrame(matches)
     df["Date"] = pd.to_datetime(df["date"]).dt.strftime("%Y-%m-%d")
     df["Winner"] = df["winner"]
     df["Participants"] = df["participants"].apply(lambda x: ", ".join(x) if isinstance(x, list) else str(x))
-    # Support stored map name on match records
+    # Keep compatibility with existing match records.
     if "map" in df.columns:
-        df["Map"] = df["map"].fillna("")
+        df["Arena"] = df["map"].fillna("")
     else:
-        df["Map"] = ""
+        df["Arena"] = ""
     # Support stored mission name on match records
     if "mission" in df.columns:
         df["Mission"] = df["mission"].fillna("")
@@ -3449,7 +4539,7 @@ def build_match_history_df(matches):
     df["Win Points"] = df["win_points"]
     df["Loss Points"] = df["loss_points"]
     df["Notes"] = df.get("notes", "")
-    return df[["Date", "Winner", "Map", "Mission", "Participants", "Win Points", "Loss Points", "Notes"]]
+    return df[["Date", "Winner", "Arena", "Mission", "Participants", "Win Points", "Loss Points", "Notes"]]
 
 
 def get_league_players():
@@ -3735,11 +4825,64 @@ if "season_state" not in st.session_state:
 active_season_state = ensure_season_state(st.session_state.teams)
 if "social_media" not in st.session_state:
     st.session_state.social_media = load_json_dict(SOCIAL_MEDIA_FILE)
+if "team_challenges" not in st.session_state:
+    st.session_state.team_challenges = load_json_list(TEAM_CHALLENGES_FILE)
 if ensure_social_media_season(
     st.session_state.social_media,
     active_season_state.get("season_number", 1)
 ):
     save_social_media_data(st.session_state.social_media)
+
+
+def get_leaderboard_teams(teams, matches):
+    leaderboard_teams = copy.deepcopy(teams)
+    teams_by_name = {team.get("name"): team for team in leaderboard_teams}
+
+    for match in matches:
+        if match.get("leaderboard_released", True):
+            continue
+
+        updated_teams = {
+            item.get("name"): item
+            for item in match.get("updated_teams", [])
+            if item.get("name")
+        }
+        team_results = match.get("team_results", {})
+        points_awarded = match.get("points_awarded", {})
+        participants = match.get("participants", [])
+        for team_name in participants:
+            team = teams_by_name.get(team_name)
+            if not team:
+                continue
+            result = team_results.get(team_name) or updated_teams.get(team_name, {}).get("result")
+            points = points_awarded.get(team_name)
+            if points is None:
+                points = updated_teams.get(team_name, {}).get("points_awarded")
+            if points is None:
+                points = (
+                    match.get("win_points", 0) if result == "Win"
+                    else match.get("draw_points", 0) if result == "Draw"
+                    else match.get("loss_points", 0)
+                )
+            points = int(points)
+            team["points"] = int(team.get("points", 0)) - points
+            team["points_change"] = int(team.get("points_change", 0)) - points
+            if result == "Win":
+                team["wins"] = max(0, int(team.get("wins", 0)) - 1)
+            elif result == "Loss":
+                team["losses"] = max(0, int(team.get("losses", 0)) - 1)
+            elif result == "Draw":
+                team["draws"] = max(0, int(team.get("draws", 0)) - 1)
+
+    pending_promotions = st.session_state.season_state.get("pending_promotion_results", {})
+    if isinstance(pending_promotions, dict) and not pending_promotions.get("discord_result_sent"):
+        previous_tiers = pending_promotions.get("previous_tiers", {})
+        for team_name, previous_tier in previous_tiers.items():
+            if team_name in teams_by_name:
+                teams_by_name[team_name]["tier"] = previous_tier
+
+    return leaderboard_teams
+
 
 def team_leaderboard_details(team, position):
     points = int(team.get("points", 0))
@@ -3853,6 +4996,11 @@ def render_sponsorship_card(offer, *, pending=False):
     status_text = "Pending decision" if pending else "Active sponsorship"
     benefit = html.escape(str(offer.get("benefit", "No benefit details provided."))).replace("\n", "<br>")
     length = html.escape(str(offer.get("length", "Unspecified")))
+    message = html.escape(str(offer.get("message", ""))).replace("\n", "<br>")
+    message_details = (
+        f"<br><strong>Message:</strong> {message}"
+        if pending and message else ""
+    )
     st.markdown(
         '<details class="brand-card-disclosure"><summary class="brand-card-heading">'
         f'<div class="brand-card-logo">{logo}</div>'
@@ -3860,7 +5008,7 @@ def render_sponsorship_card(offer, *, pending=False):
         f'<div class="brand-card-name">{html.escape(company)}</div>'
         f'<div class="brand-card-status">{status_text}</div>'
         '</div></summary>'
-        f'<div class="brand-card-details">{benefit}<br><strong>Length:</strong> {length}</div>'
+        f'<div class="brand-card-details">{benefit}<br><strong>Length:</strong> {length}{message_details}</div>'
         '</details>',
         unsafe_allow_html=True
     )
@@ -4007,7 +5155,7 @@ def render_brand_management():
 
 def render_arena_details(arena):
     if arena.get("image_url"):
-        st.image(arena["image_url"], caption="Arena map", use_container_width=True)
+        st.image(arena["image_url"], caption="Arena", use_container_width=True)
     if arena.get("description"):
         st.write(arena["description"])
     if arena.get("environment"):
@@ -4152,6 +5300,7 @@ def render_pilot_profile(current_account, show_divider=False):
         f'<span><strong>Callsign</strong>{html.escape(call_sign)}</span>'
         f'<span><strong>Team</strong>{html.escape(pilot_team["name"])}</span>'
         f'<span><strong>Mech</strong>{html.escape(mech)}</span>'
+        f'<span><strong>Home Arena</strong>{html.escape(get_arena_name(pilot_team.get("home_arena_id")) if pilot_team.get("home_arena_id") else "Not assigned")}</span>'
         '</div></div></section>',
         unsafe_allow_html=True
     )
@@ -4217,7 +5366,7 @@ def render_pilot_profile(current_account, show_divider=False):
         middle_row = st.columns(2)
         with middle_row[0]:
             with st.container(border=True):
-                st.subheader("Maps")
+                st.subheader("Arenas")
                 assigned_ids = set(st.session_state.arena_assignments.get(account_key, []))
                 assigned_arenas = [
                     arena for arena in st.session_state.maps if arena.get("id") in assigned_ids
@@ -4333,6 +5482,662 @@ def render_pilot_profile(current_account, show_divider=False):
                     st.caption("No security work recorded.")
 
 
+def render_team_challenge_actions(challenge, accounts, *, team=None, admin=False):
+    challenge_id = str(challenge.get("id", ""))
+    action_prefix = "admin" if admin else f"player_{team.get('id', '')}"
+    if challenge.get("status") == "accepted" and (
+        admin or (team and team.get("name") == challenge.get("to_team_name"))
+    ):
+        st.markdown("**Choose the match slot**")
+        available_slots = get_available_team_match_slots(
+            challenge,
+            st.session_state.season_state,
+            st.session_state.matches,
+            st.session_state.team_challenges
+        )
+        if not available_slots:
+            st.info("There are no shared free match slots left for these teams.")
+        else:
+            slot_by_key = {
+                f"{slot['leg']}:{slot['sprint']}:{slot['match']}": slot
+                for slot in available_slots
+            }
+            with st.form(f"{action_prefix}_challenge_slot_{challenge_id}"):
+                selected_slot_key = st.selectbox(
+                    "Leg · Sprint · Match",
+                    list(slot_by_key),
+                    format_func=lambda key: (
+                        f"Leg {slot_by_key[key]['leg']} · "
+                        f"Sprint {slot_by_key[key]['sprint']} · "
+                        f"Match {slot_by_key[key]['match']}"
+                    )
+                )
+                assign_slot = st.form_submit_button("Reserve match slot")
+            if assign_slot:
+                success, message = assign_team_challenge_slot(
+                    challenge_id,
+                    slot_by_key[selected_slot_key],
+                    challenge["to_team_name"]
+                )
+                if success:
+                    st.success(message)
+                    st.rerun()
+                else:
+                    st.error(message)
+    elif challenge.get("status") == "awaiting_toss" and (
+        admin or (
+            team
+            and team.get("name") == challenge.get("coin_caller_team_name")
+        )
+    ):
+        caller = challenge.get("coin_caller_team_name", "")
+        st.markdown(f"**{caller} calls the coin toss**")
+        call = st.radio(
+            "Call",
+            ["Heads", "Tails"],
+            horizontal=True,
+            key=f"{action_prefix}_coin_call_{challenge_id}"
+        )
+        if st.button(
+            "Flip coin",
+            key=f"{action_prefix}_flip_coin_{challenge_id}"
+        ):
+            success, message = flip_team_challenge_coin(challenge_id, caller, call)
+            if success:
+                st.success(message)
+                st.rerun()
+            else:
+                st.error(message)
+    elif challenge.get("status") == "arena_selection" and (
+        admin or (
+            team
+            and team.get("name") == challenge.get("arena_picker_team_name")
+        )
+    ):
+        st.caption(
+            f"The coin landed {challenge.get('coin_result', 'unknown')}; "
+            f"{challenge.get('arena_picker_team_name', 'The winner')} chooses the arena."
+        )
+        accessible_ids = get_team_challenge_accessible_arena_ids(
+            challenge,
+            accounts
+        )
+        accessible_arenas = [
+            arena for arena in st.session_state.maps
+            if str(arena.get("id", "")) in accessible_ids and arena.get("name")
+        ]
+        st.markdown(
+            f"**{challenge.get('arena_picker_team_name', 'The winning team')} chooses the arena**"
+        )
+        if not accessible_arenas:
+            st.error("Neither team has an arena available for this match.")
+        else:
+            arena_by_id = {str(arena["id"]): arena for arena in accessible_arenas}
+            with st.form(f"{action_prefix}_challenge_arena_{challenge_id}"):
+                selected_arena_id = st.selectbox(
+                    "Available arenas",
+                    list(arena_by_id),
+                    format_func=lambda arena_id: arena_by_id[arena_id]["name"]
+                )
+                choose_arena = st.form_submit_button("Set match arena")
+            if choose_arena:
+                success, message = select_team_challenge_arena(
+                    challenge_id,
+                    selected_arena_id,
+                    accounts
+                )
+                if success:
+                    st.success(message)
+                    st.rerun()
+                else:
+                    st.error(message)
+    elif challenge.get("status") == "arena_selection":
+        st.caption(
+            f"The coin landed {challenge.get('coin_result', 'unknown')}; "
+            f"{challenge.get('arena_picker_team_name', 'The winner')} chooses the arena."
+        )
+    elif challenge.get("status") == "scheduled":
+        st.caption(
+            f"Leg {challenge.get('leg')} · Sprint {challenge.get('sprint')} · "
+            f"Match {challenge.get('match')} · {challenge.get('arena_name', 'Arena not set')}"
+        )
+
+
+def render_team_challenge_vote_buttons(challenge, username, accounts, key_prefix):
+    vote_summary = get_team_challenge_vote_summary(challenge, accounts)
+    if username not in vote_summary["eligible"]:
+        st.info("Only the designated player accounts can vote on this request.")
+        return
+
+    vote_columns = st.columns(2)
+    for column, vote, label in (
+        (vote_columns[0], "accept", "Vote yes"),
+        (vote_columns[1], "reject", "Vote no")
+    ):
+        if column.button(
+            label,
+            key=f"{key_prefix}_{vote}_{challenge['id']}_{username}"
+        ):
+            success, message = cast_team_challenge_vote(
+                challenge["id"],
+                username,
+                vote,
+                accounts
+            )
+            if success:
+                st.rerun()
+            else:
+                st.error(message)
+    current_vote = challenge.get("votes", {}).get(username)
+    if current_vote in {"accept", "reject"}:
+        st.caption(f"Your current vote: {current_vote.title()}")
+
+
+def render_team_profile(current_account, accounts):
+    team_name = str(current_account.get("team", "")).strip()
+    team = next(
+        (
+            item for item in st.session_state.teams
+            if item.get("name", "").casefold() == team_name.casefold()
+        ),
+        None
+    )
+    st.header("Team")
+    render_sutra_tab_divider("my-stats")
+    if not team:
+        st.error(f"Could not find team '{team_name}' in the team roster.")
+        return
+
+    logo_url = html.escape(get_avatar_url_for_team(team), quote=True)
+    st.markdown(
+        '<section class="pilot-hero">'
+        '<div class="pilot-portrait-stack">'
+        f'<div class="pilot-portrait-frame"><img src="{logo_url}" alt="{html.escape(team["name"], quote=True)} logo"></div>'
+        '</div><div class="pilot-hero-identity">'
+        '<p class="pilot-hero-intro">Team dossier</p>'
+        f'<h1 class="pilot-hero-mech">{html.escape(team["name"])}</h1>'
+        '<div class="pilot-hero-meta">'
+        f'<span><strong>League</strong>{html.escape(str(team.get("tier", "Unranked")))}</span>'
+        f'<span><strong>Home Arena</strong>{html.escape(get_arena_name(team.get("home_arena_id")) if team.get("home_arena_id") else "Not assigned")}</span>'
+        '</div></div></section>',
+        unsafe_allow_html=True
+    )
+    if team.get("is_trending"):
+        rank = team.get("trending_rank")
+        st.success(f"Trending #{int(rank)}" if rank else "Trending")
+
+    season_state = ensure_season_state(st.session_state.teams)
+    remaining = season_state.get("remaining", {}).get(str(team.get("id", "")), {})
+    stat_columns = st.columns(6)
+    stat_columns[0].metric("Points", f"{int(team.get('points', 0)):,}")
+    stat_columns[1].metric("Wins", int(team.get("wins", 0)))
+    stat_columns[2].metric("Draws", int(team.get("draws", 0)))
+    stat_columns[3].metric("Losses", int(team.get("losses", 0)))
+    stat_columns[4].metric(
+        "Matches left",
+        int(remaining.get("matches", MATCHES_PER_SEASON))
+    )
+    stat_columns[5].metric(
+        "Sprints / legs left",
+        f"{int(remaining.get('sprints', SEASON_LEGS * SPRINTS_PER_LEG))} / "
+        f"{int(remaining.get('legs', SEASON_LEGS))}"
+    )
+
+    st.subheader("Team Social Media")
+    social_totals = get_team_social_totals(
+        team,
+        accounts,
+        st.session_state.social_media
+    )
+    social_columns = st.columns(len(SOCIAL_MEDIA_SERVICES))
+    for column, service in zip(social_columns, SOCIAL_MEDIA_SERVICES):
+        column.metric(service, f"{social_totals[service]:,}")
+
+    st.subheader("Team Sponsorships")
+    team_sponsorships = sorted(
+        get_team_sponsorships(team, st.session_state.sponsorship_offers),
+        key=lambda offer: offer.get("sent_at", ""),
+        reverse=True
+    )
+    if team_sponsorships:
+        for offer in team_sponsorships:
+            with st.container(border=True):
+                st.markdown(f"**{html.escape(str(offer.get('company', 'Sponsor')))}**")
+                st.caption(str(offer.get("status", "pending")).replace("_", " ").title())
+                st.write(offer.get("benefit", ""))
+                st.caption(f"Length: {offer.get('length', 'Unspecified')}")
+    else:
+        st.caption("No team sponsorships yet.")
+
+    st.subheader("Match Invites / Challenges")
+    same_league_teams = sorted(
+        [
+            item["name"] for item in st.session_state.teams
+            if item.get("tier") == team.get("tier")
+            and str(item.get("id", "")) != str(team.get("id", ""))
+        ],
+        key=str.casefold
+    )
+    if same_league_teams:
+        with st.form(f"send_team_challenge_{team['id']}"):
+            target_name = st.selectbox(
+                "Challenge a team in your league",
+                same_league_teams
+            )
+            send_request = st.form_submit_button("Send match request")
+        if send_request:
+            target = next(item for item in st.session_state.teams if item["name"] == target_name)
+            challenge, error = create_team_challenge(
+                team,
+                target,
+                current_account.get("username", "")
+            )
+            if error:
+                st.error(error)
+            else:
+                challenges = [*st.session_state.team_challenges, challenge]
+                if not save_team_challenges(challenges):
+                    st.error("The match request could not be saved.")
+                else:
+                    st.session_state.team_challenges = challenges
+                    posted, message = send_team_challenge_notification(challenge)
+                    st.session_state["team_challenge_notice"] = (
+                        ("success", "Match request sent.")
+                        if posted else ("warning", f"Match request saved. {message}")
+                    )
+                    st.rerun()
+    else:
+        st.info("There are no other teams in your league yet.")
+
+    incoming = [
+        item for item in st.session_state.team_challenges
+        if str(item.get("to_team_id", "")) == str(team.get("id", ""))
+        and item.get("status") == "pending"
+    ]
+    account_key = str(current_account.get("username", "")).strip().casefold()
+    st.markdown("**Incoming requests · cast your team vote**")
+    if not incoming:
+        st.caption("No pending requests from other teams.")
+    else:
+        for challenge in sorted(incoming, key=lambda item: item.get("created_at", "")):
+            with st.container(border=True):
+                st.markdown(
+                    f"**{html.escape(challenge.get('from_team_name', 'Unknown team'))}** "
+                    f"wants to fight your team"
+                )
+                vote_summary = get_team_challenge_vote_summary(challenge, accounts)
+                if vote_summary["required"]:
+                    st.caption(
+                        f"Votes · Yes: {vote_summary['accept']} · "
+                        f"No: {vote_summary['reject']} · "
+                        f"Ballots: {vote_summary['submitted']}/{vote_summary['required']}"
+                    )
+                else:
+                    st.caption("No player ballots are configured for this team.")
+                render_team_challenge_vote_buttons(
+                    challenge,
+                    account_key,
+                    accounts,
+                    "incoming_vote"
+                )
+
+    team_challenges = [
+        item for item in st.session_state.team_challenges
+        if str(item.get("from_team_id", "")) == str(team.get("id", ""))
+        or str(item.get("to_team_id", "")) == str(team.get("id", ""))
+    ]
+    st.markdown("**Requests sent**")
+    sent_requests = [
+        item for item in team_challenges
+        if str(item.get("from_team_id", "")) == str(team.get("id", ""))
+    ]
+    if sent_requests:
+        for challenge in sorted(sent_requests, key=lambda item: item.get("created_at", ""), reverse=True):
+            with st.container(border=True):
+                st.write(
+                    f"{challenge.get('to_team_name', 'Unknown team')} · "
+                    f"{challenge.get('status', 'pending').replace('_', ' ').title()}"
+                )
+                if challenge.get("status") == "pending":
+                    vote_summary = get_team_challenge_vote_summary(
+                        challenge,
+                        accounts
+                    )
+                    if vote_summary["required"]:
+                        st.caption(
+                            f"Votes · Yes: {vote_summary['accept']} · "
+                            f"No: {vote_summary['reject']} · "
+                            f"Ballots: {vote_summary['submitted']}/{vote_summary['required']}"
+                        )
+                    else:
+                        st.caption("Awaiting the challenged team's response.")
+                    if account_key in vote_summary["eligible"]:
+                        render_team_challenge_vote_buttons(
+                            challenge,
+                            account_key,
+                            accounts,
+                            "sent_vote"
+                        )
+    else:
+        st.caption("You have not sent any match requests.")
+
+    active_challenges = [
+        item for item in team_challenges
+        if item.get("status") in {
+            "accepted", "awaiting_toss", "arena_selection", "scheduled"
+        }
+    ]
+    if active_challenges:
+        st.markdown("**Accepted and scheduled matches**")
+        for challenge in sorted(active_challenges, key=lambda item: item.get("created_at", "")):
+            with st.container(border=True):
+                st.markdown(
+                    f"**{html.escape(challenge['from_team_name'])} vs "
+                    f"{html.escape(challenge['to_team_name'])}**"
+                )
+                st.caption(challenge["status"].replace("_", " ").title())
+                render_team_challenge_actions(
+                    challenge,
+                    accounts,
+                    team=team
+                )
+
+    if notice := st.session_state.pop("team_challenge_notice", None):
+        level, message = notice
+        if level == "success":
+            st.success(message)
+        else:
+            st.warning(message)
+
+
+def render_team_management(accounts):
+    st.header("Team Management")
+    st.caption(
+        "Manage team profiles, sponsorships, challenge requests, arenas, and match results."
+    )
+    if DEFAULT_MATCH_REQUESTS_WEBHOOK:
+        st.caption("New match requests notify Discord through MATCH_REQUESTS_WEBHOOK as Sister.")
+    else:
+        st.warning("Set MATCH_REQUESTS_WEBHOOK in Streamlit secrets to notify the match-request channel.")
+
+    teams = st.session_state.teams
+    if not teams:
+        st.info("There are no teams to manage yet.")
+        return
+    team_by_name = {team["name"]: team for team in teams}
+    st.subheader("Trending Status")
+    selected_trend_team = st.selectbox(
+        "Team",
+        list(team_by_name),
+        key="team_trending_selection"
+    )
+    selected_team = team_by_name[selected_trend_team]
+    with st.form(f"team_trending_form_{selected_team['id']}"):
+        is_trending = st.checkbox(
+            "Show this team as trending",
+            value=bool(selected_team.get("is_trending", False))
+        )
+        trending_rank = st.number_input(
+            "Trending rank",
+            min_value=1,
+            value=max(1, int(selected_team.get("trending_rank", 1) or 1)),
+            step=1,
+            disabled=not is_trending
+        )
+        save_trending = st.form_submit_button("Save trending status")
+    if save_trending:
+        updated_teams = copy.deepcopy(teams)
+        updated_team = next(item for item in updated_teams if item["id"] == selected_team["id"])
+        updated_team["is_trending"] = bool(is_trending)
+        updated_team["trending_rank"] = int(trending_rank) if is_trending else 0
+        if save_teams_to_disk(updated_teams):
+            st.session_state.teams = updated_teams
+            st.success(f"Saved trending status for {selected_team['name']}.")
+            st.rerun()
+        else:
+            st.error("Trending status could not be saved.")
+
+    st.markdown("---")
+    st.subheader("Team Sponsorships")
+    with st.form("create_team_sponsorship"):
+        sponsor_team_name = st.selectbox("Team receiving the sponsorship", list(team_by_name))
+        sponsor_company = st.text_input("Sponsor")
+        sponsor_benefit = st.text_area("Benefit")
+        sponsor_length = st.text_input("Length")
+        create_sponsorship = st.form_submit_button("Create team sponsorship")
+    if create_sponsorship:
+        if not sponsor_company.strip() or not sponsor_benefit.strip() or not sponsor_length.strip():
+            st.error("Sponsor, benefit, and length are required.")
+        else:
+            sponsor_team = team_by_name[sponsor_team_name]
+            new_offer = {
+                "id": f"team_sponsorship_{datetime.now().strftime('%Y%m%d%H%M%S%f')}",
+                "recipient_type": "team",
+                "team_id": str(sponsor_team["id"]),
+                "team_name": sponsor_team["name"],
+                "company": sponsor_company.strip(),
+                "benefit": sponsor_benefit.strip(),
+                "length": sponsor_length.strip(),
+                "status": "pending",
+                "sent_at": datetime.now().isoformat()
+            }
+            updated_offers = [*st.session_state.sponsorship_offers, new_offer]
+            if save_management_data(SPONSORSHIPS_FILE, updated_offers, "team sponsorships"):
+                st.session_state.sponsorship_offers = updated_offers
+                st.success(f"Created a team sponsorship for {sponsor_team_name}.")
+                st.rerun()
+
+    team_sponsorships = [
+        offer for offer in st.session_state.sponsorship_offers
+        if offer.get("recipient_type") == "team"
+    ]
+    if team_sponsorships:
+        sponsorship_by_id = {
+            str(offer.get("id", "")): offer
+            for offer in team_sponsorships
+            if offer.get("id")
+        }
+        selected_sponsorship_id = st.selectbox(
+            "Team sponsorship to update",
+            list(sponsorship_by_id),
+            format_func=lambda offer_id: (
+                f"{sponsorship_by_id[offer_id].get('team_name', 'Team')} · "
+                f"{sponsorship_by_id[offer_id].get('company', 'Sponsor')} · "
+                f"{sponsorship_by_id[offer_id].get('status', 'pending').title()}"
+            ),
+            key="team_sponsorship_status_selection"
+        )
+        selected_sponsorship = sponsorship_by_id[selected_sponsorship_id]
+        sponsorship_status = st.selectbox(
+            "Set team sponsorship status",
+            ["pending", "accepted", "rejected"],
+            index=["pending", "accepted", "rejected"].index(
+                selected_sponsorship.get("status", "pending")
+                if selected_sponsorship.get("status") in {"pending", "accepted", "rejected"}
+                else "pending"
+            ),
+            key=f"team_sponsorship_status_{selected_sponsorship_id}"
+        )
+        if st.button(
+            "Save team sponsorship status",
+            key=f"save_team_sponsorship_status_{selected_sponsorship_id}"
+        ):
+            updated_offers = copy.deepcopy(st.session_state.sponsorship_offers)
+            offer = next(
+                item for item in updated_offers
+                if str(item.get("id", "")) == selected_sponsorship_id
+            )
+            offer["status"] = sponsorship_status
+            offer["responded_at"] = datetime.now().isoformat()
+            if save_management_data(SPONSORSHIPS_FILE, updated_offers, "team sponsorships"):
+                st.session_state.sponsorship_offers = updated_offers
+                st.success("Updated team sponsorship status.")
+                st.rerun()
+            else:
+                st.error("Team sponsorship status could not be saved.")
+
+    st.markdown("---")
+    st.subheader("Create Match Request")
+    challenge_from_name = st.selectbox(
+        "Requesting team",
+        list(team_by_name),
+        key="admin_challenge_from_team"
+    )
+    challenge_from_team = team_by_name[challenge_from_name]
+    same_league_targets = [
+        team["name"] for team in teams
+        if team.get("tier") == challenge_from_team.get("tier")
+        and str(team.get("id", "")) != str(challenge_from_team.get("id", ""))
+    ]
+    if same_league_targets:
+        with st.form("admin_create_team_challenge"):
+            challenge_to_name = st.selectbox("Challenged team", same_league_targets)
+            create_request = st.form_submit_button("Send match request")
+        if create_request:
+            challenge, error = create_team_challenge(
+                challenge_from_team,
+                team_by_name[challenge_to_name],
+                st.session_state.current_account.get("username", "admin")
+            )
+            if error:
+                st.error(error)
+            else:
+                updated_challenges = [*st.session_state.team_challenges, challenge]
+                if save_team_challenges(updated_challenges):
+                    st.session_state.team_challenges = updated_challenges
+                    posted, message = send_team_challenge_notification(challenge)
+                    st.success(f"Request sent from {challenge_from_name} to {challenge_to_name}.")
+                    if not posted:
+                        st.warning(message)
+                    st.rerun()
+                else:
+                    st.error("The match request could not be saved.")
+    else:
+        st.info("The selected team has no other teams in its league.")
+
+    st.markdown("---")
+    st.subheader("Review Match Requests")
+    challenges = sorted(
+        st.session_state.team_challenges,
+        key=lambda item: item.get("created_at", ""),
+        reverse=True
+    )
+    if not challenges:
+        st.caption("No team match requests yet.")
+    for challenge in challenges:
+        with st.container(border=True):
+            st.markdown(
+                f"**{html.escape(challenge.get('from_team_name', 'Unknown team'))} vs "
+                f"{html.escape(challenge.get('to_team_name', 'Unknown team'))}**"
+            )
+            st.caption(
+                f"{challenge.get('league', 'Unranked')} · "
+                f"{challenge.get('status', 'pending').replace('_', ' ').title()}"
+            )
+            if challenge.get("status") == "pending":
+                vote_summary = get_team_challenge_vote_summary(challenge, accounts)
+                if vote_summary["required"]:
+                    st.write(
+                        f"Votes: {vote_summary['accept']} yes · "
+                        f"{vote_summary['reject']} no · "
+                        f"{vote_summary['submitted']}/{vote_summary['required']} ballots"
+                    )
+                else:
+                    st.write("No player ballots are configured for this challenged team.")
+                voting_team = get_team_challenge_voting_team(challenge)
+                if (
+                    voting_team
+                    and str(voting_team.get("name", "")).casefold() == "suvara six"
+                    and len(vote_summary["eligible"]) != 6
+                ):
+                    st.warning(
+                        f"Only {len(vote_summary['eligible'])} of 6 Suvara Six player "
+                        "logins are configured for this vote."
+                    )
+                st.caption(
+                    "Close vote applies the current majority (ties reject). "
+                    "Admin accept/reject can override the player vote."
+                )
+                action_columns = st.columns(3)
+                actions = (
+                    ("End vote", "votes"),
+                    ("Admin accept", "accept"),
+                    ("Admin reject", "reject")
+                )
+                for column, (label, decision) in zip(action_columns, actions):
+                    if column.button(label, key=f"admin_{decision}_{challenge['id']}"):
+                        success, message = close_team_challenge_vote(
+                            challenge["id"],
+                            decision,
+                            st.session_state.current_account.get("username", "admin"),
+                            accounts
+                        )
+                        if success:
+                            st.success(message)
+                            st.rerun()
+                        else:
+                            st.error(message)
+                delete_confirmation_id = st.session_state.get(
+                    "pending_team_challenge_delete"
+                )
+                if delete_confirmation_id == challenge["id"]:
+                    st.warning("Delete this pending request permanently?")
+                    confirm_col, cancel_col = st.columns(2)
+                    if confirm_col.button(
+                        "Confirm delete",
+                        key=f"confirm_delete_challenge_{challenge['id']}"
+                    ):
+                        success, message = delete_team_challenge(challenge["id"])
+                        if success:
+                            st.session_state.pop("pending_team_challenge_delete", None)
+                            st.success(message)
+                            st.rerun()
+                        else:
+                            st.error(message)
+                    if cancel_col.button(
+                        "Keep request",
+                        key=f"cancel_delete_challenge_{challenge['id']}"
+                    ):
+                        st.session_state.pop("pending_team_challenge_delete", None)
+                        st.rerun()
+                elif st.button(
+                    "Delete request",
+                    key=f"delete_challenge_{challenge['id']}"
+                ):
+                    st.session_state["pending_team_challenge_delete"] = challenge["id"]
+                    st.rerun()
+            elif challenge.get("status") in {
+                "accepted", "awaiting_toss", "arena_selection", "scheduled"
+            }:
+                render_team_challenge_actions(challenge, accounts, admin=True)
+                if challenge.get("status") == "scheduled":
+                    result_options = [challenge["from_team_name"], challenge["to_team_name"], "Draw"]
+                    result_key = f"challenge_result_{challenge['id']}"
+                    selected_winner = st.selectbox(
+                        "Match result",
+                        result_options,
+                        key=result_key
+                    )
+                    if st.button(
+                        "Record challenge result",
+                        key=f"record_challenge_result_{challenge['id']}"
+                    ):
+                        success, message, record = resolve_team_challenge(
+                            challenge["id"],
+                            selected_winner
+                        )
+                        if success:
+                            st.success(message)
+                            st.rerun()
+                        else:
+                            st.error(message)
+            elif challenge.get("status") == "completed":
+                st.caption(
+                    f"Result recorded: {challenge.get('winner', 'Unknown')} · "
+                    f"{challenge.get('arena_name', 'Arena not recorded')}"
+                )
+
+
 def render_league_highlights(leg_number, season_state):
     highlight_records = [
         match for match in st.session_state.matches
@@ -4379,7 +6184,7 @@ def render_league_highlights(leg_number, season_state):
     else:
         return
 
-    webhook = st.session_state.get("match_results_webhook") or DEFAULT_MATCH_RESULTS_WEBHOOK
+    webhook = DEFAULT_MATCH_RESULTS_WEBHOOK
     for record in records_to_post:
         posted, message = post_scheduled_match(record, webhook)
         record["highlight_posted"] = posted
@@ -4400,7 +6205,7 @@ def render_league_round_discord_posts(round_data, season_number, tier):
         st.caption("No matches were scheduled in this set.")
         return
 
-    webhook = st.session_state.get("match_results_webhook") or DEFAULT_MATCH_RESULTS_WEBHOOK
+    webhook = DEFAULT_MATCH_RESULTS_WEBHOOK
     if not webhook:
         st.caption("Configure the match-results webhook in admin settings before sending.")
     for slot in slots:
@@ -4460,6 +6265,7 @@ def render_league_pairing_round_editor(
     eligible_teams,
     arena_names,
     arena_ids_by_name,
+    arena_ids_by_team,
     *,
     suvara_opponents=None,
     suvara_results_locked=False
@@ -4478,7 +6284,51 @@ def render_league_pairing_round_editor(
     round_data = next(item for item in rounds if int(item["number"]) == round_number)
     if round_data.get("finalized"):
         st.success(f"{tier} match set {round_number} has been finalized.")
-        render_league_round_discord_posts(round_data, season_number, tier)
+        undo_key = f"undo_league_set_{leg_number}_{tier_slug}_{round_number}"
+        record_ids = {
+            f"season_{season_number}_{slot.get('id', '')}"
+            for slot in round_data.get("matches", [])
+        }
+        round_records = [
+            record for record in st.session_state.matches
+            if str(record.get("id", "")) in record_ids
+        ]
+        has_discord_posts = any(
+            record.get("discord_posted")
+            or int(record.get("discord_messages_sent", 0) or 0) > 0
+            or record.get("highlight_posted")
+            for record in round_records
+        )
+        if st.button("Undo finalized match set", key=f"start_{undo_key}"):
+            st.session_state[undo_key] = True
+            st.rerun()
+        if st.session_state.get(undo_key):
+            st.warning(
+                "Undoing removes these results and reverses team, season, and social-media updates. "
+                + (
+                    "Discord posts already sent cannot be retracted."
+                    if has_discord_posts
+                    else "This action removes the results from match history."
+                )
+            )
+            confirm_col, cancel_col = st.columns(2)
+            if confirm_col.button("Confirm undo", key=f"confirm_{undo_key}"):
+                success, message = undo_finalized_league_match_set(
+                    leg_number,
+                    round_number,
+                    tier
+                )
+                if success:
+                    st.session_state.pop(undo_key, None)
+                    st.success(message)
+                    st.rerun()
+                else:
+                    st.error(message)
+            if cancel_col.button("Cancel", key=f"cancel_{undo_key}"):
+                st.session_state.pop(undo_key, None)
+                st.rerun()
+        if not st.session_state.get(undo_key):
+            render_league_round_discord_posts(round_data, season_number, tier)
         return
 
     suvara_opponent = (suvara_opponents or {}).get(round_number, "")
@@ -4551,14 +6401,24 @@ def render_league_pairing_round_editor(
             prior_pairs.add(tuple(sorted((team_a, team_b), key=str.casefold)))
 
         stored_arena = get_arena_name(slot.get("arena_id")) if slot.get("arena_id") else "Choose arena"
+        match_arena_names = get_arenas_available_to_teams(
+            (team_a, team_b),
+            arena_names,
+            arena_ids_by_name,
+            arena_ids_by_team
+        )
         if arena_key not in st.session_state:
-            st.session_state[arena_key] = stored_arena if stored_arena in arena_names else "Choose arena"
-        if st.session_state[arena_key] not in ["Choose arena", *arena_names]:
-            st.session_state[arena_key] = "Choose arena"
+            st.session_state[arena_key] = (
+                stored_arena
+                if stored_arena in match_arena_names else RANDOM_MATCH_ARENA_LABEL
+            )
+        arena_options = [RANDOM_MATCH_ARENA_LABEL, *match_arena_names]
+        if st.session_state[arena_key] not in arena_options:
+            st.session_state[arena_key] = RANDOM_MATCH_ARENA_LABEL
         with match_cols[3]:
             selected_arena = st.selectbox(
                 "Arena",
-                ["Choose arena"] + arena_names,
+                arena_options,
                 key=arena_key,
                 label_visibility="collapsed",
                 disabled=not can_edit_round
@@ -4595,26 +6455,41 @@ def render_league_pairing_round_editor(
         ]
         if any(
             team_a == "Choose team" or team_b == "Choose team"
-            or team_a == team_b or arena == "Choose arena"
+            or team_a == team_b
             for team_a, team_b, arena in picks
         ):
-            st.error("Every match needs two distinct teams and an arena.")
+            st.error("Every match needs two distinct teams.")
         elif len(set(team for pair in pairs for team in pair)) != len(pairs) * 2:
             st.error("A team can only appear once in a match set.")
         elif len(set(pairs)) != len(pairs) or any(pair in existing_pairs for pair in pairs):
             st.error("A team matchup cannot be repeated during the same leg.")
+        elif any(
+            arena != RANDOM_MATCH_ARENA_LABEL
+            and arena not in get_arenas_available_to_teams(
+                (team_a, team_b),
+                arena_names,
+                arena_ids_by_name,
+                arena_ids_by_team
+            )
+            for team_a, team_b, arena in picks
+        ):
+            st.error("Every match needs an arena available to at least one of its teams.")
         else:
             for slot, team_a, team_b, arena, selected_winner in round_edits:
                 slot["team_a"] = team_a
                 slot["team_b"] = team_b
-                slot["arena_id"] = arena_ids_by_name[arena]
+                slot["arena_id"] = (
+                    ""
+                    if arena == RANDOM_MATCH_ARENA_LABEL
+                    else arena_ids_by_name[arena]
+                )
                 slot["winner"] = "" if selected_winner == "Random at finalization" else selected_winner
             if save_season_state():
                 st.success(f"Saved {tier}, match set {round_number}.")
                 st.rerun()
 
     round_ready = all(
-        slot.get("team_a") and slot.get("team_b") and slot.get("arena_id")
+        slot.get("team_a") and slot.get("team_b")
         for slot in round_data.get("matches", [])
     )
     if st.button(
@@ -4658,6 +6533,14 @@ def render_season_management():
         arena.get("name"): arena.get("id")
         for arena in st.session_state.maps
         if arena.get("name") and arena.get("id")
+    }
+    arena_ids_by_team = {
+        team["name"]: get_team_accessible_arena_ids(
+            team,
+            st.session_state.arena_assignments,
+            accounts
+        )
+        for team in st.session_state.teams
     }
 
     season_col, rules_col = st.columns([1, 3])
@@ -4792,7 +6675,6 @@ def render_season_management():
     else:
         st.caption("Choose a unique current-league opponent and arena for each remaining Suvara Six match.")
     used_opponents = set()
-    arena_display_names = ["Choose arena"] + arena_names
     for sprint in (() if suvara_excluded else (1, 2)):
         with st.expander(f"Sprint {sprint} · {MATCHES_PER_SPRINT} matches", expanded=True):
             sprint_slots = [
@@ -4815,6 +6697,12 @@ def render_season_management():
                 if current_opponent in used_opponents or current_opponent not in opponents:
                     current_opponent = "Choose opponent"
                     st.session_state[match_key] = current_opponent
+                match_arena_names = get_arenas_available_to_teams(
+                    (suvara["name"], current_opponent),
+                    arena_names,
+                    arena_ids_by_name,
+                    arena_ids_by_team
+                )
                 opponent_options = ["Choose opponent"] + [
                     name for name in opponents
                     if name not in used_opponents or name == current_opponent
@@ -4831,6 +6719,7 @@ def render_season_management():
                         disabled=suvara_plan_locked or suvara_excluded
                     )
                 with cols[2]:
+                    arena_display_names = ["Choose arena"] + match_arena_names
                     if st.session_state[arena_key] not in arena_display_names:
                         st.session_state[arena_key] = "Choose arena"
                     st.selectbox(
@@ -4865,6 +6754,16 @@ def render_season_management():
             st.error("An opponent can only appear once in a Suvara Six leg.")
         elif any(name == "Choose arena" for name in selected_arenas):
             st.error("Assign an arena to every remaining Suvara Six match.")
+        elif any(
+            arena not in get_arenas_available_to_teams(
+                (suvara["name"], opponent),
+                arena_names,
+                arena_ids_by_name,
+                arena_ids_by_team
+            )
+            for opponent, arena in zip(selected_opponents, selected_arenas)
+        ):
+            st.error("Choose an arena available to Suvara Six and each opponent.")
         else:
             previous_opponents = [slot.get("opponent") for slot in active_slots]
             for slot, selected_opponent, selected_arena in zip(active_slots, selected_opponents, selected_arenas):
@@ -4937,7 +6836,7 @@ def render_season_management():
                     record = next((item for item in st.session_state.matches if item.get("id") == record_id), None)
                     if record and not record.get("discord_posted"):
                         if st.button("Retry Miyo and chat posts", key=f"retry_suvara_discord_{slot['id']}"):
-                            webhook = st.session_state.get("match_results_webhook") or DEFAULT_MATCH_RESULTS_WEBHOOK
+                            webhook = DEFAULT_MATCH_RESULTS_WEBHOOK
                             posted, message = post_scheduled_match(record, webhook)
                             record["discord_posted"] = posted
                             record["discord_status"] = message
@@ -4991,7 +6890,7 @@ def render_season_management():
                     if not success:
                         st.error(message)
                     else:
-                        webhook = st.session_state.get("match_results_webhook") or DEFAULT_MATCH_RESULTS_WEBHOOK
+                        webhook = DEFAULT_MATCH_RESULTS_WEBHOOK
                         posted, post_message = post_scheduled_match(record, webhook)
                         record["discord_posted"] = posted
                         record["discord_status"] = post_message
@@ -5029,6 +6928,7 @@ def render_season_management():
             opponents,
             arena_names,
             arena_ids_by_name,
+            arena_ids_by_team,
             suvara_opponents=suvara_opponents_by_round,
             suvara_results_locked=suvara_results_locked
         )
@@ -5094,7 +6994,8 @@ def render_season_management():
                         if team.get("tier") == tier and team["name"] not in excluded_teams
                     ],
                     arena_names,
-                    arena_ids_by_name
+                    arena_ids_by_name,
+                    arena_ids_by_team
                 )
 
     if leg.get("league_matches_finalized"):
@@ -5104,7 +7005,27 @@ def render_season_management():
 
 # Main app
 accounts = st.secrets.get("accounts", {})
+remembered_login_secret = str(st.secrets.get("auth_cookie_secret", "")).strip()
+remembered_login_cookie_name = "mara_rank_remembered_login"
+cookie_manager = stx.CookieManager(key="auth_cookie_manager") if stx else None
+remembered_login_cookie = (
+    cookie_manager.get(remembered_login_cookie_name)
+    if cookie_manager else None
+)
 current_account = st.session_state.get("current_account")
+if not current_account and remembered_login_cookie and cookie_manager:
+    current_account = account_from_remembered_login(
+        accounts,
+        remembered_login_cookie,
+        remembered_login_secret
+    )
+    if current_account:
+        st.session_state["current_account"] = current_account
+    else:
+        cookie_manager.delete(
+            remembered_login_cookie_name,
+            key="delete_invalid_remembered_login"
+        )
 is_admin = bool(current_account and current_account.get("role") == "admin")
 is_pilot = bool(current_account and current_account.get("role") == "pilot")
 
@@ -5112,9 +7033,17 @@ spacer_col, auth_col = st.columns([8, 2])
 with auth_col:
     if current_account:
         st.caption(f"Signed in: **{current_account['pilot'] or current_account['username']}**")
+        if auth_notice := st.session_state.pop("auth_notice", None):
+            st.warning(auth_notice)
         if st.button("Sign out", key="sign_out"):
             st.session_state.pop("current_account", None)
             st.session_state.pop("login_error", None)
+            st.session_state.pop("auth_notice", None)
+            if remembered_login_cookie and cookie_manager:
+                cookie_manager.delete(
+                    remembered_login_cookie_name,
+                    key="delete_remembered_login"
+                )
             st.rerun()
     else:
         with st.popover("Sign in", use_container_width=True):
@@ -5124,12 +7053,47 @@ with auth_col:
                 with st.form("sign_in_form"):
                     login_username = st.text_input("User")
                     login_password = st.text_input("Password", type="password")
+                    stay_signed_in = st.checkbox(
+                        "Stay signed in on this device",
+                        disabled=cookie_manager is None
+                    )
                     submit_login = st.form_submit_button("Sign in", use_container_width=True)
+                if cookie_manager is None:
+                    st.caption(
+                        "Persistent sign-in needs extra-streamlit-components. "
+                        "Run `uv sync` or install `requirements.txt` in this app's Python environment."
+                    )
                 if submit_login:
                     authenticated_account = authenticate_account(accounts, login_username, login_password)
                     if authenticated_account:
                         st.session_state["current_account"] = authenticated_account
                         st.session_state.pop("login_error", None)
+                        if stay_signed_in and remembered_login_secret and cookie_manager:
+                            token = create_remembered_login_token(
+                                authenticated_account,
+                                accounts,
+                                remembered_login_secret
+                            )
+                            if token:
+                                cookie_manager.set(
+                                    remembered_login_cookie_name,
+                                    token,
+                                    key="set_remembered_login",
+                                    expires_at=datetime.now() + timedelta(days=30),
+                                    same_site="lax"
+                                )
+                        elif stay_signed_in:
+                            notice = (
+                                "Staying signed in is not configured. Set auth_cookie_secret in Streamlit secrets."
+                                if remembered_login_secret == ""
+                                else "Persistent sign-in is unavailable because its cookie component is not installed."
+                            )
+                            st.session_state["auth_notice"] = f"You are signed in for this session. {notice}"
+                        elif remembered_login_cookie and cookie_manager:
+                            cookie_manager.delete(
+                                remembered_login_cookie_name,
+                                key="delete_remembered_login"
+                            )
                         st.rerun()
                     else:
                         st.session_state["login_error"] = "Access denied. Check your user and password."
@@ -5138,12 +7102,13 @@ with auth_col:
 
 tab_labels = ["Leaderboard"]
 if is_pilot:
-    tab_labels.append("My Stats")
+    tab_labels.extend(["My Stats", "Team"])
 tab_labels.extend(["Match History", "Rank Info"])
 if is_admin:
     tab_labels.extend([
-        "Match Results", "Teams", "Pilot Stats", "Maps", "Security Work",
-        "Management", "Brand Management", "Season Management", "Social Media"
+        "Match Results", "Teams", "Pilot Stats", "Arenas", "Security Work",
+        "Management", "Brand Management", "Season Management", "Social Media",
+        "Team Management"
     ])
 
 tab_map = dict(zip(tab_labels, st.tabs(tab_labels, on_change="rerun")))
@@ -5153,13 +7118,15 @@ tab4 = tab_map["Rank Info"]
 tab3 = tab_map.get("Match Results")
 tab5 = tab_map.get("Teams")
 tab_pilot_stats = tab_map.get("Pilot Stats")
-tab6 = tab_map.get("Maps")
+tab6 = tab_map.get("Arenas")
 tab7 = tab_map.get("Security Work")
 tab8 = tab_map.get("Management")
 tab10 = tab_map.get("Brand Management")
 tab9 = tab_map.get("Season Management")
 tab_social = tab_map.get("Social Media")
 tab_my_stats = tab_map.get("My Stats")
+tab_team = tab_map.get("Team")
+tab_team_management = tab_map.get("Team Management")
 
 if tab1.open:
     with tab1:
@@ -5167,7 +7134,10 @@ if tab1.open:
         render_sutra_tab_divider("leaderboard")
         st.caption("Team ranks change only through end-of-season promotion matches.")
 
-        teams = st.session_state.teams if "teams" in st.session_state else DEFAULT_TEAMS
+        teams = get_leaderboard_teams(
+            st.session_state.teams if "teams" in st.session_state else DEFAULT_TEAMS,
+            st.session_state.matches
+        )
 
         for league in DISPLAY_RANK_ORDER:
             league_teams = [team for team in teams if team.get("tier") == league]
@@ -5202,6 +7172,14 @@ if tab1.open:
 if tab_my_stats is not None and tab_my_stats.open:
     with tab_my_stats:
         render_pilot_profile(current_account, show_divider=True)
+
+if tab_team is not None and tab_team.open:
+    with tab_team:
+        render_team_profile(current_account, accounts)
+
+if is_admin and tab_team_management is not None and tab_team_management.open:
+    with tab_team_management:
+        render_team_management(accounts)
 
 if False:
     if is_pilot and tab_my_stats is not None:
@@ -5480,7 +7458,7 @@ if False:
             st.info("No mechs assigned to teams yet.")
     
     with col2:
-        st.subheader("Map Performance")
+        st.subheader("Arena Performance")
         maps_list = st.session_state.maps if "maps" in st.session_state else []
         matches = st.session_state.matches if "matches" in st.session_state else []
         map_rows = []
@@ -5493,12 +7471,12 @@ if False:
                     ms = mm.get("mission") or "Unknown"
                     mission_counts[ms] = mission_counts.get(ms, 0) + 1
             top_missions = ", ".join([f"{k}({v})" for k, v in sorted(mission_counts.items(), key=lambda x: -x[1])]) if mission_counts else ""
-            map_rows.append({"Map": name, "Matches": match_count, "Top Missions": top_missions})
+            map_rows.append({"Arena": name, "Matches": match_count, "Top Missions": top_missions})
         if map_rows:
             map_stats = pd.DataFrame(map_rows)
             st.dataframe(map_stats, use_container_width=True, hide_index=True)
         else:
-            st.info("No maps defined or no matches recorded yet.")
+            st.info("No arenas defined or no matches recorded yet.")
     
     st.markdown("---")
     col1, col2 = st.columns(2)
@@ -5561,25 +7539,64 @@ if is_admin and tab3.open:
             team_names = [team["name"] for team in teams]
 
             with st.expander("Miyo Discord Match Results Settings", expanded=True):
-                match_results_webhook = st.text_input(
-                    "Match Results Channel Webhook URL",
-                    value=st.session_state.get("match_results_webhook", DEFAULT_MATCH_RESULTS_WEBHOOK),
-                    placeholder="https://discord.com/api/webhooks/1551619307723821139/UqKxxQvuPOtuYY9saT5PLatqoFg4jNCsZM98gIoIzKZ5H6CX0gOGOWClurNmLKJeIaKB",
-                    key="match_results_webhook"
-                )
+                if DEFAULT_MATCH_RESULTS_WEBHOOK:
+                    st.caption("Match results and related posts use MATCH_RESULTS_WEBHOOK from Streamlit secrets.")
+                else:
+                    st.warning("Set MATCH_RESULTS_WEBHOOK in Streamlit secrets to enable match-result posts.")
                 match_results_avatar = st.text_input(
                     "Miyo Avatar URL (optional)",
                     value=st.session_state.get("match_results_avatar", ""),
                     key="match_results_avatar"
                 )
-                st.write("Set MATCH_RESULTS_WEBHOOK in Streamlit secrets or enter a webhook here to post automatically.")
 
+            pending_promotion_results = st.session_state.season_state.get(
+                "pending_promotion_results"
+            )
+            if pending_promotion_results:
+                if pending_promotion_results.get("discord_result_sent"):
+                    st.info("Promotion results were sent; finish publishing the updated standings.")
+                else:
+                    st.warning(
+                        "Promotion standings remain unchanged on the leaderboard until the grouped "
+                        "Discord results post succeeds."
+                    )
+                if st.button(
+                    (
+                        "Complete promotion leaderboard release"
+                        if pending_promotion_results.get("discord_result_sent")
+                        else "Retry pending promotion results"
+                    ),
+                    key="retry_pending_promotion_results",
+                    disabled=not DEFAULT_MATCH_RESULTS_WEBHOOK
+                ):
+                    posted, status = publish_pending_promotion_results(
+                        DEFAULT_MATCH_RESULTS_WEBHOOK
+                    )
+                    if posted:
+                        st.success(status)
+                        st.rerun()
+                    else:
+                        st.error(status)
+
+            pending_match_results = any(
+                not match.get("leaderboard_released", True)
+                for match in st.session_state.matches
+            )
+            pending_leaderboard_results = bool(
+                pending_promotion_results or pending_match_results
+            )
             st.markdown("---")
             st.subheader("Season Controls")
             with st.expander("New season and end-of-season flow", expanded=True):
                 cs1, cs2 = st.columns(2)
                 with cs1:
-                    if st.button("Start New Season", key="start_new_season"):
+                    if pending_leaderboard_results:
+                        st.caption("Send pending match results before starting another season.")
+                    if st.button(
+                        "Start New Season",
+                        key="start_new_season",
+                        disabled=pending_leaderboard_results
+                    ):
                         reset_season()
                         st.success("New season started: wins/losses reset, ranks preserved.")
                         new_season_message = (
@@ -5587,7 +7604,7 @@ if is_admin and tab3.open:
                             "The new Mara season is live, support your favorate teams and lets all cheer them to victory.\n\n"
                             + random.choice(HYPE_SALT_MESSAGES)
                         )
-                        webhook_to_use = st.session_state.get("match_results_webhook") or DEFAULT_MATCH_RESULTS_WEBHOOK
+                        webhook_to_use = DEFAULT_MATCH_RESULTS_WEBHOOK
                         if webhook_to_use:
                             post_to_discord(
                                 webhook_to_use,
@@ -5597,11 +7614,15 @@ if is_admin and tab3.open:
                             )
                         st.rerun()
                 with cs2:
-                    if st.button("Prepare End of Season Pairings", key="prepare_end_of_season"):
+                    if st.button(
+                        "Prepare End of Season Pairings",
+                        key="prepare_end_of_season",
+                        disabled=pending_leaderboard_results
+                    ):
                         st.session_state.promotion_pairings = get_promotion_pairings(st.session_state.teams)
                         if st.session_state.promotion_pairings:
                             st.success("End-of-season promotion pairings prepared.")
-                            webhook_to_use = st.session_state.get("match_results_webhook") or DEFAULT_MATCH_RESULTS_WEBHOOK
+                            webhook_to_use = DEFAULT_MATCH_RESULTS_WEBHOOK
                             if webhook_to_use:
                                 pairing_message = format_end_of_season_pairings_message(st.session_state.promotion_pairings)
                                 post_to_discord(
@@ -5626,10 +7647,10 @@ if is_admin and tab3.open:
                     with col2:
                         loss_points = st.number_input("Loser Points Loss", value=-10, step=1, key="match_loss_points")
                     notes = st.text_area("Match Notes", key="match_notes")
-                    # Map selection for the match
+                    # Select an arena for the match.
                     available_maps = [m.get("name") for m in st.session_state.maps] if st.session_state.get("maps") else []
-                    map_choice = st.selectbox("Map", ["None"] + available_maps, key="match_map_select")
-                    # Mission selection based on chosen map
+                    map_choice = st.selectbox("Arena", ["None"] + available_maps, key="match_map_select")
+                    # Mission selection based on the chosen arena.
                     if map_choice and map_choice != "None":
                         map_obj = get_map_by_name(map_choice)
                         objectives = map_obj.get("objectives", []) if map_obj else []
@@ -5643,21 +7664,21 @@ if is_admin and tab3.open:
                         success, message = apply_match_result(participants, winner, win_points, loss_points, notes, map_name=selected_map, mission_name=selected_mission)
                         if success:
                             st.success(message)
-                            webhook_to_use = match_results_webhook or DEFAULT_MATCH_RESULTS_WEBHOOK
-                            if webhook_to_use:
-                                match_record = st.session_state.matches[-1]
-                                content = format_match_result_message(match_record)
-                                discord_success, discord_msg = post_to_discord(
-                                    webhook_to_use,
-                                    content,
-                                    username="Miyo",
-                                    avatar_url=match_results_avatar
-                                )
-                                if discord_success:
-                                    st.success("Miyo posted the match to the Discord #match-results channel.")
-                                else:
-                                    st.error(f"Miyo failed to post to Discord: {discord_msg}")
-
+                            webhook_to_use = DEFAULT_MATCH_RESULTS_WEBHOOK
+                            match_record = st.session_state.matches[-1]
+                            discord_success, discord_msg = post_individual_match_result(
+                                match_record,
+                                webhook_to_use
+                            )
+                            if not save_matches_to_disk(st.session_state.matches):
+                                st.error("Match result was recorded, but its Discord delivery status could not be saved.")
+                            if discord_success:
+                                st.success("Miyo posted the match to the Discord #match-results channel.")
+                            elif webhook_to_use:
+                                st.error(f"Miyo failed to post to Discord: {discord_msg}")
+                            else:
+                                st.info(discord_msg)
+                            if webhook_to_use and discord_success:
                                 hype_success, hype_msg = send_hype_or_salt_messages(
                                     webhook_to_use,
                                     match_record,
@@ -5667,8 +7688,6 @@ if is_admin and tab3.open:
                                     st.success(hype_msg)
                                 else:
                                     st.warning(hype_msg)
-                            else:
-                                st.info("Match recorded. Add your #match-results channel webhook above to post automatically.")
                         else:
                             st.error(message)
                 else:
@@ -5691,29 +7710,26 @@ if is_admin and tab3.open:
                     if summary:
                         for item in summary:
                             st.success(item)
+                        posted, post_status = publish_pending_promotion_results(
+                            DEFAULT_MATCH_RESULTS_WEBHOOK
+                        )
+                        if posted:
+                            st.success(post_status)
+                            if DEFAULT_MATCH_RESULTS_WEBHOOK:
+                                hype_success, hype_msg = send_season_hype_or_salt_messages(
+                                    DEFAULT_MATCH_RESULTS_WEBHOOK,
+                                    season_pairings,
+                                    winner_choices,
+                                    st.session_state.teams
+                                )
+                                if hype_success:
+                                    st.success(hype_msg)
+                                else:
+                                    st.warning(hype_msg)
+                        else:
+                            st.error(f"Promotion results were not released: {post_status}")
                     else:
                         st.warning("No promotion results were applied.")
-                    webhook_to_use = st.session_state.get("match_results_webhook") or DEFAULT_MATCH_RESULTS_WEBHOOK
-                    if webhook_to_use:
-                        results_message = format_season_final_results_message(summary)
-                        post_to_discord(
-                            webhook_to_use,
-                            results_message,
-                            username="Miyo",
-                            avatar_url=st.session_state.get("match_results_avatar")
-                        )
-                        if summary:
-                            hype_success, hype_msg = send_season_hype_or_salt_messages(
-                                webhook_to_use,
-                                season_pairings,
-                                winner_choices,
-                                st.session_state.teams
-                            )
-                            if hype_success:
-                                st.success(hype_msg)
-                            else:
-                                st.warning(hype_msg)
-                    st.session_state.promotion_pairings = []
                     st.rerun()
 
             st.markdown("---")
@@ -5738,9 +7754,40 @@ if is_admin and tab3.open:
                     "Participants": ", ".join(m["participants"]),
                     "Win Points": m["win_points"],
                     "Loss Points": m["loss_points"],
+                    "Leaderboard": (
+                        "Published" if m.get("leaderboard_released", True)
+                        else "Waiting for Discord"
+                    ),
                     "Notes": m.get("notes", "")
                 } for m in reversed(st.session_state.matches)])
                 st.dataframe(matches_df, use_container_width=True, hide_index=True)
+                pending_result_posts = [
+                    match for match in st.session_state.matches
+                    if not match.get("leaderboard_released", True)
+                    and match.get("discord_result_message")
+                ]
+                if pending_result_posts:
+                    with st.expander("Match results awaiting Discord delivery"):
+                        if not DEFAULT_MATCH_RESULTS_WEBHOOK:
+                            st.caption("Configure MATCH_RESULTS_WEBHOOK in Streamlit secrets to retry these results.")
+                        for match in pending_result_posts:
+                            participants_text = " vs ".join(match.get("participants", []))
+                            if st.button(
+                                f"Retry result post · {participants_text}",
+                                key=f"retry_manual_match_result_{match['id']}",
+                                disabled=not DEFAULT_MATCH_RESULTS_WEBHOOK
+                            ):
+                                posted, status = post_individual_match_result(
+                                    match,
+                                    DEFAULT_MATCH_RESULTS_WEBHOOK
+                                )
+                                if not save_matches_to_disk(st.session_state.matches):
+                                    st.error("Discord delivery status could not be saved.")
+                                if posted:
+                                    st.success(status)
+                                    st.rerun()
+                                else:
+                                    st.error(status)
             else:
                 st.info("No season match results recorded yet.")
 
@@ -5914,10 +7961,39 @@ if is_admin and tab5.open:
                         st.subheader("Edit Team")
                         st.caption("League changes are locked and occur only through end-of-season promotion matches.")
 
+                        available_team_arenas = {
+                            str(arena["id"]): arena
+                            for arena in st.session_state.maps
+                            if arena.get("id") and arena.get("name")
+                        }
+                        home_arena_options = ["", *available_team_arenas]
+                        home_arena_widget_key = f"edit_team_home_arena_{selected['id']}"
+                        if (
+                            home_arena_widget_key not in st.session_state
+                            or st.session_state[home_arena_widget_key] not in home_arena_options
+                        ):
+                            saved_home_arena_id = str(selected.get("home_arena_id", ""))
+                            st.session_state[home_arena_widget_key] = (
+                                saved_home_arena_id
+                                if saved_home_arena_id in available_team_arenas else ""
+                            )
+
                         with st.form(f"edit_team_form_{selected['id']}"):
                             st.caption("Press Enter while editing to save team changes.")
                             edit_name = st.text_input("Team Name", selected["name"], key=f"edit_team_name_{selected['id']}")
                             edit_points = st.number_input("Team Points", value=selected["points"], step=1, key=f"edit_team_points_{selected['id']}")
+                            if available_team_arenas:
+                                st.selectbox(
+                                    "Home Arena",
+                                    home_arena_options,
+                                    key=home_arena_widget_key,
+                                    format_func=lambda arena_id: (
+                                        "Not assigned"
+                                        if not arena_id else available_team_arenas[arena_id]["name"]
+                                    )
+                                )
+                            else:
+                                st.caption("Create an arena in the Arenas tab to assign a home arena.")
                             player_cols = st.columns([2, 1, 1, 1])
                             edited_players = []
                             edited_mechs = {}
@@ -5970,7 +8046,7 @@ if is_admin and tab5.open:
                                     n = parts[0].strip()
                                     m = parts[1].strip() if len(parts) > 1 else ""
                                     npc_mechs_list.append({"name": n, "mech": m})
-                                update_team(
+                                team_updated = update_team(
                                     selected["id"],
                                     name=edit_name.strip(),
                                     points=edit_points,
@@ -5978,10 +8054,135 @@ if is_admin and tab5.open:
                                     player_mechs=edited_mechs,
                                     player_mech_names=edited_mech_names,
                                     player_callsigns=edited_callsigns,
-                                    npc_mechs=npc_mechs_list
+                                    npc_mechs=npc_mechs_list,
+                                    home_arena_id=(
+                                        st.session_state[home_arena_widget_key]
+                                        if available_team_arenas else None
+                                    )
                                 )
-                                st.success("Team updated successfully.")
-                                st.rerun()
+                                if team_updated:
+                                    st.success("Team updated successfully.")
+                                    st.rerun()
+                                else:
+                                    st.error("Team changes could not be saved.")
+
+                        st.markdown("---")
+                        st.subheader("NPC Team Sponsorships")
+                        npc_pilot_options = {}
+                        if selected["name"].casefold() != "suvara six":
+                            npc_pilot_names = [
+                                str(name).strip()
+                                for name in selected.get("players", [])
+                                if str(name).strip()
+                            ]
+                            npc_pilot_names.extend(
+                                str(npc.get("name", "")).strip()
+                                for npc in selected.get("npc_mechs", []) or []
+                                if isinstance(npc, dict) and str(npc.get("name", "")).strip()
+                            )
+                            for npc_name in npc_pilot_names:
+                                npc_pilot_options[
+                                    f"npc:{selected.get('id', '')}:{npc_name.casefold()}"
+                                ] = npc_name
+
+                        if selected["name"].casefold() == "suvara six":
+                            st.caption("NPC sponsorships are available for teams other than Suvara Six.")
+                        elif not npc_pilot_options:
+                            st.caption("Add pilot names to this team's roster in Edit Team to assign sponsorships.")
+                        else:
+                            npc_pilot_widget_key = f"npc_sponsorship_pilot_{selected['id']}"
+                            if (
+                                npc_pilot_widget_key not in st.session_state
+                                or st.session_state[npc_pilot_widget_key] not in npc_pilot_options
+                            ):
+                                st.session_state[npc_pilot_widget_key] = next(iter(npc_pilot_options))
+                            npc_pilot_labels = {
+                                recipient: pilot_name
+                                for recipient, pilot_name in npc_pilot_options.items()
+                            }
+                            selected_npc_recipient = st.selectbox(
+                                "NPC pilot",
+                                list(npc_pilot_options),
+                                format_func=lambda recipient: npc_pilot_labels[recipient],
+                                key=npc_pilot_widget_key
+                            )
+                            selected_npc_name = npc_pilot_options[selected_npc_recipient]
+                            configured_npc_brands = {
+                                str(brand.get("name", "")): brand
+                                for brand in st.session_state.brands
+                                if brand.get("name")
+                            }
+                            npc_brand_choice = st.selectbox(
+                                "Sponsoring brand",
+                                ["Choose a brand", *configured_npc_brands, "Custom brand"],
+                                key=f"npc_sponsorship_brand_{selected['id']}"
+                            )
+                            selected_npc_brand = configured_npc_brands.get(npc_brand_choice)
+                            with st.form(f"add_npc_sponsorship_{selected['id']}"):
+                                if selected_npc_brand:
+                                    npc_company = selected_npc_brand["name"]
+                                    st.caption(f"Sponsorship from {npc_company}")
+                                elif npc_brand_choice == "Custom brand":
+                                    npc_company = st.text_input(
+                                        "Company",
+                                        key=f"npc_sponsorship_company_{selected['id']}"
+                                    )
+                                else:
+                                    npc_company = ""
+                                    st.caption("Choose a brand or select Custom brand.")
+                                npc_benefit = st.text_area(
+                                    "Sponsorship benefit",
+                                    key=f"npc_sponsorship_benefit_{selected['id']}"
+                                )
+                                npc_sponsorship_length = st.text_input(
+                                    "Length",
+                                    placeholder="For example: 3 months or one season",
+                                    key=f"npc_sponsorship_length_{selected['id']}"
+                                )
+                                add_npc_sponsorship = st.form_submit_button("Add Sponsorship")
+
+                            if add_npc_sponsorship:
+                                if npc_brand_choice == "Choose a brand":
+                                    st.error("Choose a brand for this sponsorship.")
+                                elif not npc_company.strip() or not npc_benefit.strip() or not npc_sponsorship_length.strip():
+                                    st.error("Company, benefit, and length are all required.")
+                                else:
+                                    sent_at = datetime.now().isoformat()
+                                    npc_offer = {
+                                        "id": f"sponsorship_{datetime.now().strftime('%Y%m%d%H%M%S%f')}_npc",
+                                        "recipient": selected_npc_recipient,
+                                        "pilot": selected_npc_name,
+                                        "team": selected["name"],
+                                        "npc_team_id": str(selected.get("id", "")),
+                                        "company": npc_company.strip(),
+                                        "brand_id": str(selected_npc_brand.get("id", "")) if selected_npc_brand else "",
+                                        "benefit": npc_benefit.strip(),
+                                        "length": npc_sponsorship_length.strip(),
+                                        "status": "accepted",
+                                        "sent_at": sent_at,
+                                        "responded_at": sent_at
+                                    }
+                                    st.session_state.sponsorship_offers.append(npc_offer)
+                                    if save_management_data(
+                                        SPONSORSHIPS_FILE,
+                                        st.session_state.sponsorship_offers,
+                                        "sponsorship offers"
+                                    ):
+                                        st.success(f"Added sponsorship for {selected_npc_name}.")
+                                        st.rerun()
+                                    else:
+                                        st.session_state.sponsorship_offers.pop()
+
+                            npc_sponsorships = [
+                                offer for offer in st.session_state.sponsorship_offers
+                                if offer.get("recipient") == selected_npc_recipient
+                            ]
+                            st.markdown(f"**Active sponsorships for {selected_npc_name}**")
+                            if npc_sponsorships:
+                                for offer in npc_sponsorships:
+                                    render_sponsorship_card(offer)
+                            else:
+                                st.caption("No sponsorships assigned.")
 
                         st.markdown("---")
                         st.subheader("Team Picture")
@@ -6296,6 +8497,12 @@ if is_admin and tab5.open:
                             st.metric("Losses", profile["Losses"])
 
                         st.write(f"**Team:** {profile['Team']}")
+                        if pilot_team:
+                            home_arena_id = pilot_team.get("home_arena_id")
+                            st.write(
+                                f"**Home Arena:** "
+                                f"{get_arena_name(home_arena_id) if home_arena_id else 'Not assigned'}"
+                            )
                         st.write(f"**Main Mech:** {profile['Main Mech']}")
                         if pilot_team:
                             mech_name = get_player_mech_name(pilot_team, selected_pilot)
@@ -6343,20 +8550,20 @@ if is_admin and tab_pilot_stats and tab_pilot_stats.open:
 if is_admin and tab6.open:
     if is_admin:
         with tab6:
-            st.header("Map Creator & Library")
+            st.header("Arena Creator & Library")
             maps = st.session_state.maps if "maps" in st.session_state else []
             map_names = [m["name"] for m in maps]
             col1, col2 = st.columns([1, 2])
             with col1:
-                st.subheader("Create / Import Maps")
+                st.subheader("Create / Import Arenas")
                 with st.form("create_map_form"):
-                    map_name = st.text_input("Map Name", key="new_map_name")
+                    map_name = st.text_input("Arena Name", key="new_map_name")
                     map_description = st.text_area("Description", key="new_map_description", height=120)
                     objective_1 = st.text_input("Mission Objective 1", key="new_map_obj_1")
                     objective_2 = st.text_input("Mission Objective 2", key="new_map_obj_2")
                     objective_3 = st.text_input("Mission Objective 3", key="new_map_obj_3")
                     map_image_upload = st.file_uploader(
-                        "Map image (optional)",
+                        "Arena image (optional)",
                         type=["png", "jpg", "jpeg", "webp"],
                         max_upload_size=15,
                         key="new_map_image_upload"
@@ -6369,7 +8576,7 @@ if is_admin and tab6.open:
                     )
                     special_reaction = st.text_input("Special Reaction", key="new_map_special_reaction")
                     environment = st.text_input("Environment", key="new_map_environment")
-                    create_map = st.form_submit_button("Create Map")
+                    create_map = st.form_submit_button("Create Arena")
                     if create_map:
                         objectives = [objective_1, objective_2, objective_3]
                         try:
@@ -6383,15 +8590,15 @@ if is_admin and tab6.open:
                                 deployment_image_uri, special_reaction, environment
                             )
                             if success:
-                                st.success(f"Map '{map_name}' saved.")
+                                st.success(f"Arena '{map_name}' saved.")
                                 st.rerun()
                             else:
-                                st.error("Map name is required and must be unique.")
+                                st.error("Arena name is required and must be unique.")
 
                 st.markdown("---")
-                st.subheader("Import Map JSON")
+                st.subheader("Import Arena JSON")
                 uploaded_map_files = st.file_uploader(
-                    "Upload Comp Com or map JSON files",
+                    "Upload Comp Com or arena JSON files",
                     type=["json"],
                     accept_multiple_files=True,
                     key="import_map_files"
@@ -6408,21 +8615,21 @@ if is_admin and tab6.open:
                             imported_count += 1
                     if imported_count > 0:
                         save_maps_to_disk(st.session_state.maps)
-                        st.success(f"Imported {imported_count} map(s) from JSON.")
+                        st.success(f"Imported {imported_count} arena(s) from JSON.")
                         st.experimental_rerun()
                     else:
-                        st.warning("No valid new maps were found in uploaded files.")
+                        st.warning("No valid new arenas were found in uploaded files.")
 
             with col2:
-                st.subheader("Map Library")
+                st.subheader("Arena Library")
                 if maps:
-                    selected_map_name = st.selectbox("Select Map", ["New Map"] + map_names, key="selected_map_name")
-                    if selected_map_name and selected_map_name != "New Map":
-                        selected_map = get_map_by_name(selected_map_name)
+                    selected_arena_name = st.selectbox("Select Arena", ["New Arena"] + map_names, key="selected_arena_name")
+                    if selected_arena_name and selected_arena_name != "New Arena":
+                        selected_map = get_map_by_name(selected_arena_name)
                         if selected_map:
                             st.markdown(f"### {selected_map['name']}")
                             if selected_map.get("image_url"):
-                                st.image(selected_map["image_url"], caption="Map Image", use_column_width=True)
+                                st.image(selected_map["image_url"], caption="Arena Image", use_column_width=True)
                             if selected_map.get("deployment_image_url"):
                                 st.image(selected_map["deployment_image_url"], caption="Deployment Plan", use_column_width=True)
                             st.markdown("**Description**")
@@ -6439,7 +8646,7 @@ if is_admin and tab6.open:
                             st.write(selected_map.get("environment", "Unknown"))
                             with st.form(f"edit_map_form_{selected_map['id']}"):
                                 edited_map_name = st.text_input(
-                                    "Map name",
+                                    "Arena name",
                                     value=selected_map.get("name", ""),
                                     key=f"edit_map_name_{selected_map['id']}"
                                 )
@@ -6464,7 +8671,7 @@ if is_admin and tab6.open:
                                     key=f"edit_map_environment_{selected_map['id']}"
                                 )
                                 replacement_map_image = st.file_uploader(
-                                    "Replace map image (optional)",
+                                    "Replace arena image (optional)",
                                     type=["png", "jpg", "jpeg", "webp"],
                                     max_upload_size=15,
                                     key=f"replace_map_image_{selected_map['id']}"
@@ -6475,16 +8682,16 @@ if is_admin and tab6.open:
                                     max_upload_size=15,
                                     key=f"replace_deployment_image_{selected_map['id']}"
                                 )
-                                save_map_changes = st.form_submit_button("Save Map Details")
+                                save_map_changes = st.form_submit_button("Save Arena Details")
                             if save_map_changes:
                                 if not edited_map_name.strip():
-                                    st.error("Map name cannot be blank.")
+                                    st.error("Arena name cannot be blank.")
                                 elif any(
                                     other_map.get("id") != selected_map["id"]
                                     and other_map.get("name", "").casefold() == edited_map_name.strip().casefold()
                                     for other_map in st.session_state.maps
                                 ):
-                                    st.error("Another map already uses that name.")
+                                    st.error("Another arena already uses that name.")
                                 else:
                                     try:
                                         replacement_map_uri = uploaded_image_to_data_uri(replacement_map_image)
@@ -6502,16 +8709,16 @@ if is_admin and tab6.open:
                                             special_reaction=edited_map_special_reaction,
                                             environment=edited_map_environment
                                         ):
-                                            st.success("Map details updated.")
+                                            st.success("Arena details updated.")
                                             st.rerun()
-                            if st.button("Delete Map", key=f"delete_map_{selected_map['id']}"):
+                            if st.button("Delete Arena", key=f"delete_map_{selected_map['id']}"):
                                 if delete_map(selected_map["id"]):
-                                    st.success("Map deleted.")
+                                    st.success("Arena deleted.")
                                     st.experimental_rerun()
                                 else:
-                                    st.error("Unable to delete map.")
+                                    st.error("Unable to delete arena.")
                 else:
-                    st.info("No maps created yet. Use the form on the left to add one.")
+                    st.info("No arenas created yet. Use the form on the left to add one.")
 
 if is_admin and tab7.open:
     if is_admin:
@@ -6522,12 +8729,10 @@ if is_admin and tab7.open:
             pilot_names = [pilot["Username"] for pilot in get_all_pilots()]
 
             with st.expander("Miyo Security Work Settings", expanded=True):
-                security_work_webhook = st.text_input(
-                    "Security Work Channel Webhook URL",
-                    value=st.session_state.get("security_work_webhook", st.session_state.get("match_results_webhook", DEFAULT_MATCH_RESULTS_WEBHOOK)),
-                    placeholder="Webhook created in Discord #security-work channel",
-                    key="security_work_webhook"
-                )
+                if DEFAULT_SECURITY_WORK_WEBHOOK:
+                    st.caption("Security work reports use SECURITY_WORK_WEBHOOK from Streamlit secrets.")
+                else:
+                    st.warning("Set SECURITY_WORK_WEBHOOK in Streamlit secrets to enable security-work posts.")
                 security_work_avatar = st.text_input(
                     "Miyo Avatar URL (optional)",
                     value=st.session_state.get("security_work_avatar", st.session_state.get("match_results_avatar", "")),
@@ -6551,6 +8756,11 @@ if is_admin and tab7.open:
                 mission_name = st.text_input("Mission Name", key="security_mission_name")
                 mission_description = st.text_area("Mission Description", key="security_mission_description", height=120)
                 work_details = st.text_area("Work Completed", key="security_work_details", height=120)
+                tupperbox_prefix = st.text_input(
+                    "Tupperbox command prefix (optional)",
+                    help="This text is placed at the start of the Discord report.",
+                    key="security_tupperbox_prefix"
+                )
                 involved_teams = st.multiselect("Teams Involved", team_names, key="security_involved_teams")
                 involved_pilots = st.multiselect("Pilots Involved", pilot_names, key="security_involved_pilots")
 
@@ -6709,6 +8919,7 @@ if is_admin and tab7.open:
                                     "mission": mission_name.strip(),
                                     "description": mission_description.strip(),
                                     "work": work_details.strip(),
+                                    "tupperbox_prefix": tupperbox_prefix.strip(),
                                     "teams": entry_teams,
                                     "pilots": involved_pilots,
                                     "team_points": int(team_points),
@@ -6725,11 +8936,7 @@ if is_admin and tab7.open:
                                         "Security work is in memory, but one or more data files could not be saved."
                                     )
                                 else:
-                                    webhook_to_use = (
-                                        security_work_webhook
-                                        or st.session_state.get("match_results_webhook")
-                                        or DEFAULT_MATCH_RESULTS_WEBHOOK
-                                    )
+                                    webhook_to_use = DEFAULT_SECURITY_WORK_WEBHOOK
                                     if webhook_to_use:
                                         content = format_security_work_message(security_entry)
                                         discord_success, discord_msg = post_to_discord(
@@ -6743,7 +8950,9 @@ if is_admin and tab7.open:
                                         else:
                                             st.warning(f"Security work saved, but Discord post failed: {discord_msg}")
                                     else:
-                                        st.success("Security work saved.")
+                                        st.success(
+                                            "Security work saved. Configure SECURITY_WORK_WEBHOOK in Streamlit secrets to post it."
+                                        )
 
                                 st.session_state["reset_security_capacity_inputs"] = True
                                 st.rerun()
@@ -6831,6 +9040,10 @@ if is_admin and tab8.open:
                         company = ""
                         st.caption("Choose a brand or select Custom brand.")
                     benefit = st.text_area("Benefit", key="sponsorship_benefit")
+                    offer_message = st.text_area(
+                        "Message to the player (optional)",
+                        key="sponsorship_message"
+                    )
                     sponsorship_length = st.text_input(
                         "Length",
                         placeholder="For example: 3 months or one season",
@@ -6856,6 +9069,7 @@ if is_admin and tab8.open:
                                 "brand_id": str(selected_brand.get("id", "")) if selected_brand else "",
                                 "benefit": benefit.strip(),
                                 "length": sponsorship_length.strip(),
+                                "message": offer_message.strip(),
                                 "status": "pending",
                                 "sent_at": sent_at
                             }
@@ -6872,82 +9086,11 @@ if is_admin and tab8.open:
                             del st.session_state.sponsorship_offers[-len(new_offers):]
 
             st.markdown("---")
-            st.subheader("Assign Team Home Arenas")
-            if st.session_state.pop("sync_team_home_arena_selections", False):
-                for team in st.session_state.teams:
-                    st.session_state[f"team_home_arena_{team['id']}"] = str(
-                        team.get("home_arena_id", RANDOM_ARENA_SELECTION)
-                    )
-            if team_arena_message := st.session_state.pop("team_home_arena_message", None):
-                st.success(team_arena_message)
-
-            available_team_arenas = {
-                str(arena["id"]): arena
-                for arena in st.session_state.maps
-                if arena.get("id") and arena.get("name")
-            }
-            if not st.session_state.teams:
-                st.info("Create teams before assigning home arenas.")
-            elif not available_team_arenas:
-                st.info("Create at least one arena in the Maps tab before assigning team home arenas.")
-            else:
-                st.caption(
-                    "Choose a home arena for each team, or leave Randomly assign selected to pick one at random."
-                )
-                team_arena_options = [RANDOM_ARENA_SELECTION, *available_team_arenas]
-                team_arena_columns = st.columns(3)
-                for index, team in enumerate(st.session_state.teams):
-                    widget_key = f"team_home_arena_{team['id']}"
-                    saved_arena_id = str(team.get("home_arena_id", ""))
-                    if widget_key not in st.session_state or st.session_state[widget_key] not in team_arena_options:
-                        st.session_state[widget_key] = (
-                            saved_arena_id if saved_arena_id in available_team_arenas
-                            else RANDOM_ARENA_SELECTION
-                        )
-                    with team_arena_columns[index % len(team_arena_columns)]:
-                        st.caption(
-                            f"{team['name']} · Currently assigned: "
-                            f"{get_arena_name(saved_arena_id) if saved_arena_id else 'None'}"
-                        )
-                        st.selectbox(
-                            f"Home arena for {team['name']}",
-                            team_arena_options,
-                            key=widget_key,
-                            format_func=lambda arena_id: (
-                                "Randomly assign"
-                                if arena_id == RANDOM_ARENA_SELECTION
-                                else available_team_arenas[arena_id]["name"]
-                            ),
-                            label_visibility="collapsed"
-                        )
-
-                if st.button("Assign arenas to all teams", key="assign_arenas_to_all_teams"):
-                    working_teams = copy.deepcopy(st.session_state.teams)
-                    arena_selections = {
-                        str(team["id"]): st.session_state[f"team_home_arena_{team['id']}"]
-                        for team in working_teams
-                    }
-                    assigned, message = assign_team_home_arenas(
-                        working_teams,
-                        arena_selections,
-                        list(available_team_arenas.values())
-                    )
-                    if not assigned:
-                        st.error(message)
-                    elif save_teams_to_disk(working_teams):
-                        st.session_state.teams = working_teams
-                        st.session_state["team_home_arena_message"] = message
-                        st.session_state["sync_team_home_arena_selections"] = True
-                        st.rerun()
-                    else:
-                        st.error("Team home arenas could not be saved.")
-
-            st.markdown("---")
             st.subheader("Assign Arena Access")
             if not pilot_usernames:
                 st.info("No pilot accounts are configured.")
             elif not st.session_state.maps:
-                st.info("Create or import arenas in the Maps tab before assigning access.")
+                st.info("Create or import arenas in the Arenas tab before assigning access.")
             else:
                 selected_pilot = st.selectbox(
                     "Player",
