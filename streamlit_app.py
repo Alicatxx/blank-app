@@ -31,6 +31,10 @@ SECURITY_WORK_AVATAR_URL = (
     "https://raw.githubusercontent.com/Alicatxx/blank-app/main/"
     "Black_Clean_Technology_Logo_20260626_075345_0000.png"
 )
+SISTER_AVATAR_URL = (
+    "https://raw.githubusercontent.com/Alicatxx/blank-app/main/"
+    "20260318_193658.png"
+)
 st.set_page_config(page_title="Mara Rank", page_icon=LOTUS_ICON_DATA_URI, layout="wide")
 
 # Styling
@@ -3289,13 +3293,29 @@ def send_team_challenge_notification(challenge):
     if not DEFAULT_MATCH_REQUESTS_WEBHOOK:
         return False, "Set MATCH_REQUESTS_WEBHOOK in Streamlit secrets to notify Discord."
     content = (
-        f"<si: **Match request** — {challenge['from_team_name']} challenges "
+        f"**Match request** — {challenge['from_team_name']} challenges "
         f"{challenge['to_team_name']} in {challenge['league']}.>"
     )
     return post_to_discord(
         DEFAULT_MATCH_REQUESTS_WEBHOOK,
         content,
-        username="Sister"
+        username="Sister",
+        avatar_url=SISTER_AVATAR_URL
+    )
+
+
+def send_sponsorship_offer_notification(pilot_name):
+    if not DEFAULT_MATCH_REQUESTS_WEBHOOK:
+        return False, "Set MATCH_REQUESTS_WEBHOOK in Streamlit secrets to notify Discord."
+    pilot_name = str(pilot_name).strip()
+    if not pilot_name:
+        return False, "The sponsorship offer has no player name to notify."
+    content = f"@{pilot_name} you have an outstanding Sponsorship offer"
+    return post_to_discord(
+        DEFAULT_MATCH_REQUESTS_WEBHOOK,
+        content,
+        username="Sister",
+        avatar_url=SISTER_AVATAR_URL
     )
 
 
@@ -5861,7 +5881,10 @@ def render_team_management(accounts):
         "Manage team profiles, sponsorships, challenge requests, arenas, and match results."
     )
     if DEFAULT_MATCH_REQUESTS_WEBHOOK:
-        st.caption("New match requests notify Discord through MATCH_REQUESTS_WEBHOOK as Sister.")
+        st.caption(
+            "New match requests notify Discord through MATCH_REQUESTS_WEBHOOK as Sister "
+            "with the Sister avatar."
+        )
     else:
         st.warning("Set MATCH_REQUESTS_WEBHOOK in Streamlit secrets to notify the match-request channel.")
 
@@ -9121,6 +9144,25 @@ if is_admin and tab8.open:
                             "sponsorship offers"
                         ):
                             st.success(f"Sent {len(new_offers)} sponsorship offer(s).")
+                            if not DEFAULT_MATCH_REQUESTS_WEBHOOK:
+                                st.warning(
+                                    "Offers were saved, but player notifications were not sent. "
+                                    "Configure MATCH_REQUESTS_WEBHOOK in Streamlit secrets."
+                                )
+                            else:
+                                for offer in new_offers:
+                                    notified, notification_status = send_sponsorship_offer_notification(
+                                        offer["pilot"]
+                                    )
+                                    if notified:
+                                        st.success(
+                                            f"Sister notified @{offer['pilot']} in the match-challenge channel."
+                                        )
+                                    else:
+                                        st.warning(
+                                            f"Offer for {offer['pilot']} was saved, but Sister could not "
+                                            f"send the Discord notification: {notification_status}"
+                                        )
                         else:
                             del st.session_state.sponsorship_offers[-len(new_offers):]
 
