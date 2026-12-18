@@ -1,0 +1,36 @@
+[
+  {
+    "id": "security_1",
+    "date": "2026-12-18T15:32:21.763456",
+    "mission": "Mission: Gala incedent",
+    "description": "Description: Terrorists associated with incarnate assulted the Season launch Gala\n2 assult forces we're dispatched\nonce routed their leaders fled\nthis missions threat was reclassified \nDeva we're dispatched to support\nmercinaries routed",
+    "work": "mercinaries routed\nNightingale Terminated\nWork: 44 experimental Roh-lang retrieved.\n1 experimental robot form retrieved\n244 dead.\n41 contained.\nNightingale's Corpse unrecoverable\nno notification from Samsara for reincarnation of Nightingale\n85 reincarnation requests for mercenaries contained\npending others\ncivilian casualty 12\nSPC compensation pay out in acceptable levels. loss of life covered",
+    "tupperbox_prefix": "",
+    "teams": [
+      "Suvara Six"
+    ],
+    "pilots": [],
+    "team_points": 80,
+    "pilot_points": 0,
+    "team_updates": [
+      {
+        "team": "Suvara Six",
+        "points": 80,
+        "new_points": 240
+      },
+      {
+        "team": "Suvara Six",
+        "points": 80,
+        "new_points": 240,
+        "source": "season_capacity"
+      }
+    ],
+    "pilot_updates": [],
+    "season_adjustment": {
+      "matches_removed": 8,
+      "sprints_removed": 2,
+      "legs_removed": 1,
+      "points_awarded": 80
+    }
+  }
+]

@@ -26,6 +26,11 @@ except ModuleNotFoundError as error:
 # Page configuration
 LOTUS_ICON_PATH = Path(__file__).resolve().parent / "ui_assets" / "sutra-lotus-icon.png"
 LOTUS_ICON_DATA_URI = "data:image/png;base64," + base64.b64encode(LOTUS_ICON_PATH.read_bytes()).decode("ascii")
+SECURITY_WORK_LOGO_PATH = Path(__file__).resolve().parent / "Black_Clean_Technology_Logo_20260626_075345_0000.png"
+SECURITY_WORK_AVATAR_URL = (
+    "https://raw.githubusercontent.com/Alicatxx/blank-app/main/"
+    "Black_Clean_Technology_Logo_20260626_075345_0000.png"
+)
 st.set_page_config(page_title="Mara Rank", page_icon=LOTUS_ICON_DATA_URI, layout="wide")
 
 # Styling
@@ -2274,7 +2279,7 @@ def format_security_work_message(entry):
 
     detail_text = "\n\n".join(details) if details else "No league points awarded."
     report = (
-        "**Miyo Security Work Report**\n"
+        "**SPC Security Work Report**\n"
         f"Mission: {entry.get('mission', 'Unknown')}\n"
         f"Description: {entry.get('description', '')}\n"
         f"Work: {entry.get('work', '')}\n"
@@ -4488,7 +4493,7 @@ def post_scheduled_match(match, webhook_url):
     if not webhook_url:
         return False, "Configure the match-results Discord webhook to post this result."
     messages = match.get("discord_messages")
-    if not isinstance(messages, list):
+    if not isinstance(messages, list) or not messages:
         messages = build_scheduled_match_messages(match)
         match["discord_messages"] = messages
 
@@ -6208,6 +6213,7 @@ def render_league_round_discord_posts(round_data, season_number, tier):
     webhook = DEFAULT_MATCH_RESULTS_WEBHOOK
     if not webhook:
         st.caption("Configure the match-results webhook in admin settings before sending.")
+    selected_records = []
     for slot in slots:
         record_id = f"season_{season_number}_{slot['id']}"
         record = next(
@@ -6217,7 +6223,7 @@ def render_league_round_discord_posts(round_data, season_number, tier):
         if not record:
             st.warning(f"Could not find the saved result for {' vs '.join((slot['team_a'], slot['team_b']))}.")
             continue
-        if not isinstance(record.get("discord_messages"), list):
+        if not isinstance(record.get("discord_messages"), list) or not record["discord_messages"]:
             record["discord_messages"] = build_scheduled_match_messages(record)
             record["discord_messages_sent"] = 0
             if not save_matches_to_disk(st.session_state.matches):
@@ -6227,6 +6233,15 @@ def render_league_round_discord_posts(round_data, season_number, tier):
             max(int(record.get("discord_messages_sent", 0)), 0),
             len(messages)
         )
+        selection_key = f"select_league_discord_{season_number}_{slot['id']}"
+        already_sent = record.get("discord_posted") or sent_count >= len(messages)
+        if not already_sent:
+            st.checkbox(
+                f"Select {slot['team_a']} vs {slot['team_b']} for Discord",
+                key=selection_key
+            )
+            if st.session_state.get(selection_key):
+                selected_records.append(record)
         with st.expander(
             f"{tier} · Round {round_data['number']} · {slot['team_a']} vs {slot['team_b']}",
             expanded=False
@@ -6254,6 +6269,30 @@ def render_league_round_discord_posts(round_data, season_number, tier):
                     else:
                         st.error(message)
                     st.rerun()
+
+    if selected_records:
+        st.caption(
+            f"{len(selected_records)} pairing(s) selected. Each sends its match result "
+            "followed by its hype/salt messages."
+        )
+    if st.button(
+        f"Send {len(selected_records)} selected pairing(s) to Discord",
+        key=f"send_selected_league_pairings_{season_number}_{slots[0]['id']}",
+        disabled=not selected_records or not webhook
+    ):
+        delivery_saved = True
+        for record in selected_records:
+            posted, message = post_scheduled_match(record, webhook)
+            record["discord_posted"] = posted
+            record["discord_status"] = message
+            if not save_matches_to_disk(st.session_state.matches):
+                st.error("Discord delivery status could not be saved.")
+                delivery_saved = False
+                break
+            if not posted:
+                break
+        if delivery_saved:
+            st.rerun()
 
 
 def render_league_pairing_round_editor(
@@ -6912,7 +6951,10 @@ def render_season_management():
     else:
         if leg.get("league_matches_finalized"):
             st.success(f"All match sets in {suvara.get('tier')} have been finalized.")
-        st.caption("Finalize one match set at a time. Review and send each match's Discord posts separately.")
+        st.caption(
+            "Finalize one match set at a time. Select any pairings to send their match results "
+            "and hype/salt posts together, or send them individually."
+        )
         suvara_opponents_by_round = {}
         if not suvara_excluded:
             suvara_opponents_by_round = {
@@ -8728,16 +8770,13 @@ if is_admin and tab7.open:
             team_names = [team["name"] for team in teams]
             pilot_names = [pilot["Username"] for pilot in get_all_pilots()]
 
-            with st.expander("Miyo Security Work Settings", expanded=True):
+            with st.expander("SPC Discord Settings", expanded=True):
                 if DEFAULT_SECURITY_WORK_WEBHOOK:
                     st.caption("Security work reports use SECURITY_WORK_WEBHOOK from Streamlit secrets.")
                 else:
                     st.warning("Set SECURITY_WORK_WEBHOOK in Streamlit secrets to enable security-work posts.")
-                security_work_avatar = st.text_input(
-                    "Miyo Avatar URL (optional)",
-                    value=st.session_state.get("security_work_avatar", st.session_state.get("match_results_avatar", "")),
-                    key="security_work_avatar"
-                )
+                st.image(str(SECURITY_WORK_LOGO_PATH), width=110)
+                st.caption("Security work reports post as SPC with this logo.")
 
             st.subheader("Log Security Mission")
             season_credit_team = next(
@@ -8942,11 +8981,11 @@ if is_admin and tab7.open:
                                         discord_success, discord_msg = post_to_discord(
                                             webhook_to_use,
                                             content,
-                                            username="Miyo",
-                                            avatar_url=security_work_avatar
+                                            username="SPC",
+                                            avatar_url=SECURITY_WORK_AVATAR_URL
                                         )
                                         if discord_success:
-                                            st.success("Security work saved and Miyo posted the report to Discord.")
+                                            st.success("Security work saved and SPC posted the report to Discord.")
                                         else:
                                             st.warning(f"Security work saved, but Discord post failed: {discord_msg}")
                                     else:
