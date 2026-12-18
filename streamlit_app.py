@@ -3391,6 +3391,8 @@ def get_available_team_match_slots(challenge, season_state, matches, challenges)
 
                 suvara_slot_id = ""
                 if suvara_name in participants:
+                    if leg_data.get("suvara_excluded_from_leg_pairings"):
+                        continue
                     suvara_slot = next(
                         (
                             item for item in leg_data.get("suvara_matches", [])
@@ -3706,6 +3708,31 @@ def select_team_challenge_arena(challenge_id, arena_id, accounts):
     return True, f"{arena['name']} is set for the scheduled match."
 
 
+def complete_team_challenge_result(challenge_id, winner, record):
+    updated_challenges = copy.deepcopy(st.session_state.team_challenges)
+    updated_challenge = next(
+        (
+            item for item in updated_challenges
+            if item.get("id") == challenge_id
+        ),
+        None
+    )
+    if not updated_challenge or updated_challenge.get("status") != "scheduled":
+        return False, "The scheduled match request could not be found or is no longer scheduled."
+
+    updated_challenge["status"] = "completed"
+    updated_challenge["winner"] = winner
+    updated_challenge["result_record_id"] = record["id"]
+    updated_challenge["completed_at"] = datetime.now().isoformat()
+    record["team_challenge_id"] = challenge_id
+    if not save_matches_to_disk(st.session_state.matches):
+        return False, "The result was saved, but its challenge link could not be saved."
+    if not save_team_challenges(updated_challenges):
+        return False, "The result was saved, but the challenge status could not be updated."
+    st.session_state.team_challenges = updated_challenges
+    return True, "The match result was recorded."
+
+
 def resolve_team_challenge(challenge_id, winner):
     challenge = next(
         (
@@ -3716,6 +3743,12 @@ def resolve_team_challenge(challenge_id, winner):
     )
     if not challenge or challenge.get("status") != "scheduled":
         return False, "This match request is not scheduled.", None
+    if challenge.get("suvara_slot_id"):
+        return (
+            False,
+            "Resolve this Suvara Six match from Season Management's scheduled lineup.",
+            None
+        )
     if int(challenge.get("season_number", st.session_state.season_state.get("season_number", 1))) != int(
         st.session_state.season_state.get("season_number", 1)
     ):
@@ -3724,90 +3757,56 @@ def resolve_team_challenge(challenge_id, winner):
     if winner != "Draw" and winner not in participants:
         return False, "Choose one of the teams or a draw.", None
 
-    if challenge.get("suvara_slot_id"):
-        slot = next(
-            (
-                item for leg_data in st.session_state.season_state.get("legs", [])
-                for item in leg_data.get("suvara_matches", [])
-                if item.get("id") == challenge["suvara_slot_id"]
-                and item.get("challenge_id") == challenge_id
-            ),
-            None
-        )
-        if not slot:
-            return False, "The scheduled Suvara Six match slot could not be found.", None
-        success, message, record = commit_scheduled_match(
-            challenge["leg"],
-            slot,
+    season_state = copy.deepcopy(st.session_state.season_state)
+    teams = copy.deepcopy(st.session_state.teams)
+    matches = copy.deepcopy(st.session_state.matches)
+    social_data = copy.deepcopy(st.session_state.social_media)
+    team_by_name = {team.get("name"): team for team in teams}
+    if any(name not in team_by_name for name in participants):
+        return False, "A participating team no longer exists.", None
+    try:
+        record = create_scheduled_match_record(
+            teams,
             participants,
             winner,
-            challenge["match_number"],
-            True
+            challenge["arena_id"],
+            {
+                "schedule_id": challenge["id"],
+                "leg": challenge["leg"],
+                "sprint": challenge["sprint"],
+                "match_number": challenge["match_number"],
+                "suvara_match": False
+            },
+            season_state,
+            social_data
         )
-        if not success:
-            return False, message, None
-    else:
-        season_state = copy.deepcopy(st.session_state.season_state)
-        teams = copy.deepcopy(st.session_state.teams)
-        matches = copy.deepcopy(st.session_state.matches)
-        social_data = copy.deepcopy(st.session_state.social_media)
-        team_by_name = {team.get("name"): team for team in teams}
-        if any(name not in team_by_name for name in participants):
-            return False, "A participating team no longer exists.", None
-        try:
-            record = create_scheduled_match_record(
-                teams,
-                participants,
-                winner,
-                challenge["arena_id"],
-                {
-                    "schedule_id": challenge["id"],
-                    "leg": challenge["leg"],
-                    "sprint": challenge["sprint"],
-                    "match_number": challenge["match_number"],
-                    "suvara_match": False
-                },
-                season_state,
-                social_data
-            )
-        except (KeyError, ValueError) as err:
-            return False, str(err), None
-        for team in teams:
-            if team["name"] in participants:
-                update_remaining_for_match(season_state, team)
-        record["team_challenge_id"] = challenge_id
-        record["discord_messages"] = build_scheduled_match_messages(record)
-        record["discord_messages_sent"] = 0
-        matches.append(record)
-        if not save_teams_to_disk(teams):
-            return False, "The match result could not be saved to the team roster.", None
-        if not save_matches_to_disk(matches):
-            return False, "Team stats were saved, but match history could not be updated.", None
-        if not save_season_state(season_state):
-            return False, "Team stats and match history were saved, but season progress could not be updated.", None
-        if not save_social_media_data(social_data):
-            return False, "The result was saved, but social-media growth could not be saved.", None
-        st.session_state.teams = teams
-        st.session_state.matches = matches
-        st.session_state.season_state = season_state
-        st.session_state.social_media = social_data
+    except (KeyError, ValueError) as err:
+        return False, str(err), None
+    for team in teams:
+        if team["name"] in participants:
+            update_remaining_for_match(season_state, team)
+    record["discord_messages"] = build_scheduled_match_messages(record)
+    record["discord_messages_sent"] = 0
+    matches.append(record)
+    if not save_teams_to_disk(teams):
+        return False, "The match result could not be saved to the team roster.", None
+    if not save_matches_to_disk(matches):
+        return False, "Team stats were saved, but match history could not be updated.", None
+    if not save_season_state(season_state):
+        return False, "Team stats and match history were saved, but season progress could not be updated.", None
+    if not save_social_media_data(social_data):
+        return False, "The result was saved, but social-media growth could not be saved.", None
+    st.session_state.teams = teams
+    st.session_state.matches = matches
+    st.session_state.season_state = season_state
+    st.session_state.social_media = social_data
 
-    updated_challenges = copy.deepcopy(st.session_state.team_challenges)
-    updated_challenge = next(
-        item for item in updated_challenges
-        if item.get("id") == challenge_id
+    completed, completion_message = complete_team_challenge_result(
+        challenge_id,
+        winner,
+        record
     )
-    updated_challenge["status"] = "completed"
-    updated_challenge["winner"] = winner
-    updated_challenge["result_record_id"] = record["id"]
-    updated_challenge["completed_at"] = datetime.now().isoformat()
-    record["team_challenge_id"] = challenge_id
-    if not save_matches_to_disk(st.session_state.matches):
-        return False, "The result was saved, but its challenge link could not be saved.", record
-    if not save_team_challenges(updated_challenges):
-        return False, "The result was saved, but the challenge status could not be updated.", record
-    st.session_state.team_challenges = updated_challenges
-    return True, "The match result was recorded.", record
+    return completed, completion_message, record
 
 
 RANDOM_MATCH_ARENA_LABEL = "Random at finalization"
@@ -6272,26 +6271,32 @@ def render_team_management(accounts):
             }:
                 render_team_challenge_actions(challenge, accounts, admin=True)
                 if challenge.get("status") == "scheduled":
-                    result_options = [challenge["from_team_name"], challenge["to_team_name"], "Draw"]
-                    result_key = f"challenge_result_{challenge['id']}"
-                    selected_winner = st.selectbox(
-                        "Match result",
-                        result_options,
-                        key=result_key
-                    )
-                    if st.button(
-                        "Record challenge result",
-                        key=f"record_challenge_result_{challenge['id']}"
-                    ):
-                        success, message, record = resolve_team_challenge(
-                            challenge["id"],
-                            selected_winner
+                    if challenge.get("suvara_slot_id"):
+                        st.info(
+                            "This challenge is in Suvara Six's match lineup. "
+                            "Resolve it from Season Management → Resolve Suvara Six Matches."
                         )
-                        if success:
-                            st.success(message)
-                            st.rerun()
-                        else:
-                            st.error(message)
+                    else:
+                        result_options = [challenge["from_team_name"], challenge["to_team_name"], "Draw"]
+                        result_key = f"challenge_result_{challenge['id']}"
+                        selected_winner = st.selectbox(
+                            "Match result",
+                            result_options,
+                            key=result_key
+                        )
+                        if st.button(
+                            "Record challenge result",
+                            key=f"record_challenge_result_{challenge['id']}"
+                        ):
+                            success, message, record = resolve_team_challenge(
+                                challenge["id"],
+                                selected_winner
+                            )
+                            if success:
+                                st.success(message)
+                                st.rerun()
+                            else:
+                                st.error(message)
             elif challenge.get("status") == "completed":
                 st.caption(
                     f"Result recorded: {challenge.get('winner', 'Unknown')} · "
@@ -6966,7 +6971,11 @@ def render_season_management():
         st.caption("No Suvara Six matches will be scheduled for this leg.")
     else:
         st.caption("Choose a unique current-league opponent and arena for each remaining Suvara Six match.")
-    used_opponents = set()
+    used_opponents = {
+        slot.get("opponent")
+        for slot in leg["suvara_matches"]
+        if slot.get("challenge_id") and slot.get("opponent") and not slot.get("waived")
+    }
     for sprint in (() if suvara_excluded else (1, 2)):
         with st.expander(f"Sprint {sprint} · {MATCHES_PER_SPRINT} matches", expanded=True):
             sprint_slots = [
@@ -6985,8 +6994,16 @@ def render_season_management():
                 if arena_key not in st.session_state:
                     st.session_state[arena_key] = stored_arena if stored_arena in arena_names else "Choose arena"
 
+                challenge_reserved = bool(slot.get("challenge_id"))
                 current_opponent = st.session_state[match_key]
-                if current_opponent in used_opponents or current_opponent not in opponents:
+                if challenge_reserved and slot.get("opponent") in opponents:
+                    current_opponent = slot["opponent"]
+                    st.session_state[match_key] = current_opponent
+                    if stored_arena in arena_names:
+                        st.session_state[arena_key] = stored_arena
+                if not challenge_reserved and (
+                    current_opponent in used_opponents or current_opponent not in opponents
+                ):
                     current_opponent = "Choose opponent"
                     st.session_state[match_key] = current_opponent
                 match_arena_names = get_arenas_available_to_teams(
@@ -7008,7 +7025,7 @@ def render_season_management():
                         opponent_options,
                         key=match_key,
                         label_visibility="collapsed",
-                        disabled=suvara_plan_locked or suvara_excluded
+                        disabled=suvara_plan_locked or suvara_excluded or challenge_reserved
                     )
                 with cols[2]:
                     arena_display_names = ["Choose arena"] + match_arena_names
@@ -7019,7 +7036,7 @@ def render_season_management():
                         arena_display_names,
                         key=arena_key,
                         label_visibility="collapsed",
-                        disabled=suvara_plan_locked or suvara_excluded
+                        disabled=suvara_plan_locked or suvara_excluded or challenge_reserved
                     )
                 if selected_opponent != "Choose opponent":
                     used_opponents.add(selected_opponent)
@@ -7040,11 +7057,17 @@ def render_season_management():
         ]
         if len(opponents) < len(active_slots):
             st.error("Add more teams to Suvara Six's current league before saving this leg.")
-        elif any(name == "Choose opponent" for name in selected_opponents):
+        elif any(
+            name == "Choose opponent" and not slot.get("challenge_id")
+            for name, slot in zip(selected_opponents, active_slots)
+        ):
             st.error("Choose an opponent for every remaining match.")
         elif len(set(selected_opponents)) != len(active_slots):
             st.error("An opponent can only appear once in a Suvara Six leg.")
-        elif any(name == "Choose arena" for name in selected_arenas):
+        elif any(
+            arena == "Choose arena" and not slot.get("challenge_id")
+            for arena, slot in zip(selected_arenas, active_slots)
+        ):
             st.error("Assign an arena to every remaining Suvara Six match.")
         elif any(
             arena not in get_arenas_available_to_teams(
@@ -7053,12 +7076,15 @@ def render_season_management():
                 arena_ids_by_name,
                 arena_ids_by_team
             )
-            for opponent, arena in zip(selected_opponents, selected_arenas)
+            for opponent, arena, slot in zip(selected_opponents, selected_arenas, active_slots)
+            if not slot.get("challenge_id")
         ):
             st.error("Choose an arena available to Suvara Six and each opponent.")
         else:
             previous_opponents = [slot.get("opponent") for slot in active_slots]
             for slot, selected_opponent, selected_arena in zip(active_slots, selected_opponents, selected_arenas):
+                if slot.get("challenge_id"):
+                    continue
                 slot["opponent"] = selected_opponent
                 slot["arena_id"] = arena_ids_by_name[selected_arena]
             leg["suvara_plan_saved"] = True
@@ -7127,6 +7153,41 @@ def render_season_management():
                     st.success(f"{label} · {slot.get('winner', 'Resolved')}")
                     record_id = f"season_{season_state['season_number']}_{slot['id']}"
                     record = next((item for item in st.session_state.matches if item.get("id") == record_id), None)
+                    challenge_id = slot.get("challenge_id")
+                    if challenge_id:
+                        challenge = next(
+                            (
+                                item for item in st.session_state.team_challenges
+                                if str(item.get("id", "")) == str(challenge_id)
+                            ),
+                            None
+                        )
+                        if challenge and challenge.get("status") == "scheduled":
+                            sync_key = f"suvara_challenge_sync_{challenge_id}"
+                            st.warning(
+                                st.session_state.get(
+                                    sync_key,
+                                    "The match result is saved, but the challenge request still needs updating."
+                                )
+                            )
+                            if record and st.button(
+                                "Retry challenge status update",
+                                key=f"retry_suvara_challenge_sync_{slot['id']}"
+                            ):
+                                synced, sync_message = complete_team_challenge_result(
+                                    challenge_id,
+                                    record.get("winner", slot.get("winner")),
+                                    record
+                                )
+                                if synced:
+                                    st.session_state.pop(sync_key, None)
+                                    st.success(sync_message)
+                                    st.rerun()
+                                else:
+                                    st.session_state[sync_key] = sync_message
+                                    st.error(sync_message)
+                        elif not challenge:
+                            st.error("This resolved match refers to a missing challenge request.")
                     if record and not record.get("discord_posted"):
                         if st.button("Retry Miyo and chat posts", key=f"retry_suvara_discord_{slot['id']}"):
                             webhook = DEFAULT_MATCH_RESULTS_WEBHOOK
@@ -7140,7 +7201,29 @@ def render_season_management():
                                 st.error(message)
                     continue
 
-                if not suvara_plan_ready:
+                challenge_id = slot.get("challenge_id")
+                if challenge_id:
+                    challenge = next(
+                        (
+                            item for item in st.session_state.team_challenges
+                            if str(item.get("id", "")) == str(challenge_id)
+                        ),
+                        None
+                    )
+                    if not challenge:
+                        st.error(f"{label} · The linked match request could not be found.")
+                        continue
+                    if challenge.get("status") != "scheduled":
+                        st.info(
+                            f"{label} · The linked request is {challenge.get('status', 'not scheduled')}; "
+                            "finish its coin toss and arena selection first."
+                        )
+                        continue
+                    if not slot.get("opponent") or not slot.get("arena_id"):
+                        st.error(f"{label} · The scheduled request is missing its opponent or arena.")
+                        continue
+
+                if not suvara_plan_ready and not challenge_id:
                     st.caption(f"{label} · Save a complete schedule before resolving matches.")
                     continue
                 outcome_key = f"suvara_outcome_leg{leg_number}_match{match_number}"
@@ -7183,6 +7266,17 @@ def render_season_management():
                     if not success:
                         st.error(message)
                     else:
+                        if challenge_id:
+                            sync_key = f"suvara_challenge_sync_{challenge_id}"
+                            synced, sync_message = complete_team_challenge_result(
+                                challenge_id,
+                                winner,
+                                record
+                            )
+                            if synced:
+                                st.session_state.pop(sync_key, None)
+                            else:
+                                st.session_state[sync_key] = sync_message
                         webhook = DEFAULT_MATCH_RESULTS_WEBHOOK
                         posted, post_message = post_scheduled_match(record, webhook)
                         record["discord_posted"] = posted

@@ -8,7 +8,7 @@
     "league": "Samyak-Dristi",
     "created_by": "Zen@sutra.su",
     "created_at": "2026-12-18T11:03:23.123842",
-    "status": "arena_selection",
+    "status": "scheduled",
     "votes": {},
     "decision_by": "admin",
     "decision_at": "2026-12-18T11:03:44.479235",
@@ -23,7 +23,10 @@
     "coin_call": "Heads",
     "coin_result": "Tails",
     "arena_picker_team_name": "Pale Drifters",
-    "coin_flipped_at": "2026-12-18T11:04:12.701275"
+    "coin_flipped_at": "2026-12-18T11:04:12.701275",
+    "arena_id": "map_22",
+    "arena_name": "Indrajala",
+    "scheduled_at": "2026-12-18T16:40:44.612192"
   },
   {
     "id": "challenge_20261218110441921611",
