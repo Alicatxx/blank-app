@@ -2770,6 +2770,66 @@ def account_from_remembered_login(accounts, token, secret):
     return account_session_details(account_key, account)
 
 
+@st.dialog("Sign in", width="small")
+def render_sign_in_dialog(accounts, cookie_manager, remembered_login_cookie, remembered_login_secret):
+    if not accounts:
+        st.info("Account sign-in is not configured for this deployment.")
+        return
+
+    with st.form("sign_in_form"):
+        login_username = st.text_input("User")
+        login_password = st.text_input("Password", type="password")
+        stay_signed_in = st.checkbox(
+            "Stay signed in on this device",
+            disabled=cookie_manager is None
+        )
+        submit_login = st.form_submit_button("Sign in", use_container_width=True)
+
+    if cookie_manager is None:
+        st.caption(
+            "Persistent sign-in needs extra-streamlit-components. "
+            "Run `uv sync` or install `requirements.txt` in this app's Python environment."
+        )
+
+    if submit_login:
+        authenticated_account = authenticate_account(accounts, login_username, login_password)
+        if authenticated_account:
+            st.session_state["current_account"] = authenticated_account
+            st.session_state.pop("login_error", None)
+            if stay_signed_in and remembered_login_secret and cookie_manager:
+                token = create_remembered_login_token(
+                    authenticated_account,
+                    accounts,
+                    remembered_login_secret
+                )
+                if token:
+                    cookie_manager.set(
+                        "mara_rank_remembered_login",
+                        token,
+                        key="set_remembered_login",
+                        expires_at=datetime.now() + timedelta(days=30),
+                        same_site="lax"
+                    )
+            elif stay_signed_in:
+                notice = (
+                    "Staying signed in is not configured. Set auth_cookie_secret in Streamlit secrets."
+                    if remembered_login_secret == ""
+                    else "Persistent sign-in is unavailable because its cookie component is not installed."
+                )
+                st.session_state["auth_notice"] = f"You are signed in for this session. {notice}"
+            elif remembered_login_cookie and cookie_manager:
+                cookie_manager.delete(
+                    "mara_rank_remembered_login",
+                    key="delete_remembered_login"
+                )
+            st.rerun()
+        else:
+            st.session_state["login_error"] = "Access denied. Check your user and password."
+
+    if st.session_state.get("login_error"):
+        st.error(st.session_state["login_error"])
+
+
 def add_team(
     name,
     tier,
@@ -7450,59 +7510,13 @@ with auth_col:
                 )
             st.rerun()
     else:
-        with st.popover("Sign in", use_container_width=True):
-            if not accounts:
-                st.info("Account sign-in is not configured for this deployment.")
-            else:
-                with st.form("sign_in_form"):
-                    login_username = st.text_input("User")
-                    login_password = st.text_input("Password", type="password")
-                    stay_signed_in = st.checkbox(
-                        "Stay signed in on this device",
-                        disabled=cookie_manager is None
-                    )
-                    submit_login = st.form_submit_button("Sign in", use_container_width=True)
-                if cookie_manager is None:
-                    st.caption(
-                        "Persistent sign-in needs extra-streamlit-components. "
-                        "Run `uv sync` or install `requirements.txt` in this app's Python environment."
-                    )
-                if submit_login:
-                    authenticated_account = authenticate_account(accounts, login_username, login_password)
-                    if authenticated_account:
-                        st.session_state["current_account"] = authenticated_account
-                        st.session_state.pop("login_error", None)
-                        if stay_signed_in and remembered_login_secret and cookie_manager:
-                            token = create_remembered_login_token(
-                                authenticated_account,
-                                accounts,
-                                remembered_login_secret
-                            )
-                            if token:
-                                cookie_manager.set(
-                                    remembered_login_cookie_name,
-                                    token,
-                                    key="set_remembered_login",
-                                    expires_at=datetime.now() + timedelta(days=30),
-                                    same_site="lax"
-                                )
-                        elif stay_signed_in:
-                            notice = (
-                                "Staying signed in is not configured. Set auth_cookie_secret in Streamlit secrets."
-                                if remembered_login_secret == ""
-                                else "Persistent sign-in is unavailable because its cookie component is not installed."
-                            )
-                            st.session_state["auth_notice"] = f"You are signed in for this session. {notice}"
-                        elif remembered_login_cookie and cookie_manager:
-                            cookie_manager.delete(
-                                remembered_login_cookie_name,
-                                key="delete_remembered_login"
-                            )
-                        st.rerun()
-                    else:
-                        st.session_state["login_error"] = "Access denied. Check your user and password."
-                if st.session_state.get("login_error"):
-                    st.error(st.session_state["login_error"])
+        if st.button("Sign in", key="open_sign_in", use_container_width=True):
+            render_sign_in_dialog(
+                accounts,
+                cookie_manager,
+                remembered_login_cookie,
+                remembered_login_secret
+            )
 
 tab_labels = ["Leaderboard"]
 if is_pilot:
