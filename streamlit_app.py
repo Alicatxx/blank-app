@@ -62,7 +62,8 @@ st.markdown("""
         background-attachment: fixed !important;
     }
 
-    .stButton>button, button {
+    .stButton>button, [data-testid="stFormSubmitButton"]>button,
+    [data-testid="stPopover"]>button {
         background: linear-gradient(135deg, rgba(181, 41, 91, 0.94), rgba(91, 15, 49, 0.96));
         color: #fff0f5 !important;
         border: 1px solid rgba(250, 112, 157, 0.38) !important;
@@ -71,7 +72,8 @@ st.markdown("""
         transition: transform .16s ease, box-shadow .16s ease;
     }
 
-    .stButton>button:hover, button:hover {
+    .stButton>button:hover, [data-testid="stFormSubmitButton"]>button:hover,
+    [data-testid="stPopover"]>button:hover {
         transform: translateY(-1px);
         box-shadow: 0 0 30px rgba(222, 65, 119, 0.25) !important;
     }
@@ -520,7 +522,8 @@ st.markdown("""
             padding-right: 10px !important;
         }
 
-        .stButton>button, button {
+        .stButton>button, [data-testid="stFormSubmitButton"]>button,
+        [data-testid="stPopover"]>button {
             width: 100% !important;
             min-width: 0 !important;
         }
@@ -2771,7 +2774,13 @@ def account_from_remembered_login(accounts, token, secret):
 
 
 @st.dialog("Sign in", width="small")
-def render_sign_in_dialog(accounts, cookie_manager, remembered_login_cookie, remembered_login_secret):
+def render_sign_in_dialog(
+    accounts,
+    cookie_manager,
+    remembered_login_cookie,
+    remembered_login_cookie_name,
+    remembered_login_secret
+):
     if not accounts:
         st.info("Account sign-in is not configured for this deployment.")
         return
@@ -2819,7 +2828,7 @@ def render_sign_in_dialog(accounts, cookie_manager, remembered_login_cookie, rem
                 st.session_state["auth_notice"] = f"You are signed in for this session. {notice}"
             elif remembered_login_cookie and cookie_manager:
                 cookie_manager.delete(
-                    "mara_rank_remembered_login",
+                    remembered_login_cookie_name,
                     key="delete_remembered_login"
                 )
             st.rerun()
@@ -7515,6 +7524,7 @@ with auth_col:
                 accounts,
                 cookie_manager,
                 remembered_login_cookie,
+                remembered_login_cookie_name,
                 remembered_login_secret
             )
 
