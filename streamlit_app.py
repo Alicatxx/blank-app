@@ -37,6 +37,11 @@ SISTER_AVATAR_URL = (
 )
 st.set_page_config(page_title="Mara Rank", page_icon=LOTUS_ICON_DATA_URI, layout="wide")
 
+
+def show_save_confirmation(message):
+    st.session_state["save_confirmation"] = message
+
+
 # Styling
 st.markdown("""
     <style>
@@ -5291,7 +5296,7 @@ def render_brand_management():
                 edited_brand["description"] = edited_brand_description.strip()
                 if save_brands_to_disk(updated_brands):
                     st.session_state.brands = updated_brands
-                    st.success(f"Saved {edited_brand_name.strip()}.")
+                    show_save_confirmation(f"Saved {edited_brand_name.strip()}.")
                     st.rerun()
 
     st.markdown("---")
@@ -6052,7 +6057,7 @@ def render_team_management(accounts):
         updated_team["trending_rank"] = int(trending_rank) if is_trending else 0
         if save_teams_to_disk(updated_teams):
             st.session_state.teams = updated_teams
-            st.success(f"Saved trending status for {selected_team['name']}.")
+            show_save_confirmation(f"Saved trending status for {selected_team['name']}.")
             st.rerun()
         else:
             st.error("Trending status could not be saved.")
@@ -6131,7 +6136,7 @@ def render_team_management(accounts):
             offer["responded_at"] = datetime.now().isoformat()
             if save_management_data(SPONSORSHIPS_FILE, updated_offers, "team sponsorships"):
                 st.session_state.sponsorship_offers = updated_offers
-                st.success("Updated team sponsorship status.")
+                show_save_confirmation("Saved team sponsorship status.")
                 st.rerun()
             else:
                 st.error("Team sponsorship status could not be saved.")
@@ -6692,8 +6697,10 @@ def render_league_pairing_round_editor(
                 )
                 slot["winner"] = "" if selected_winner == "Random at finalization" else selected_winner
             if save_season_state():
-                st.success(f"Saved {tier}, match set {round_number}.")
+                show_save_confirmation(f"Saved {tier}, match set {round_number}.")
                 st.rerun()
+            else:
+                st.error(f"Could not save {tier}, match set {round_number}.")
 
     pairings_saved = bool(round_edits) and all(
         team_a != "Choose team"
@@ -7093,8 +7100,10 @@ def render_season_management():
                 leg["league_pairing_generated"] = False
                 leg["league_matches_finalized"] = False
             if save_season_state():
-                st.success(f"Saved Suvara Six's Leg {leg_number} schedule.")
+                show_save_confirmation(f"Saved Suvara Six's Leg {leg_number} schedule.")
                 st.rerun()
+            else:
+                st.error(f"Could not save Suvara Six's Leg {leg_number} schedule.")
 
     suvara_plan_ready = suvara_excluded or (
         bool(leg.get("suvara_plan_saved")) and all(
@@ -7420,6 +7429,9 @@ if not current_account and remembered_login_cookie and cookie_manager:
         )
 is_admin = bool(current_account and current_account.get("role") == "admin")
 is_pilot = bool(current_account and current_account.get("role") == "pilot")
+
+if save_confirmation := st.session_state.pop("save_confirmation", None):
+    st.success(save_confirmation)
 
 spacer_col, auth_col = st.columns([8, 2])
 with auth_col:
@@ -8453,7 +8465,7 @@ if is_admin and tab5.open:
                                     )
                                 )
                                 if team_updated:
-                                    st.success("Team updated successfully.")
+                                    show_save_confirmation("Team changes saved successfully.")
                                     st.rerun()
                                 else:
                                     st.error("Team changes could not be saved.")
@@ -8597,8 +8609,10 @@ if is_admin and tab5.open:
                                 else:
                                     selected["avatar_url"] = team_avatar_uri
                                     if save_teams_to_disk(st.session_state.teams):
-                                        st.success("Team picture updated.")
+                                        show_save_confirmation("Team picture saved.")
                                         st.rerun()
+                                    else:
+                                        st.error("Team picture could not be saved.")
 
                         st.markdown("---")
                         st.subheader("Player Avatars")
@@ -8625,10 +8639,13 @@ if is_admin and tab5.open:
                                     if player_avatar_uri:
                                         st.session_state.player_images[player] = player_avatar_uri
                                     selected.setdefault("player_mechs", {})[player] = new_player_mech
-                                    save_player_images_to_disk(st.session_state.player_images)
-                                    save_teams_to_disk(st.session_state.teams)
-                                    st.success(f"{player} picture and mech updated.")
-                                    st.rerun()
+                                    images_saved = save_player_images_to_disk(st.session_state.player_images)
+                                    teams_saved = save_teams_to_disk(st.session_state.teams)
+                                    if images_saved and teams_saved:
+                                        show_save_confirmation(f"Saved {player} settings.")
+                                        st.rerun()
+                                    else:
+                                        st.error(f"{player} picture and mech could not both be saved.")
 
                         col1, col2, col3 = st.columns(3)
                         with col1:
@@ -8875,8 +8892,10 @@ if is_admin and tab5.open:
                                     else:
                                         st.session_state.player_images[selected_pilot] = avatar_uri
                                         if save_player_images_to_disk(st.session_state.player_images):
-                                            st.success(f"{selected_pilot} picture updated.")
+                                            show_save_confirmation(f"{selected_pilot} picture saved.")
                                             st.rerun()
+                                        else:
+                                            st.error(f"{selected_pilot} picture could not be saved.")
 
                         pcol1, pcol2, pcol3, pcol4 = st.columns(4)
                         with pcol1:
@@ -9101,8 +9120,10 @@ if is_admin and tab6.open:
                                             special_reaction=edited_map_special_reaction,
                                             environment=edited_map_environment
                                         ):
-                                            st.success("Arena details updated.")
+                                            show_save_confirmation("Arena details saved.")
                                             st.rerun()
+                                        else:
+                                            st.error("Arena details could not be saved.")
                             if st.button("Delete Arena", key=f"delete_map_{selected_map['id']}"):
                                 if delete_map(selected_map["id"]):
                                     st.success("Arena deleted.")
@@ -9539,7 +9560,10 @@ if is_admin and tab8.open:
                         st.session_state.arena_assignments,
                         "arena assignments"
                     ):
-                        st.success(f"Updated arena access for {pilot_labels[selected_pilot]}.")
+                        show_save_confirmation(
+                            f"Saved arena access for {pilot_labels[selected_pilot]}."
+                        )
+                        st.rerun()
                     elif previous_assignment is None:
                         st.session_state.arena_assignments.pop(selected_pilot_key, None)
                     else:
@@ -9901,7 +9925,7 @@ if is_admin and tab_social is not None and tab_social.open:
                                                     if updated and save_social_media_data(social_data):
                                                         st.session_state.social_media = social_data
                                                         st.session_state[flash_key] = (
-                                                            f"Updated content at {updated['multiplier']}x. "
+                                                            f"Saved content at {updated['multiplier']}x. "
                                                             f"The original rolls were kept for "
                                                             f"{updated['members_updated']} pilot(s)."
                                                         )

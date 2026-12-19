@@ -11,15 +11,69 @@
     "responded_at": "2026-12-11T13:26:51.489319"
   },
   {
-    "id": "sponsorship_20261212155412066577_0",
+    "id": "sponsorship_20261219153706151640_0",
+    "recipient": "Elsie.R@sutra.su",
+    "pilot": "Elsie Ranfain",
+    "company": "Mephite Propulsion",
+    "brand_id": "mephite-propulsion",
+    "benefit": "tech package\nAccess \"Vally of Legends\"",
+    "length": "indefinate",
+    "message": "",
+    "status": "accepted",
+    "sent_at": "2026-12-19T15:37:06.151630",
+    "responded_at": "2026-12-19T15:44:09.956575"
+  },
+  {
+    "id": "sponsorship_20261219155444405248_0",
     "recipient": "Missy.T@sutra.su",
     "pilot": "Missy Tuluxo",
     "company": "Soapblade",
     "brand_id": "soapblade",
-    "benefit": "-",
-    "length": "1 season pending review",
+    "benefit": "Tester product package\nPromotion",
+    "length": "1 Season pending review",
+    "message": "",
     "status": "accepted",
-    "sent_at": "2026-12-12T15:54:12.066566",
-    "responded_at": "2026-12-12T15:55:21.190196"
+    "sent_at": "2026-12-19T15:54:44.405238",
+    "responded_at": "2026-12-19T15:56:17.854614"
+  },
+  {
+    "id": "sponsorship_20261219155528448196_0",
+    "recipient": "Evelyn.B@Sutra.su",
+    "pilot": "Evelyn Blackwood",
+    "company": "Sugar Halo",
+    "brand_id": "sugar-halo",
+    "benefit": "Tester product package\nPersonal Stylist\nAcess to \"Candy Planets",
+    "length": "1 Season pending review",
+    "message": "",
+    "status": "accepted",
+    "sent_at": "2026-12-19T15:55:28.448187",
+    "responded_at": "2026-12-19T15:56:23.055574"
+  },
+  {
+    "id": "sponsorship_20261219155603452650_0",
+    "recipient": "Vic@Sutra.su",
+    "pilot": "Vic",
+    "company": "Stillwater Sleep Labs",
+    "brand_id": "stillwater-sleep-labs",
+    "benefit": "product demo\nAccess to Stillwater labs \npromotional support",
+    "length": "1 Season pending review",
+    "message": "",
+    "status": "accepted",
+    "sent_at": "2026-12-19T15:56:03.452641",
+    "responded_at": "2026-12-19T15:56:14.336540"
+  },
+  {
+    "id": "sponsorship_20261219161129627010_npc",
+    "recipient": "npc:team_39:rion emerlane",
+    "pilot": "Rion Emerlane",
+    "team": "Night Glass",
+    "npc_team_id": "team_39",
+    "company": "Sugar Halo",
+    "brand_id": "sugar-halo",
+    "benefit": "-",
+    "length": "-",
+    "status": "accepted",
+    "sent_at": "2026-12-19T16:11:29.626994",
+    "responded_at": "2026-12-19T16:11:29.626994"
   }
 ]
