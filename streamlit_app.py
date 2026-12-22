@@ -1620,7 +1620,7 @@ def send_sponsorship_acceptance_notification(offer):
     content = (
         f"**Sponsorship accepted** — {recipient} is sponsored by "
         f"{offer.get('company', 'Unknown company')}. Term: {term}; "
-        "status is managed manually."
+        
     )
     return post_to_discord(
         DEFAULT_MATCH_REQUESTS_WEBHOOK,
