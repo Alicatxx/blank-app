@@ -16,6 +16,12 @@ import copy
 from pathlib import Path
 from io import BytesIO
 from PIL import Image, ImageOps, UnidentifiedImageError
+from persistence import (
+    PersistentStorageError,
+    ensure_supabase_table,
+    load_json_payload,
+    save_json_payload,
+)
 try:
     import extra_streamlit_components as stx
 except ModuleNotFoundError as error:
@@ -728,6 +734,20 @@ TEAM_CHALLENGES_FILE = DATA_DIR / "team_challenges.json"
 DELETED_TEAMS_FILE = DATA_DIR / "deleted_teams.json"
 SNAPSHOTS_DIR = DATA_DIR / "snapshots"
 MAX_SNAPSHOTS_PER_KIND = 120
+PERSISTENT_DATA_FILES = {
+    "teams.json",
+    "images.json",
+    "matches.json",
+    "maps.json",
+    "security.json",
+    "sponsorships.json",
+    "brands.json",
+    "arena_assignments.json",
+    "season_state.json",
+    "social_media.json",
+    "team_challenges.json",
+    "deleted_teams.json",
+}
 
 DEFAULT_BRANDS = [{
     "id": "emberline",
@@ -748,21 +768,35 @@ SOCIAL_MEDIA_MULTIPLIERS = (1, 2, 5, 10)
 
 
 def write_json_atomic(file_path, payload, *, default_serializer=None):
-    file_path.parent.mkdir(parents=True, exist_ok=True)
-    temp_path = file_path.with_suffix(f"{file_path.suffix}.tmp")
-    with temp_path.open("w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, indent=2, default=default_serializer)
-        f.flush()
-        os.fsync(f.fileno())
-    temp_path.replace(file_path)
+    storage_key = (
+        file_path.name
+        if file_path.name in PERSISTENT_DATA_FILES
+        else ""
+    )
+    save_json_payload(
+        file_path,
+        payload,
+        database_url=SUPABASE_DB_URL if storage_key else "",
+        storage_key=storage_key,
+        default_serializer=default_serializer
+    )
+
+
+def load_json_data(file_path):
+    storage_key = (
+        file_path.name
+        if file_path.name in PERSISTENT_DATA_FILES
+        else ""
+    )
     try:
-        dir_fd = os.open(str(file_path.parent), os.O_RDONLY)
-        try:
-            os.fsync(dir_fd)
-        finally:
-            os.close(dir_fd)
-    except Exception:
-        pass
+        return load_json_payload(
+            file_path,
+            database_url=SUPABASE_DB_URL if storage_key else "",
+            storage_key=storage_key
+        )
+    except PersistentStorageError as error:
+        st.error(str(error))
+        raise
 
 
 def create_snapshot(kind, payload):
@@ -832,19 +866,19 @@ def show_save_failure(kind, file_path, err):
 
 
 def load_deleted_teams_from_disk():
-    if DELETED_TEAMS_FILE.exists():
-        try:
-            with DELETED_TEAMS_FILE.open("r", encoding="utf-8") as f:
-                data = json.load(f)
-                if isinstance(data, dict):
-                    ids = data.get("ids", [])
-                    names = data.get("names", [])
-                    return {
-                        "ids": [str(x).strip() for x in ids if str(x).strip()],
-                        "names": [str(x).strip().lower() for x in names if str(x).strip()],
-                    }
-        except Exception:
-            return {"ids": [], "names": []}
+    try:
+        found, data = load_json_data(DELETED_TEAMS_FILE)
+        if found and isinstance(data, dict):
+            ids = data.get("ids", [])
+            names = data.get("names", [])
+            return {
+                "ids": [str(x).strip() for x in ids if str(x).strip()],
+                "names": [str(x).strip().lower() for x in names if str(x).strip()],
+            }
+    except PersistentStorageError:
+        raise
+    except (OSError, json.JSONDecodeError):
+        return {"ids": [], "names": []}
     return {"ids": [], "names": []}
 
 
@@ -884,18 +918,17 @@ def get_deleted_team_name_set():
 def load_teams_from_disk():
     backup_file = DATA_DIR / "teams.backup.json"
 
-    if TEAMS_FILE.exists():
-        try:
-            with TEAMS_FILE.open("r", encoding="utf-8") as f:
-                data = json.load(f)
-                # ensure structure is a list
-                if isinstance(data, list):
-                    filtered = filter_deleted_teams(data)
-                    if len(filtered) != len(data):
-                        write_json_atomic(TEAMS_FILE, filtered)
-                    return filtered
-        except Exception:
-            pass
+    try:
+        found, data = load_json_data(TEAMS_FILE)
+        if found and isinstance(data, list):
+            filtered = filter_deleted_teams(data)
+            if len(filtered) != len(data):
+                write_json_atomic(TEAMS_FILE, filtered)
+            return filtered
+    except PersistentStorageError:
+        raise
+    except (OSError, json.JSONDecodeError):
+        pass
 
     if backup_file.exists():
         try:
@@ -905,6 +938,8 @@ def load_teams_from_disk():
                     filtered = filter_deleted_teams(data)
                     write_json_atomic(TEAMS_FILE, filtered)
                     return filtered
+        except PersistentStorageError:
+            raise
         except Exception:
             pass
 
@@ -931,17 +966,17 @@ def save_teams_to_disk(teams):
 
 
 def load_images_from_disk():
-    if IMAGES_FILE.exists():
-        try:
-            with IMAGES_FILE.open("r", encoding="utf-8") as f:
-                data = json.load(f)
-                if isinstance(data, dict):
-                    return {
-                        "teams": data.get("teams", {}),
-                        "players": data.get("players", {})
-                    }
-        except Exception:
-            return {"teams": {}, "players": {}}
+    try:
+        found, data = load_json_data(IMAGES_FILE)
+        if found and isinstance(data, dict):
+            return {
+                "teams": data.get("teams", {}),
+                "players": data.get("players", {})
+            }
+    except PersistentStorageError:
+        raise
+    except (OSError, json.JSONDecodeError):
+        return {"teams": {}, "players": {}}
     return {"teams": {}, "players": {}}
 
 
@@ -995,14 +1030,14 @@ def save_player_images_to_disk(player_images):
 
 
 def load_matches_from_disk():
-    if MATCHES_FILE.exists():
-        try:
-            with MATCHES_FILE.open("r", encoding="utf-8") as f:
-                data = json.load(f)
-                if isinstance(data, list):
-                    return data
-        except Exception:
-            return []
+    try:
+        found, data = load_json_data(MATCHES_FILE)
+        if found and isinstance(data, list):
+            return data
+    except PersistentStorageError:
+        raise
+    except (OSError, json.JSONDecodeError):
+        return []
     return []
 
 
@@ -1017,14 +1052,14 @@ def save_matches_to_disk(matches):
 
 
 def load_maps_from_disk():
-    if MAPS_FILE.exists():
-        try:
-            with MAPS_FILE.open("r", encoding="utf-8") as f:
-                data = json.load(f)
-                if isinstance(data, list):
-                    return data
-        except Exception:
-            return []
+    try:
+        found, data = load_json_data(MAPS_FILE)
+        if found and isinstance(data, list):
+            return data
+    except PersistentStorageError:
+        raise
+    except (OSError, json.JSONDecodeError):
+        return []
     return []
 
 
@@ -1037,14 +1072,14 @@ def save_maps_to_disk(maps):
 
 
 def load_security_from_disk():
-    if SECURITY_FILE.exists():
-        try:
-            with SECURITY_FILE.open("r", encoding="utf-8") as f:
-                data = json.load(f)
-                if isinstance(data, list):
-                    return data
-        except Exception:
-            return []
+    try:
+        found, data = load_json_data(SECURITY_FILE)
+        if found and isinstance(data, list):
+            return data
+    except PersistentStorageError:
+        raise
+    except (OSError, json.JSONDecodeError):
+        return []
     return []
 
 
@@ -1057,28 +1092,30 @@ def save_security_to_disk(entries):
 
 
 def load_json_list(file_path):
-    if not file_path.exists():
-        return []
     try:
-        with file_path.open("r", encoding="utf-8") as file:
-            data = json.load(file)
+        found, data = load_json_data(file_path)
+        if not found:
+            return []
         if isinstance(data, list):
             return data
         st.error(f"Could not load data from {file_path}: expected a JSON list.")
+    except PersistentStorageError:
+        raise
     except (OSError, json.JSONDecodeError) as err:
         st.error(f"Could not load data from {file_path}: {err}")
     return []
 
 
 def load_json_dict(file_path):
-    if not file_path.exists():
-        return {}
     try:
-        with file_path.open("r", encoding="utf-8") as file:
-            data = json.load(file)
+        found, data = load_json_data(file_path)
+        if not found:
+            return {}
         if isinstance(data, dict):
             return data
         st.error(f"Could not load data from {file_path}: expected a JSON object.")
+    except PersistentStorageError:
+        raise
     except (OSError, json.JSONDecodeError) as err:
         st.error(f"Could not load data from {file_path}: {err}")
     return {}
@@ -1368,9 +1405,13 @@ def save_social_media_data(social_data):
 
 
 def load_brands_from_disk():
-    if not BRANDS_FILE.exists():
+    found, data = load_json_data(BRANDS_FILE)
+    if not found:
         return copy.deepcopy(DEFAULT_BRANDS)
-    return load_json_list(BRANDS_FILE)
+    if isinstance(data, list):
+        return data
+    st.error(f"Could not load data from {BRANDS_FILE}: expected a JSON list.")
+    return []
 
 
 def save_brands_to_disk(brands):
@@ -1560,6 +1601,51 @@ def set_sponsorship_status(offer_id, status):
         offer["status"] = "pending"
         offer.pop("responded_at", None)
     return saved
+
+
+def sponsorship_expiration_label(offer):
+    expires_on = str(offer.get("expires_on", "")).strip()
+    if expires_on:
+        try:
+            expiry_date = datetime.strptime(expires_on, "%Y-%m-%d").date()
+            return f"{expiry_date.strftime('%B')} {expiry_date.day}, {expiry_date.year}"
+        except ValueError:
+            return expires_on
+    length = str(offer.get("length", "")).strip()
+    return f"After {length}" if length else "Not specified"
+
+
+def send_sponsorship_acceptance_notification(offer):
+    if not DEFAULT_MATCH_REQUESTS_WEBHOOK:
+        return False, "Set MATCH_REQUESTS_WEBHOOK in Streamlit secrets to notify Discord."
+    recipient = (
+        offer.get("team_name", "the team")
+        if offer.get("recipient_type") == "team"
+        else offer.get("pilot", offer.get("recipient", "the pilot"))
+    )
+    expiration = sponsorship_expiration_label(offer)
+    content = (
+        f"**Sponsorship accepted** — {recipient} is sponsored by "
+        f"{offer.get('company', 'Unknown company')}. Expires: {expiration}."
+    )
+    return post_to_discord(
+        DEFAULT_MATCH_REQUESTS_WEBHOOK,
+        content,
+        username="Sister",
+        avatar_url=SISTER_AVATAR_URL
+    )
+
+
+def record_sponsorship_acceptance_notice(offer):
+    notified, message = send_sponsorship_acceptance_notification(offer)
+    st.session_state["sponsorship_acceptance_notice"] = {
+        "message": (
+            f"Sponsorship with {offer.get('company', 'Unknown company')} accepted "
+            f"for {offer.get('pilot', offer.get('team_name', 'the recipient'))}; "
+            f"expires {sponsorship_expiration_label(offer)}."
+        ),
+        "notification_error": "" if notified else message,
+    }
 
 
 def delete_sponsorship_offer(offer_id):
@@ -2369,6 +2455,10 @@ def get_webhook_secret(name):
 DEFAULT_MATCH_RESULTS_WEBHOOK = get_webhook_secret("MATCH_RESULTS_WEBHOOK")
 DEFAULT_SECURITY_WORK_WEBHOOK = get_webhook_secret("SECURITY_WORK_WEBHOOK")
 DEFAULT_MATCH_REQUESTS_WEBHOOK = get_webhook_secret("MATCH_REQUESTS_WEBHOOK")
+SUPABASE_DB_URL = (
+    os.environ.get("SUPABASE_DB_URL", "").strip()
+    or get_webhook_secret("SUPABASE_DB_URL")
+)
 
 HYPE_SALT_MESSAGES = [
     "What a fight! Next season is heating up!",
@@ -3151,6 +3241,20 @@ def get_team_accessible_arena_ids(team, arena_assignments, accounts):
     if home_arena_id:
         arena_ids.add(str(home_arena_id))
 
+    team_id = str(team.get("id", ""))
+    team_name = str(team.get("name", "")).strip().casefold()
+    for offer in st.session_state.get("sponsorship_offers", []):
+        if (
+            offer.get("recipient_type") == "team"
+            and sponsorship_is_active(offer)
+            and (
+                str(offer.get("team_id", "")) == team_id
+                or str(offer.get("team_name", "")).strip().casefold() == team_name
+            )
+            and offer.get("arena_id")
+        ):
+            arena_ids.add(str(offer["arena_id"]))
+
     team_pilots = {
         str(name).strip().casefold()
         for name in team.get("players", []) or []
@@ -3173,6 +3277,7 @@ def get_team_accessible_arena_ids(team, arena_assignments, accounts):
         assigned_ids = arena_assignments.get(str(username).casefold(), [])
         if isinstance(assigned_ids, (list, tuple, set)):
             arena_ids.update(str(arena_id) for arena_id in assigned_ids if arena_id)
+        arena_ids.update(get_pilot_sponsorship_arena_ids(username))
     return arena_ids
 
 
@@ -3320,6 +3425,44 @@ def get_team_sponsorships(team, sponsorships):
             or str(offer.get("team_name", "")).strip().casefold() == team_name
         )
     ]
+
+
+def sponsorship_is_active(offer):
+    if offer.get("status") != "accepted":
+        return False
+    expires_on = str(offer.get("expires_on", "")).strip()
+    if not expires_on:
+        return True
+    try:
+        expiry_date = datetime.strptime(expires_on, "%Y-%m-%d").date()
+    except ValueError:
+        return False
+    return expiry_date >= datetime.now().date()
+
+
+def get_pilot_sponsorship_arena_ids(username, team=None):
+    username_key = str(username).strip().casefold()
+    team_id = str(team.get("id", "")) if team else ""
+    team_name = str(team.get("name", "")).strip().casefold() if team else ""
+    arena_ids = set()
+    for offer in st.session_state.get("sponsorship_offers", []):
+        if not sponsorship_is_active(offer) or not offer.get("arena_id"):
+            continue
+        is_team_offer = (
+            offer.get("recipient_type") == "team"
+            and team is not None
+            and (
+                str(offer.get("team_id", "")) == team_id
+                or str(offer.get("team_name", "")).strip().casefold() == team_name
+            )
+        )
+        is_pilot_offer = (
+            offer.get("recipient_type") != "team"
+            and str(offer.get("recipient", "")).strip().casefold() == username_key
+        )
+        if is_team_offer or is_pilot_offer:
+            arena_ids.add(str(offer["arena_id"]))
+    return arena_ids
 
 
 def save_team_challenges(challenges):
@@ -5019,6 +5162,13 @@ def parse_uploaded_json_file(uploaded_file):
 
     return None, f"Invalid JSON ({last_error})"
 
+if SUPABASE_DB_URL:
+    try:
+        ensure_supabase_table(SUPABASE_DB_URL)
+    except PersistentStorageError as error:
+        st.error(str(error))
+        st.stop()
+
 # Session state initialization
 if (
     "teams" not in st.session_state
@@ -5063,6 +5213,13 @@ if ensure_social_media_season(
     active_season_state.get("season_number", 1)
 ):
     save_social_media_data(st.session_state.social_media)
+
+if not SUPABASE_DB_URL:
+    st.warning(
+        "Restart-safe storage is not configured. Progress is currently saved only "
+        "to local files; set SUPABASE_DB_URL in Streamlit secrets to retain it "
+        "across app restarts."
+    )
 
 
 def get_leaderboard_teams(teams, matches):
@@ -5224,9 +5381,19 @@ def render_sponsorship_card(offer, *, pending=False):
         logo = f'<img src="{logo_url}" alt="{html.escape(company, quote=True)} logo">'
     else:
         logo = html.escape(initials)
-    status_text = "Pending decision" if pending else "Active sponsorship"
+    status_text = (
+        "Pending decision"
+        if pending
+        else "Active sponsorship" if sponsorship_is_active(offer) else "Expired sponsorship"
+    )
     benefit = html.escape(str(offer.get("benefit", "No benefit details provided."))).replace("\n", "<br>")
     length = html.escape(str(offer.get("length", "Unspecified")))
+    expiration = html.escape(sponsorship_expiration_label(offer))
+    arena_id = str(offer.get("arena_id", ""))
+    arena_details = (
+        f"<br><strong>Arena access:</strong> {html.escape(get_arena_name(arena_id))}"
+        if arena_id else ""
+    )
     message = html.escape(str(offer.get("message", ""))).replace("\n", "<br>")
     message_details = (
         f"<br><strong>Message:</strong> {message}"
@@ -5239,7 +5406,8 @@ def render_sponsorship_card(offer, *, pending=False):
         f'<div class="brand-card-name">{html.escape(company)}</div>'
         f'<div class="brand-card-status">{status_text}</div>'
         '</div></summary>'
-        f'<div class="brand-card-details">{benefit}<br><strong>Length:</strong> {length}{message_details}</div>'
+        f'<div class="brand-card-details">{benefit}<br><strong>Length:</strong> {length}'
+        f'<br><strong>Expires:</strong> {expiration}{arena_details}{message_details}</div>'
         '</details>',
         unsafe_allow_html=True
     )
@@ -5248,6 +5416,7 @@ def render_sponsorship_card(offer, *, pending=False):
         accept_col, reject_col = st.columns(2)
         if accept_col.button("Accept", key=f"accept_sponsorship_{offer['id']}"):
             if set_sponsorship_status(offer["id"], "accepted"):
+                record_sponsorship_acceptance_notice(offer)
                 st.rerun()
         if reject_col.button("Reject", key=f"reject_sponsorship_{offer['id']}"):
             if set_sponsorship_status(offer["id"], "rejected"):
@@ -5598,9 +5767,16 @@ def render_pilot_profile(current_account, show_divider=False):
         with middle_row[0]:
             with st.container(border=True):
                 st.subheader("Arenas")
-                assigned_ids = set(st.session_state.arena_assignments.get(account_key, []))
+                assigned_ids = {
+                    str(arena_id)
+                    for arena_id in st.session_state.arena_assignments.get(account_key, [])
+                }
+                assigned_ids.update(
+                    get_pilot_sponsorship_arena_ids(account_key, pilot_team)
+                )
                 assigned_arenas = [
-                    arena for arena in st.session_state.maps if arena.get("id") in assigned_ids
+                    arena for arena in st.session_state.maps
+                    if str(arena.get("id", "")) in assigned_ids
                 ]
                 if assigned_arenas:
                     for arena in assigned_arenas:
@@ -5936,7 +6112,12 @@ def render_team_profile(current_account, accounts):
                 st.markdown(f"**{html.escape(str(offer.get('company', 'Sponsor')))}**")
                 st.caption(str(offer.get("status", "pending")).replace("_", " ").title())
                 st.write(offer.get("benefit", ""))
-                st.caption(f"Length: {offer.get('length', 'Unspecified')}")
+                st.caption(
+                    f"Length: {offer.get('length', 'Unspecified')} · "
+                    f"Expires: {sponsorship_expiration_label(offer)}"
+                )
+                if offer.get("arena_id"):
+                    st.caption(f"Arena access: {get_arena_name(offer['arena_id'])}")
     else:
         st.caption("No team sponsorships yet.")
 
@@ -6133,11 +6314,31 @@ def render_team_management(accounts):
 
     st.markdown("---")
     st.subheader("Team Sponsorships")
+    st.caption("Team-wide offers apply to the whole roster, including NPC teams.")
     with st.form("create_team_sponsorship"):
         sponsor_team_name = st.selectbox("Team receiving the sponsorship", list(team_by_name))
         sponsor_company = st.text_input("Sponsor")
         sponsor_benefit = st.text_area("Benefit")
         sponsor_length = st.text_input("Length")
+        sponsor_expires_on = st.date_input(
+            "Expires on",
+            value=datetime.now().date() + timedelta(days=30),
+            min_value=datetime.now().date(),
+            key="team_sponsorship_expiration"
+        )
+        team_sponsorship_arenas = {
+            "No arena access": "",
+            **{
+                str(arena.get("name", f"Unnamed arena {index + 1}")): str(arena.get("id", ""))
+                for index, arena in enumerate(st.session_state.maps)
+                if arena.get("id") and arena.get("name")
+            }
+        }
+        sponsor_arena_name = st.selectbox(
+            "Arena included (optional)",
+            list(team_sponsorship_arenas),
+            key="team_sponsorship_arena"
+        )
         create_sponsorship = st.form_submit_button("Create team sponsorship")
     if create_sponsorship:
         if not sponsor_company.strip() or not sponsor_benefit.strip() or not sponsor_length.strip():
@@ -6152,6 +6353,8 @@ def render_team_management(accounts):
                 "company": sponsor_company.strip(),
                 "benefit": sponsor_benefit.strip(),
                 "length": sponsor_length.strip(),
+                "expires_on": sponsor_expires_on.isoformat(),
+                "arena_id": team_sponsorship_arenas[sponsor_arena_name],
                 "status": "pending",
                 "sent_at": datetime.now().isoformat()
             }
@@ -6201,11 +6404,14 @@ def render_team_management(accounts):
                 item for item in updated_offers
                 if str(item.get("id", "")) == selected_sponsorship_id
             )
+            previous_status = offer.get("status")
             offer["status"] = sponsorship_status
             offer["responded_at"] = datetime.now().isoformat()
             if save_management_data(SPONSORSHIPS_FILE, updated_offers, "team sponsorships"):
                 st.session_state.sponsorship_offers = updated_offers
                 show_save_confirmation("Saved team sponsorship status.")
+                if sponsorship_status == "accepted" and previous_status != "accepted":
+                    record_sponsorship_acceptance_notice(offer)
                 st.rerun()
             else:
                 st.error("Team sponsorship status could not be saved.")
@@ -7501,6 +7707,13 @@ is_pilot = bool(current_account and current_account.get("role") == "pilot")
 
 if save_confirmation := st.session_state.pop("save_confirmation", None):
     st.success(save_confirmation)
+if acceptance_notice := st.session_state.pop("sponsorship_acceptance_notice", None):
+    st.success(acceptance_notice["message"])
+    if acceptance_notice["notification_error"]:
+        st.warning(
+            "The sponsorship was accepted, but Sister could not send the Discord "
+            f"confirmation: {acceptance_notice['notification_error']}"
+        )
 
 spacer_col, auth_col = st.columns([8, 2])
 with auth_col:
@@ -8567,6 +8780,26 @@ if is_admin and tab5.open:
                                     placeholder="For example: 3 months or one season",
                                     key=f"npc_sponsorship_length_{selected['id']}"
                                 )
+                                npc_expires_on = st.date_input(
+                                    "Expires on",
+                                    value=datetime.now().date() + timedelta(days=30),
+                                    min_value=datetime.now().date(),
+                                    key=f"npc_sponsorship_expiration_{selected['id']}"
+                                )
+                                npc_sponsorship_arenas = {
+                                    "No arena access": "",
+                                    **{
+                                        str(arena.get("name", f"Unnamed arena {index + 1}")):
+                                        str(arena.get("id", ""))
+                                        for index, arena in enumerate(st.session_state.maps)
+                                        if arena.get("id") and arena.get("name")
+                                    }
+                                }
+                                npc_arena_name = st.selectbox(
+                                    "Arena included (optional)",
+                                    list(npc_sponsorship_arenas),
+                                    key=f"npc_sponsorship_arena_{selected['id']}"
+                                )
                                 add_npc_sponsorship = st.form_submit_button("Add Sponsorship")
 
                             if add_npc_sponsorship:
@@ -8586,6 +8819,8 @@ if is_admin and tab5.open:
                                         "brand_id": str(selected_npc_brand.get("id", "")) if selected_npc_brand else "",
                                         "benefit": npc_benefit.strip(),
                                         "length": npc_sponsorship_length.strip(),
+                                        "expires_on": npc_expires_on.isoformat(),
+                                        "arena_id": npc_sponsorship_arenas[npc_arena_name],
                                         "status": "accepted",
                                         "sent_at": sent_at,
                                         "responded_at": sent_at
@@ -8597,6 +8832,7 @@ if is_admin and tab5.open:
                                         "sponsorship offers"
                                     ):
                                         st.success(f"Added sponsorship for {selected_npc_name}.")
+                                        record_sponsorship_acceptance_notice(npc_offer)
                                         st.rerun()
                                     else:
                                         st.session_state.sponsorship_offers.pop()
@@ -9486,6 +9722,26 @@ if is_admin and tab8.open:
                         placeholder="For example: 3 months or one season",
                         key="sponsorship_length"
                     )
+                    sponsorship_expires_on = st.date_input(
+                        "Expires on",
+                        value=datetime.now().date() + timedelta(days=30),
+                        min_value=datetime.now().date(),
+                        key="sponsorship_expiration"
+                    )
+                    sponsorship_arenas = {
+                        "No arena access": "",
+                        **{
+                            str(arena.get("name", f"Unnamed arena {index + 1}")):
+                            str(arena.get("id", ""))
+                            for index, arena in enumerate(st.session_state.maps)
+                            if arena.get("id") and arena.get("name")
+                        }
+                    }
+                    sponsorship_arena_name = st.selectbox(
+                        "Arena included (optional)",
+                        list(sponsorship_arenas),
+                        key="sponsorship_arena"
+                    )
                     send_sponsorship = st.form_submit_button("Send Offer")
 
                 if send_sponsorship:
@@ -9506,6 +9762,8 @@ if is_admin and tab8.open:
                                 "brand_id": str(selected_brand.get("id", "")) if selected_brand else "",
                                 "benefit": benefit.strip(),
                                 "length": sponsorship_length.strip(),
+                                "expires_on": sponsorship_expires_on.isoformat(),
+                                "arena_id": sponsorship_arenas[sponsorship_arena_name],
                                 "message": offer_message.strip(),
                                 "status": "pending",
                                 "sent_at": sent_at
