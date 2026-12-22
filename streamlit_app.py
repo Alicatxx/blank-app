@@ -1603,16 +1603,9 @@ def set_sponsorship_status(offer_id, status):
     return saved
 
 
-def sponsorship_expiration_label(offer):
-    expires_on = str(offer.get("expires_on", "")).strip()
-    if expires_on:
-        try:
-            expiry_date = datetime.strptime(expires_on, "%Y-%m-%d").date()
-            return f"{expiry_date.strftime('%B')} {expiry_date.day}, {expiry_date.year}"
-        except ValueError:
-            return expires_on
+def sponsorship_term_label(offer):
     length = str(offer.get("length", "")).strip()
-    return f"After {length}" if length else "Not specified"
+    return length or "Not specified"
 
 
 def send_sponsorship_acceptance_notification(offer):
@@ -1623,10 +1616,11 @@ def send_sponsorship_acceptance_notification(offer):
         if offer.get("recipient_type") == "team"
         else offer.get("pilot", offer.get("recipient", "the pilot"))
     )
-    expiration = sponsorship_expiration_label(offer)
+    term = sponsorship_term_label(offer)
     content = (
         f"**Sponsorship accepted** — {recipient} is sponsored by "
-        f"{offer.get('company', 'Unknown company')}. Expires: {expiration}."
+        f"{offer.get('company', 'Unknown company')}. Term: {term}; "
+        "status is managed manually."
     )
     return post_to_discord(
         DEFAULT_MATCH_REQUESTS_WEBHOOK,
@@ -1642,7 +1636,7 @@ def record_sponsorship_acceptance_notice(offer):
         "message": (
             f"Sponsorship with {offer.get('company', 'Unknown company')} accepted "
             f"for {offer.get('pilot', offer.get('team_name', 'the recipient'))}; "
-            f"expires {sponsorship_expiration_label(offer)}."
+            f"term: {sponsorship_term_label(offer)}. Remove it manually when it ends."
         ),
         "notification_error": "" if notified else message,
     }
@@ -3428,16 +3422,7 @@ def get_team_sponsorships(team, sponsorships):
 
 
 def sponsorship_is_active(offer):
-    if offer.get("status") != "accepted":
-        return False
-    expires_on = str(offer.get("expires_on", "")).strip()
-    if not expires_on:
-        return True
-    try:
-        expiry_date = datetime.strptime(expires_on, "%Y-%m-%d").date()
-    except ValueError:
-        return False
-    return expiry_date >= datetime.now().date()
+    return offer.get("status") == "accepted"
 
 
 def get_pilot_sponsorship_arena_ids(username, team=None):
@@ -5384,11 +5369,12 @@ def render_sponsorship_card(offer, *, pending=False):
     status_text = (
         "Pending decision"
         if pending
-        else "Active sponsorship" if sponsorship_is_active(offer) else "Expired sponsorship"
+        else "Active sponsorship"
+        if sponsorship_is_active(offer)
+        else "Rejected sponsorship"
     )
     benefit = html.escape(str(offer.get("benefit", "No benefit details provided."))).replace("\n", "<br>")
-    length = html.escape(str(offer.get("length", "Unspecified")))
-    expiration = html.escape(sponsorship_expiration_label(offer))
+    term = html.escape(sponsorship_term_label(offer))
     arena_id = str(offer.get("arena_id", ""))
     arena_details = (
         f"<br><strong>Arena access:</strong> {html.escape(get_arena_name(arena_id))}"
@@ -5406,8 +5392,8 @@ def render_sponsorship_card(offer, *, pending=False):
         f'<div class="brand-card-name">{html.escape(company)}</div>'
         f'<div class="brand-card-status">{status_text}</div>'
         '</div></summary>'
-        f'<div class="brand-card-details">{benefit}<br><strong>Length:</strong> {length}'
-        f'<br><strong>Expires:</strong> {expiration}{arena_details}{message_details}</div>'
+        f'<div class="brand-card-details">{benefit}<br><strong>Term:</strong> {term}'
+        f'{arena_details}{message_details}</div>'
         '</details>',
         unsafe_allow_html=True
     )
@@ -6113,8 +6099,7 @@ def render_team_profile(current_account, accounts):
                 st.caption(str(offer.get("status", "pending")).replace("_", " ").title())
                 st.write(offer.get("benefit", ""))
                 st.caption(
-                    f"Length: {offer.get('length', 'Unspecified')} · "
-                    f"Expires: {sponsorship_expiration_label(offer)}"
+                    f"Term: {sponsorship_term_label(offer)} · Managed manually"
                 )
                 if offer.get("arena_id"):
                     st.caption(f"Arena access: {get_arena_name(offer['arena_id'])}")
@@ -6320,12 +6305,6 @@ def render_team_management(accounts):
         sponsor_company = st.text_input("Sponsor")
         sponsor_benefit = st.text_area("Benefit")
         sponsor_length = st.text_input("Length")
-        sponsor_expires_on = st.date_input(
-            "Expires on",
-            value=datetime.now().date() + timedelta(days=30),
-            min_value=datetime.now().date(),
-            key="team_sponsorship_expiration"
-        )
         team_sponsorship_arenas = {
             "No arena access": "",
             **{
@@ -6353,7 +6332,6 @@ def render_team_management(accounts):
                 "company": sponsor_company.strip(),
                 "benefit": sponsor_benefit.strip(),
                 "length": sponsor_length.strip(),
-                "expires_on": sponsor_expires_on.isoformat(),
                 "arena_id": team_sponsorship_arenas[sponsor_arena_name],
                 "status": "pending",
                 "sent_at": datetime.now().isoformat()
@@ -8780,12 +8758,6 @@ if is_admin and tab5.open:
                                     placeholder="For example: 3 months or one season",
                                     key=f"npc_sponsorship_length_{selected['id']}"
                                 )
-                                npc_expires_on = st.date_input(
-                                    "Expires on",
-                                    value=datetime.now().date() + timedelta(days=30),
-                                    min_value=datetime.now().date(),
-                                    key=f"npc_sponsorship_expiration_{selected['id']}"
-                                )
                                 npc_sponsorship_arenas = {
                                     "No arena access": "",
                                     **{
@@ -8819,7 +8791,6 @@ if is_admin and tab5.open:
                                         "brand_id": str(selected_npc_brand.get("id", "")) if selected_npc_brand else "",
                                         "benefit": npc_benefit.strip(),
                                         "length": npc_sponsorship_length.strip(),
-                                        "expires_on": npc_expires_on.isoformat(),
                                         "arena_id": npc_sponsorship_arenas[npc_arena_name],
                                         "status": "accepted",
                                         "sent_at": sent_at,
@@ -9722,12 +9693,6 @@ if is_admin and tab8.open:
                         placeholder="For example: 3 months or one season",
                         key="sponsorship_length"
                     )
-                    sponsorship_expires_on = st.date_input(
-                        "Expires on",
-                        value=datetime.now().date() + timedelta(days=30),
-                        min_value=datetime.now().date(),
-                        key="sponsorship_expiration"
-                    )
                     sponsorship_arenas = {
                         "No arena access": "",
                         **{
@@ -9762,7 +9727,6 @@ if is_admin and tab8.open:
                                 "brand_id": str(selected_brand.get("id", "")) if selected_brand else "",
                                 "benefit": benefit.strip(),
                                 "length": sponsorship_length.strip(),
-                                "expires_on": sponsorship_expires_on.isoformat(),
                                 "arena_id": sponsorship_arenas[sponsorship_arena_name],
                                 "message": offer_message.strip(),
                                 "status": "pending",
